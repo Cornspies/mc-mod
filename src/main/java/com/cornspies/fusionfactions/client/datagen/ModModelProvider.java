@@ -60,15 +60,15 @@ public class ModModelProvider extends ModelProvider {
 
         blockModels.createTrivialBlock(ModBlocks.WEAPON_WORKBENCH.get(), TexturedModel.CUBE_BOTTOM_TOP);
         blockModels.createTrivialBlock(ModBlocks.MISSILE_LAUNCHER.get(), TexturedModel.CUBE_BOTTOM_TOP);
-        // Radar and interceptor: 3D models from tools/machine_models.py. The radar's dish is drawn by
-        // client.RadarDishRenderer, so its item shows a model that has the dish.
+        // Radar and interceptor: 3D models from tools/machine_models.py. The radar's dish and the interceptor's head are drawn
+        // by client.RadarDishRenderer and client.InterceptorRenderer, so their items show models that have them.
         Identifier radar = FusionFactions.id("block/radar");
         blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.RADAR.get(), BlockModelGenerators.plainVariant(radar)));
         blockModels.registerSimpleItemModel(ModBlocks.RADAR.get(), FusionFactions.id("block/radar_inventory"));
         Identifier interceptor = FusionFactions.id("block/interceptor");
         blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.INTERCEPTOR.get(),
                 BlockModelGenerators.plainVariant(interceptor)));
-        blockModels.registerSimpleItemModel(ModBlocks.INTERCEPTOR.get(), interceptor);
+        blockModels.registerSimpleItemModel(ModBlocks.INTERCEPTOR.get(), FusionFactions.id("block/interceptor_inventory"));
 
         // Power and machines (D67, D70): generator, charging station and the processing machines face the player and light
         // their front while they work; the solar panel and the cable use models from tools/machine_models.py, the cable

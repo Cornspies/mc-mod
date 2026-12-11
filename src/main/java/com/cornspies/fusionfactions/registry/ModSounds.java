@@ -34,7 +34,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MISSILE_SHOT_DOWN = register("missile.shot_down");
     // Counterplay (DESIGN.md §6.9).
     public static final DeferredHolder<SoundEvent, SoundEvent> RADAR_ALERT = register("radar.alert");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INTERCEPTOR_AIM = register("interceptor.aim");
     public static final DeferredHolder<SoundEvent, SoundEvent> INTERCEPTOR_LAUNCH = register("interceptor.launch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INTERCEPTOR_HIT = register("interceptor.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INTERCEPTOR_MISS = register("interceptor.miss");
 
     // Rocket launcher and lock warning (DESIGN.md §6b.6, §6b.7). The tones are played by the client to the shooter
     // and to a target with warning gear only.

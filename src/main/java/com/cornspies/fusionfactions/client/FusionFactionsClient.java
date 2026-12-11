@@ -72,6 +72,7 @@ public class FusionFactionsClient {
         event.registerEntityRenderer(ModEntityTypes.INTERCEPTOR_ROCKET.get(), RocketRenderer::interceptor);
         event.registerEntityRenderer(ModEntityTypes.GUIDED_ROCKET.get(), RocketRenderer::guided);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.RADAR.get(), RadarDishRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.INTERCEPTOR.get(), InterceptorRenderer::new);
         // Bullets are small cyan pellets.
         event.registerEntityRenderer(ModEntityTypes.BULLET.get(), BulletRenderer::new);
     }
@@ -79,6 +80,9 @@ public class FusionFactionsClient {
     // Models drawn by renderers rather than as a block or item (tools/machine_models.py).
     private static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
         event.register(RadarDishRenderer.DISH, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/radar_dish")));
+        event.register(InterceptorRenderer.YOKE, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/interceptor_yoke")));
+        event.register(InterceptorRenderer.POD, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/interceptor_pod")));
+        event.register(InterceptorRenderer.TIP, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/interceptor_tip")));
         event.register(RocketRenderer.INTERCEPTOR, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("entity/interceptor_rocket")));
         event.register(RocketRenderer.GUIDED, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("entity/guided_rocket")));
     }

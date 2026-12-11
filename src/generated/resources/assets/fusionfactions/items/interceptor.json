@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "fusionfactions:block/interceptor"
+    "model": "fusionfactions:block/interceptor_inventory"
   }
 }

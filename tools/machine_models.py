@@ -3,7 +3,9 @@
 
 - radar: a housing with a scope screen (the block), and a dish on a mast that the client turns while the radar is
   online (client.RadarDishRenderer draws block/radar_dish on its own). block/radar_inventory has both, for the item.
-- interceptor: a housing with a launch pod of four tubes on top.
+- interceptor: a base (the block), and a head that the client turns towards missiles (client.InterceptorRenderer): a yoke,
+  the pod of four launch tubes that tilts in it, and the tip of a rocket for each loaded tube.
+  block/interceptor_inventory has all of them, for the item.
 - interceptor rocket: a small rocket, drawn by client.RocketRenderer.
 - guided rocket: the rocket launcher's rocket (DESIGN.md §6b.6), dark with a glowing seeker in the nose, drawn by
   client.RocketRenderer too.
@@ -80,16 +82,49 @@ def radar_dish():
     return turntable + rotated(dish, -22.5, (8, 12, 8.5))
 
 
-# The interceptor housing is 7 pixels high, with a pod of four launch tubes on a short pedestal.
-def interceptor():
+# The interceptor's base is 7 pixels high, with a short pedestal for the head.
+def interceptor_base():
     side = ('side', (0, 9, 16, 16))
-    pod_side = ('pod', (3, 4, 13, 11))
-    rails = [box((x, 9, z), (x + 0.4, 14, z + 0.4), CYAN, glow=True) for x in (2.8, 12.8) for z in (2.8, 12.8)]
     return [textured((0, 0, 0), (16, 7, 16), {**{s: side for s in SIDES}, 'up': ('top', (0, 0, 16, 16)), 'down': ('bottom', (0, 0, 16, 16))},
                      cull=(*SIDES, 'down')),
-            box((5, 7, 5), (11, 8, 11), DARK),
-            textured((3, 8, 3), (13, 15, 13), {**{s: pod_side for s in SIDES}, 'up': ('pod_top', (3, 3, 13, 13))}),
-            *rails]
+            box((5, 7, 5), (11, 9, 11), DARK)]
+
+
+# The head turns around the block's vertical middle line; the pod tilts around a line along x through INTERCEPTOR_PIVOT
+# (InterceptorBlockEntity.PIVOT_HEIGHT). Not turned, the pod points up, and it tilts towards +z.
+INTERCEPTOR_PIVOT = (8, 13, 8)
+
+
+def interceptor_yoke():
+    return [box((4.5, 9, 4.5), (11.5, 9.8, 11.5), METAL),
+            box((2, 9, 6.5), (14, 9.8, 9.5), DARK),
+            box((2, 9.8, 6.5), (3.5, 14.6, 9.5), METAL),
+            box((12.5, 9.8, 6.5), (14, 14.6, 9.5), METAL),
+            box((1.6, 12.2, 7.2), (2, 13.8, 8.8), CYAN, glow=True),
+            box((14, 12.2, 7.2), (14.4, 13.8, 8.8), CYAN, glow=True)]
+
+
+def interceptor_pod():
+    side = ('pod', (4, 4, 12, 12))
+    return [textured((4, 12, 4), (12, 20, 12), {**{s: side for s in SIDES}, 'up': ('pod_top', (4, 4, 12, 12))}),
+            box((6, 11, 6), (10, 12, 10), DARK)]
+
+
+# The tip of the rocket in the first tube; the others are 4 pixels away in x and z.
+def interceptor_tip():
+    return [box((5.3, 19.5, 5.3), (6.7, 20.9, 6.7), RED),
+            box((5.65, 20.9, 5.65), (6.35, 21.8, 6.35), RED, glow=True)]
+
+
+def interceptor_inventory():
+    tips = []
+    for x in (0, 4):
+        for z in (0, 4):
+            for element in interceptor_tip():
+                for corner in ('from', 'to'):
+                    element[corner] = [element[corner][0] + x, element[corner][1], element[corner][2] + z]
+                tips.append(element)
+    return interceptor_base() + interceptor_yoke() + rotated(interceptor_pod() + tips, -30, INTERCEPTOR_PIVOT)
 
 
 # Nose up (+y), centred on x and z 8, 12 pixels long; the renderer turns it along its flight.
@@ -140,10 +175,12 @@ def cable_arm():
     return [element]
 
 
-def write(path, elements, textures, parent=None):
+def write(path, elements, textures, parent=None, display=None):
     model = {'textures': {'palette': tex('machine_palette'), **textures}, 'elements': glowing(elements)}
     if parent:
         model = {'parent': parent, **model}
+    if display:
+        model['display'] = display
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(model, indent=2) + '\n')
 
@@ -156,9 +193,15 @@ def main():
     write(models / 'block/radar.json', radar_base(), radar, 'minecraft:block/block')
     write(models / 'block/radar_dish.json', radar_dish(), radar)
     write(models / 'block/radar_inventory.json', radar_base() + radar_dish(), radar, 'minecraft:block/block')
-    write(models / 'block/interceptor.json', interceptor(),
-          {'side': tex('interceptor_side'), 'top': tex('interceptor_top'), 'bottom': tex('interceptor_bottom'), 'pod': tex('interceptor_pod'),
-           'pod_top': tex('interceptor_pod_top'), 'particle': tex('interceptor_top')}, 'minecraft:block/block')
+    interceptor = {'side': tex('interceptor_side'), 'top': tex('interceptor_top'), 'bottom': tex('interceptor_bottom'), 'pod': tex('interceptor_pod'),
+                   'pod_top': tex('interceptor_pod_top'), 'particle': tex('interceptor_top')}
+    write(models / 'block/interceptor.json', interceptor_base(), interceptor, 'minecraft:block/block')
+    write(models / 'block/interceptor_yoke.json', interceptor_yoke(), interceptor)
+    write(models / 'block/interceptor_pod.json', interceptor_pod(), interceptor)
+    write(models / 'block/interceptor_tip.json', interceptor_tip(), interceptor)
+    # Taller than a block, so smaller in the inventory.
+    write(models / 'block/interceptor_inventory.json', interceptor_inventory(), interceptor, 'minecraft:block/block',
+          {'gui': {'rotation': [30, 225, 0], 'translation': [0, -1.5, 0], 'scale': [0.52, 0.52, 0.52]}})
     write(models / 'entity/interceptor_rocket.json', rocket(), {'particle': tex('machine_palette')})
     write(models / 'entity/guided_rocket.json', guided_rocket(), {'particle': tex('machine_palette')})
     write(models / 'block/solar_panel.json', solar_panel(), {'side': tex('solar_panel_side'), 'top': tex('solar_panel_top'),

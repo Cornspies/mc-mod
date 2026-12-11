@@ -9,7 +9,10 @@ import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModSounds;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -17,6 +20,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
@@ -110,23 +114,45 @@ public final class MissileManager {
     }
 
     // A missile on its way down was destroyed by bullets or an interceptor (D53): it bursts in the air without
-    // harming anything, and the flight ends.
-    static void onShotDown(ServerLevel level, MissileEntity missile, @Nullable Entity attacker) {
+    // harming anything, and the flight ends. Whoever launched it and whoever shot it down are told (D80).
+    static void onShotDown(ServerLevel level, MissileEntity missile, DamageSource source) {
+        Entity attacker = source.getEntity();
         missile.discard();
         MissileData data = MissileData.get(level.getServer());
         MissileFlight flight = data.find(missile.flightId());
         Vec3 at = missile.position().add(0.0, missile.getBbHeight() / 2.0, 0.0);
-        level.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 4, 0.5, 1.5, 0.5, 0.0);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, at.x, at.y, at.z, 30, 0.6, 2.0, 0.6, 0.05);
-        level.playSound(null, at.x, at.y, at.z, ModSounds.MISSILE_SHOT_DOWN.get(), SoundSource.BLOCKS, 8.0F, 1.0F);
+        burst(level, at);
+        Component name = Component.translatable("item.fusionfactions." + missile.missileType().getSerializedName() + "_missile_" + missile.tier());
+        InterceptorBlockEntity interceptor = source.getDirectEntity() instanceof InterceptorRocketEntity rocket ? rocket.interceptor() : null;
         if (flight != null) {
             FusionFactions.LOGGER.info("Missile #{} was shot down at {} by {}", flight.id(), BlockPos.containing(at),
-                    attacker != null ? attacker.getName().getString() : "something");
+                    interceptor != null ? "the interceptor at " + interceptor.getBlockPos().toShortString()
+                            : attacker != null ? attacker.getName().getString() : "something");
             retire(level.getServer(), data, flight);
+            if (shooter(level, flight) instanceof ServerPlayer launcher) {
+                launcher.sendSystemMessage(Component.translatable("fusionfactions.missile.lost", name).withStyle(ChatFormatting.GOLD));
+            }
+        }
+        if (interceptor != null) {
+            interceptor.onKill(level, name);
         }
         if (attacker instanceof ServerPlayer player) {
             player.sendOverlayMessage(Component.translatable("fusionfactions.missile.shot_down"));
         }
+    }
+
+    // A missile bursting in the sky, to be seen from far away: a flash, a ball of fire with sparks flying out of it, and
+    // smoke and embers that rain down.
+    private static void burst(ServerLevel level, Vec3 at) {
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFF0C0), true, true, at.x, at.y, at.z, 3, 0.6, 1.0, 0.6, 0.0);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, true, true, at.x, at.y, at.z, 3, 1.0, 1.5, 1.0, 0.0);
+        level.sendParticles(new DustParticleOptions(0xFF7A18, 4.0F), true, true, at.x, at.y, at.z, 70, 1.6, 1.8, 1.6, 0.0);
+        level.sendParticles(new DustParticleOptions(0xFFD24A, 4.0F), true, true, at.x, at.y, at.z, 45, 1.0, 1.2, 1.0, 0.0);
+        level.sendParticles(ParticleTypes.FIREWORK, true, true, at.x, at.y, at.z, 70, 0.3, 0.3, 0.3, 0.4);
+        level.sendParticles(ParticleTypes.LAVA, true, true, at.x, at.y, at.z, 45, 1.2, 1.5, 1.2, 0.0);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, at.x, at.y, at.z, 60, 1.2, 2.0, 1.2, 0.12);
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 40, 1.6, 2.0, 1.6, 0.04);
+        level.playSound(null, at.x, at.y, at.z, ModSounds.MISSILE_SHOT_DOWN.get(), SoundSource.BLOCKS, 10.0F, 1.0F);
     }
 
     // Removes every missile in flight without detonating it. Returns how many there were.

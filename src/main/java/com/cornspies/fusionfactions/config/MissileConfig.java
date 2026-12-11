@@ -32,8 +32,10 @@ public final class MissileConfig {
     private static ModConfigSpec.IntValue radarAreaSize;
     private static ModConfigSpec.IntValue radarEnergyPerTick;
     private static ModConfigSpec.IntValue interceptorRange;
-    private static ModConfigSpec.IntValue interceptorCooldownTicks;
-    private static ModConfigSpec.DoubleValue interceptorDamage;
+    private static ModConfigSpec.IntValue interceptorHitChance;
+    private static ModConfigSpec.DoubleValue interceptorRocketDamage;
+    private static ModConfigSpec.IntValue interceptorBurstTicks;
+    private static ModConfigSpec.IntValue interceptorReloadTicks;
     private static ModConfigSpec.IntValue interceptorEnergy;
 
     static void define(ModConfigSpec.Builder builder) {
@@ -109,14 +111,20 @@ public final class MissileConfig {
         interceptorRange = builder
                 .comment("How far an interceptor reaches, in blocks. It needs a clear line of sight to the missile.")
                 .defineInRange("range", 96, 8, 512);
-        interceptorCooldownTicks = builder
-                .comment("Ticks between two interceptor shots (20 ticks = 1 second).")
-                .defineInRange("cooldownTicks", 40, 1, 72_000);
-        interceptorDamage = builder
-                .comment("Damage of one interceptor hit. Compare with missileHealth.")
-                .defineInRange("damage", 20.0, 0.0, 10_000.0);
+        interceptorHitChance = builder
+                .comment("How likely each interceptor rocket is to hit its missile, in percent.")
+                .defineInRange("hitChancePercent", 50, 0, 100);
+        interceptorRocketDamage = builder
+                .comment("Damage of an interceptor rocket that hits. Compare with missileHealth.")
+                .defineInRange("rocketDamage", 10.0, 0.0, 10_000.0);
+        interceptorBurstTicks = builder
+                .comment("Ticks between two rockets of a burst (20 ticks = 1 second). An interceptor has four launch tubes.")
+                .defineInRange("burstTicks", 6, 1, 1200);
+        interceptorReloadTicks = builder
+                .comment("Ticks an interceptor needs to load one of its launch tubes.")
+                .defineInRange("reloadTicks", 40, 1, 72_000);
         interceptorEnergy = builder
-                .comment("FE an interceptor shot takes. Interceptors always need FE, whatever requirePower says.")
+                .comment("FE an interceptor rocket takes. Interceptors always need FE, whatever requirePower says.")
                 .defineInRange("energyPerShot", 10_000, 0, 10_000_000);
         builder.pop();
 
@@ -219,12 +227,21 @@ public final class MissileConfig {
         return get(interceptorRange);
     }
 
-    public static int interceptorCooldownTicks() {
-        return get(interceptorCooldownTicks);
+    // From 0 to 1.
+    public static float interceptorHitChance() {
+        return get(interceptorHitChance) / 100.0F;
     }
 
-    public static float interceptorDamage() {
-        return get(interceptorDamage).floatValue();
+    public static float interceptorRocketDamage() {
+        return get(interceptorRocketDamage).floatValue();
+    }
+
+    public static int interceptorBurstTicks() {
+        return get(interceptorBurstTicks);
+    }
+
+    public static int interceptorReloadTicks() {
+        return get(interceptorReloadTicks);
     }
 
     public static int interceptorEnergy() {

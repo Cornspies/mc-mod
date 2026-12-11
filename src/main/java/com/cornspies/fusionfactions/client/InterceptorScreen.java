@@ -10,7 +10,7 @@ import com.cornspies.fusionfactions.power.MachineMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-// Interceptor screen (DESIGN.md §6b.8): its rocket slot, what it's doing and its energy.
+// Interceptor screen (DESIGN.md §6b.8): its rocket slot, what it's doing, its loaded tubes, its kills and its energy.
 public class InterceptorScreen extends MachineScreen {
     public InterceptorScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, "interceptor");
@@ -34,9 +34,11 @@ public class InterceptorScreen extends MachineScreen {
             case RELOADING -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.reloading"), TEXT));
             case NO_POWER -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.no_power"), WARNING));
             case NO_ROCKETS -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.no_rockets"), WARNING));
+            case SKY_BLOCKED -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.sky_blocked"), WARNING));
             case DISABLED -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.disabled", this.menu.data(3)), WARNING));
         }
-        lines.add(new Line(Component.translatable("fusionfactions.interceptor.rockets", this.menu.data(1)), TEXT));
+        lines.add(new Line(Component.translatable("fusionfactions.interceptor.tubes", this.menu.data(4), InterceptorBlockEntity.TUBES), TEXT));
+        lines.add(new Line(Component.translatable("fusionfactions.interceptor.kills", this.menu.data(5)), TEXT));
         lines.add(new Line(Component.translatable("fusionfactions.interceptor.range", MissileConfig.interceptorRange()), DIM));
         return lines;
     }

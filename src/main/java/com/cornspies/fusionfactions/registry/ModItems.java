@@ -22,10 +22,13 @@ import com.cornspies.fusionfactions.weapon.upgrade.UpgradeItem;
 import com.cornspies.fusionfactions.weapon.upgrade.UpgradeType;
 import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
@@ -62,7 +65,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SILO_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_HATCH);
     public static final DeferredItem<BlockItem> SILO_CONTROLLER = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_CONTROLLER);
     public static final DeferredItem<BlockItem> RADAR = ITEMS.registerSimpleBlockItem(ModBlocks.RADAR);
-    public static final DeferredItem<BlockItem> INTERCEPTOR = ITEMS.registerSimpleBlockItem(ModBlocks.INTERCEPTOR);
+    public static final DeferredItem<BlockItem> INTERCEPTOR = ITEMS.registerSimpleBlockItem(ModBlocks.INTERCEPTOR,
+            properties -> tooltip(properties, "interceptor.1", "interceptor.2"));
     // An interceptor's ammo (D66), one per shot.
     public static final DeferredItem<Item> INTERCEPTOR_ROCKET = ITEMS.registerSimpleItem("interceptor_rocket", properties -> properties.stacksTo(16));
 
@@ -193,6 +197,16 @@ public final class ModItems {
                 // Using a gun means aiming down sights (D39): no sprinting, and a bit slower than walking
                 // (vanilla would slow to 20%, as for bows).
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, AIM_MOVE_SPEED)));
+    }
+
+    // Lines below an item's name, from the language file.
+    private static Item.Properties tooltip(Item.Properties properties, String... keys) {
+        List<Component> lines = new ArrayList<>();
+        for (String key : keys) {
+            lines.add(Component.translatable("tooltip." + FusionFactions.MODID + "." + key)
+                    .withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GRAY)));
+        }
+        return properties.component(DataComponents.LORE, new ItemLore(lines));
     }
 
     private ModItems() {

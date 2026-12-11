@@ -361,19 +361,17 @@ def radar_face(kind):
         stripes(px, 2, 12, 13, 13)
         inset(px, 4, 4, 11, 11)
     elif kind == 'interceptor_pod':
-        # The launch pod's sides, 10x7 pixels at 3..12, 4..10.
+        # The launch pod's sides, 8x8 pixels at 4..11: a warning band below the tubes' mouths and a vent.
         fill(px, 0, 0, 15, 15, METAL)
-        fill(px, 3, 4, 12, 4, EDGE)
-        fill(px, 3, 10, 12, 10, EDGE)
-        fill(px, 3, 5, 12, 5, HIGHLIGHT)
+        fill(px, 4, 4, 11, 4, EDGE)
+        fill(px, 4, 11, 11, 11, EDGE)
+        fill(px, 4, 5, 11, 5, HIGHLIGHT)
         stripes(px, 4, 6, 11, 6, 1)
-        inset(px, 5, 7, 10, 9)
-        put(px, 7, 8, HOLE)
-        put(px, 8, 8, HOLE)
-        fill(px, 3, 5, 3, 9, HIGHLIGHT)
-        fill(px, 12, 5, 12, 9, SHADOW)
+        fill(px, 4, 7, 4, 10, HIGHLIGHT)
+        fill(px, 11, 7, 11, 10, SHADOW)
+        inset(px, 6, 8, 9, 10)
     elif kind == 'interceptor_pod_top':
-        # Four launch tubes in the 10x10 top at 3..12.
+        # Four launch tubes in the 8x8 top at 4..11.
         fill(px, 0, 0, 15, 15, METAL)
         for i in range(3, 13):
             put(px, i, 3, HIGHLIGHT)

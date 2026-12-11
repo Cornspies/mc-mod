@@ -7,6 +7,25 @@
       }
     ]
   },
+  "interceptor.aim": {
+    "subtitle": "subtitles.fusionfactions.interceptor.aim",
+    "sounds": [
+      {
+        "name": "fusionfactions:missile/interceptor_aim"
+      }
+    ]
+  },
+  "interceptor.hit": {
+    "subtitle": "subtitles.fusionfactions.interceptor.hit",
+    "sounds": [
+      {
+        "name": "fusionfactions:missile/interceptor_hit_1"
+      },
+      {
+        "name": "fusionfactions:missile/interceptor_hit_2"
+      }
+    ]
+  },
   "interceptor.launch": {
     "subtitle": "subtitles.fusionfactions.interceptor.launch",
     "sounds": [
@@ -15,6 +34,17 @@
       },
       {
         "name": "fusionfactions:missile/interceptor_launch_2"
+      }
+    ]
+  },
+  "interceptor.miss": {
+    "subtitle": "subtitles.fusionfactions.interceptor.miss",
+    "sounds": [
+      {
+        "name": "fusionfactions:missile/interceptor_miss_1"
+      },
+      {
+        "name": "fusionfactions:missile/interceptor_miss_2"
       }
     ]
   },

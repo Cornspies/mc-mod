@@ -494,6 +494,29 @@ def interceptor_launch(rng):
     return Track(1.8).add(reverb(rng, 0.8 * pop + 0.7 * whoosh, 0.8, 0.3, 3000)).buf
 
 
+def interceptor_aim(rng):
+    """The turret waking up: a servo as the head swings around, then two quick beeps as it has its target."""
+    s = 0.5
+    t = time(s)
+    servo = filt(wave(240 + 360 * np.sin(np.pi * np.clip(t / 0.45, 0, 1)), s), lp(2200, 2))
+    servo = (servo + 0.15 * noise(rng, s, 0.0, bp(1800, 1.5))) * gate(s, 0.03, 0.12)
+    out = Track(0.75).add(servo, 0.0, 0.5)
+    for at in (0.44, 0.56):
+        out.add(tone(1500, 0.06, 'square', 0.003, 0.015, 0.6), at, 0.45)
+    return out.buf
+
+
+def interceptor_hit(rng):
+    return explosion(rng, 1.8, (130, 55, 0.12), (2600, 0.2), (350, 0.4, 0.3), 12, 2.5, (1.2, 0.35))
+
+
+def interceptor_miss(rng):
+    """A rocket that missed bursting by itself: a dry pop."""
+    s = 0.6
+    pop = sat(noise(rng, s, 0.0, hp(700, 2), lp(5000, 2)) * env(s, 0.0005, 0.03) + 0.7 * thump(160, 80, 0.04, s), 2.0)
+    return Track(1.3).add(reverb(rng, pop, 0.9, 0.35, 2500)).buf
+
+
 def rocket_fly(rng):
     s = 2.0
     body = noise(rng, s, 0.6, hp(120, 2), lp(4500, 2)) * (1 + 0.3 * wobble(rng, s, 30))
@@ -750,7 +773,10 @@ EVENTS = {
     'missile.shot_down': ('missile/shot_down', missile_shot_down, 2, -0.5, {}),
     'designator.mark': ('missile/designator_mark', designator_mark, 1, -8.0, {}),
     'radar.alert': ('missile/radar_alert', radar_alert, 1, -5.0, {}),
+    'interceptor.aim': ('missile/interceptor_aim', interceptor_aim, 1, -5.0, {}),
     'interceptor.launch': ('missile/interceptor_launch', interceptor_launch, 2, -1.0, {}),
+    'interceptor.hit': ('missile/interceptor_hit', interceptor_hit, 2, -1.0, {}),
+    'interceptor.miss': ('missile/interceptor_miss', interceptor_miss, 2, -5.0, {}),
     'silo.form_layer': ('missile/silo_form_layer', silo_form_layer, 1, -3.0, {}),
     'silo.formed': ('missile/silo_formed', silo_formed, 1, -2.0, {}),
     'silo.unformed': ('missile/silo_unformed', silo_unformed, 1, -3.0, {}),

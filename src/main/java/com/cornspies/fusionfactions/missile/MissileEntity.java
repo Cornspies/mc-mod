@@ -1,5 +1,8 @@
 package com.cornspies.fusionfactions.missile;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.MissileConfig;
@@ -49,8 +52,24 @@ public class MissileEntity extends Projectile {
     private int flightId = -1;
     // Only a missile on its way down can be shot (D53); set when it's spawned for the descent.
     private float health;
-    // Damage of interceptor rockets on their way to this missile, so interceptors don't all fire at one missile.
-    float incomingDamage;
+    // It took a hit but survived it, and shows that.
+    private boolean damaged;
+    // Interceptor rockets on their way to this missile, so interceptors don't all fire at the same one.
+    private final List<Incoming> incoming = new ArrayList<>();
+
+    // A rocket on its way to a missile, with the damage it can be expected to do (its chance to hit included). Counts
+    // until the rocket has hit or missed, but not for longer than it should need: one that got stuck, say where chunks
+    // don't tick, must not keep others from firing.
+    static final class Incoming {
+        private final float damage;
+        private final int expires;
+        boolean over;
+
+        private Incoming(float damage, int expires) {
+            this.damage = damage;
+            this.expires = expires;
+        }
+    }
 
     public MissileEntity(EntityType<? extends MissileEntity> type, Level level) {
         super(type, level);
@@ -125,6 +144,9 @@ public class MissileEntity extends Projectile {
                 return;
             }
             this.trail(level, descending, motion);
+            if (this.damaged) {
+                this.damageTrail(level);
+            }
             if (descending) {
                 HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
                 if (hit.getType() != HitResult.Type.MISS) {
@@ -153,6 +175,13 @@ public class MissileEntity extends Projectile {
         level.sendParticles(ParticleTypes.FLAME, true, true, this.getX(), tailY, this.getZ(), 3, 0.08, 0.15, 0.08, 0.01);
     }
 
+    // A missile that was hit but not brought down burns and drags black smoke.
+    private void damageTrail(ServerLevel level) {
+        double y = this.getY() + this.getBbHeight() * 0.6;
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, this.getX(), y, this.getZ(), 4, 0.25, 0.8, 0.25, 0.02);
+        level.sendParticles(ParticleTypes.FLAME, true, true, this.getX(), y, this.getZ(), 3, 0.3, 0.8, 0.3, 0.02);
+    }
+
     @Override
     public MoveSimulationType getMoveSimulationType() {
         return MoveSimulationType.SERVER_AND_CLIENT;
@@ -170,9 +199,10 @@ public class MissileEntity extends Projectile {
             return false;
         }
         this.health -= damage;
+        this.damaged = true;
         level.sendParticles(ParticleTypes.SMOKE, true, true, this.getX(), this.getY() + this.getBbHeight() / 2.0, this.getZ(), 6, 0.2, 0.6, 0.2, 0.02);
         if (this.health <= 0.0F) {
-            MissileManager.onShotDown(level, this, source.getEntity());
+            MissileManager.onShotDown(level, this, source);
         }
         return true;
     }
@@ -181,9 +211,21 @@ public class MissileEntity extends Projectile {
         return this.health;
     }
 
+    // Counts a rocket that was fired at this missile and needs flightTicks to reach it.
+    Incoming expect(float damage, int flightTicks) {
+        Incoming rocket = new Incoming(damage, this.tickCount + flightTicks);
+        this.incoming.add(rocket);
+        return rocket;
+    }
+
     // Whether more interceptor fire is needed to bring this missile down.
     boolean needsInterception() {
-        return this.isPickable() && this.health - this.incomingDamage > 0.0F;
+        this.incoming.removeIf(rocket -> rocket.over || rocket.expires < this.tickCount);
+        float expected = 0.0F;
+        for (Incoming rocket : this.incoming) {
+            expected += rocket.damage;
+        }
+        return this.isPickable() && this.health > expected;
     }
 
     @Override
