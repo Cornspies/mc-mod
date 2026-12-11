@@ -13,7 +13,6 @@ import com.cornspies.fusionfactions.weapon.LockOn;
 import com.cornspies.fusionfactions.weapon.LockWarning;
 import com.cornspies.fusionfactions.weapon.Trigger;
 import com.cornspies.fusionfactions.weapon.WeaponItem;
-import com.cornspies.fusionfactions.weapon.Weapons;
 import com.cornspies.fusionfactions.weapon.upgrade.UpgradeType;
 import com.cornspies.fusionfactions.workbench.WeaponWorkbenchMenu;
 
@@ -78,7 +77,7 @@ public final class RocketGameTests {
         Player shooter = helper.makeMockServerPlayer(GameType.SURVIVAL);
         Vec3 feet = helper.absoluteVec(new Vec3(0.5, 1.0, 0.5));
         shooter.snapTo(feet.x, feet.y, feet.z, 0.0F, 0.0F);
-        helper.getLevel().addFreshEntity(new GuidedRocketEntity(helper.getLevel(), shooter, Weapons.ROCKET_LAUNCHER, target));
+        helper.getLevel().addFreshEntity(new GuidedRocketEntity(helper.getLevel(), shooter, ModItems.ROCKET_LAUNCHER.get().baseStats(), target));
         helper.succeedWhen(() -> helper.assertTrue(target.getHealth() < target.getMaxHealth() || !target.isAlive(), "the rocket should home in on the pig"));
     }
 

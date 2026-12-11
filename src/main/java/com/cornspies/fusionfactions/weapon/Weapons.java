@@ -2,10 +2,11 @@ package com.cornspies.fusionfactions.weapon;
 
 import com.cornspies.fusionfactions.registry.ModSounds;
 
-// Central weapon stats table (DESIGN.md §3.3). The roster is D23, the balance D24; the numbers are a first
-// balance pass (DESIGN.md §4.3) and can be tuned here. Defaults not listed are in WeaponStats.Builder:
-// 1 pellet, 1 ammo per round, 4 blocks/tick, 50 ticks lifetime, 0.4 knockback, 30% armor piercing, heard
-// within 48 blocks. Upgrades (UpgradeRules) change these per weapon stack.
+// Default weapon stats (DESIGN.md §3.3). The roster is D23, the balance D24; the numbers are a first balance pass
+// (DESIGN.md §4.3). They are the defaults of the synced config, where servers change any of them per weapon
+// ([weapons.<weapon>], config.WeaponConfig, D75). Defaults not listed are in WeaponStats.Builder: 1 pellet, 1 ammo
+// per round, 4 blocks/tick, 50 ticks lifetime, 0.4 knockback, 30% armor piercing, heard within 48 blocks. Upgrades
+// (UpgradeRules) change these per weapon stack.
 public final class Weapons {
     // Semi-auto sidearm: 7 hits against full diamond.
     public static final WeaponStats PISTOL = WeaponStats.builder()

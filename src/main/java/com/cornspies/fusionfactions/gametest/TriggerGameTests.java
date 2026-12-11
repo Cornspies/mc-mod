@@ -33,16 +33,17 @@ public final class TriggerGameTests {
     // Holding the trigger of a semi-automatic weapon fires once; pulling it again fires again.
     private static void semiAutoFiresOncePerPull(GameTestHelper helper) {
         Player player = shooter(helper, ModItems.PISTOL.get());
+        int magazine = ModItems.PISTOL.get().baseStats().magazineSize();
         Trigger.press(player);
         Trigger.tick(player);
-        helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), 11, "rounds after the first pull");
+        helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), magazine - 1, "rounds after the first pull");
         helper.onEachTick(() -> Trigger.tick(player));
         helper.runAfterDelay(10, () -> {
-            helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), 11, "rounds after holding the trigger");
+            helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), magazine - 1, "rounds after holding the trigger");
             Trigger.release(player);
             Trigger.press(player);
             Trigger.tick(player);
-            helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), 10, "rounds after the second pull");
+            helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), magazine - 2, "rounds after the second pull");
             helper.succeed();
         });
     }

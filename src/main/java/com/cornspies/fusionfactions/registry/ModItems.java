@@ -188,8 +188,8 @@ public final class ModItems {
     private static DeferredItem<WeaponItem> weapon(String name, WeaponStats stats, BiFunction<WeaponStats, Item.Properties, WeaponItem> factory) {
         return ITEMS.registerItem(name, properties -> factory.apply(stats, properties), properties -> properties
                 .stacksTo(1)
-                // New weapons come loaded.
-                .component(ModDataComponents.AMMO.get(), stats.magazineSize())
+                // New weapons come loaded, with as many rounds as the server's config gives their magazine.
+                .component(ModDataComponents.AMMO.get(), WeaponItem.FULL_MAGAZINE)
                 // Using a gun means aiming down sights (D39): no sprinting, and a bit slower than walking
                 // (vanilla would slow to 20%, as for bows).
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, AIM_MOVE_SPEED)));

@@ -81,9 +81,10 @@ final class UpgradeFields implements Container {
         } else {
             weapon.set(ModDataComponents.UPGRADES.get(), upgrades);
         }
-        // Taking out a bigger magazine drops the rounds that no longer fit.
+        // Taking out a bigger magazine drops the rounds that no longer fit. (getAmmo already caps the count at the
+        // magazine size, so compare the rounds stored on the weapon.)
         int magazine = item.stats(weapon).magazineSize();
-        if (WeaponItem.getAmmo(weapon) > magazine) {
+        if (weapon.getOrDefault(ModDataComponents.AMMO.get(), 0) > magazine) {
             weapon.set(ModDataComponents.AMMO.get(), magazine);
         }
         this.weaponSlot.setChanged();

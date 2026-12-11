@@ -13,7 +13,6 @@ import com.cornspies.fusionfactions.weapon.BulletEntity;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 import com.cornspies.fusionfactions.weapon.Trigger;
 import com.cornspies.fusionfactions.weapon.WeaponItem;
-import com.cornspies.fusionfactions.weapon.Weapons;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -87,6 +86,7 @@ public final class WeaponGameTests {
         List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(PISTOL_HITS_TARGET,
                 PISTOL_HITS_TARGET_UNDERWATER, PISTOL_RANGE_UNDERWATER, SPENT_BULLET_SINKS, BULLET_LEAVING_WATER_DROPS, BULLET_IGNORES_LATE_UPDATES,
                 BODY_SHOT_DAMAGE, HEADSHOT_DAMAGE, ARMOR_PIERCING, SHOTGUN_FIRES_PELLETS, WEAPON_RECIPES, RELOAD_CONSUMES_AMMO));
+        functions.addAll(WeaponConfigGameTests.TESTS);
         functions.addAll(UpgradeGameTests.TESTS);
         functions.addAll(TriggerGameTests.TESTS);
         functions.addAll(CrateLootGameTests.TESTS);
@@ -278,8 +278,8 @@ public final class WeaponGameTests {
     private static void shotgunFiresPellets(GameTestHelper helper) {
         Husk husk = spawnHuskTarget(helper, false);
         Player player = fireAt(helper, new Vec3(husk.getX(), husk.getY() + 0.9, husk.getZ()), new ItemStack(ModItems.SHOTGUN.get()));
-        helper.assertTrue(WeaponItem.getAmmo(player.getMainHandItem()) == Weapons.SHOTGUN.magazineSize() - 1, "one shell should be used");
-        float onePellet = expectedDamage(husk, Weapons.SHOTGUN.damage(), Weapons.SHOTGUN.armorPiercing());
+        helper.assertTrue(WeaponItem.getAmmo(player.getMainHandItem()) == ModItems.SHOTGUN.get().baseStats().magazineSize() - 1, "one shell should be used");
+        float onePellet = expectedDamage(husk, ModItems.SHOTGUN.get().baseStats().damage(), ModItems.SHOTGUN.get().baseStats().armorPiercing());
         helper.succeedWhen(() -> {
             float taken = husk.getMaxHealth() - husk.getHealth();
             helper.assertTrue(taken > onePellet * 3.0F, "at least 4 pellets should hit, got " + taken / onePellet);
@@ -290,14 +290,14 @@ public final class WeaponGameTests {
     private static void bodyShotDamage(GameTestHelper helper) {
         Husk husk = spawnHuskTarget(helper, false);
         fireAt(helper, new Vec3(husk.getX(), husk.getY() + 0.9, husk.getZ()));
-        assertDamageTaken(helper, husk, Weapons.PISTOL.damage(), Weapons.PISTOL.armorPiercing());
+        assertDamageTaken(helper, husk, ModItems.PISTOL.get().baseStats().damage(), ModItems.PISTOL.get().baseStats().armorPiercing());
     }
 
     // A pistol shot at a husk's eyes is a headshot (D25).
     private static void headshotDamage(GameTestHelper helper) {
         Husk husk = spawnHuskTarget(helper, false);
         fireAt(helper, husk.getEyePosition());
-        assertDamageTaken(helper, husk, Weapons.PISTOL.damage() * BulletEntity.HEADSHOT_MULTIPLIER, Weapons.PISTOL.armorPiercing());
+        assertDamageTaken(helper, husk, ModItems.PISTOL.get().baseStats().damage() * BulletEntity.HEADSHOT_MULTIPLIER, ModItems.PISTOL.get().baseStats().armorPiercing());
     }
 
     // Against full diamond armor, the pistol's armor piercing (D24) lets about twice the vanilla damage through.
@@ -305,11 +305,11 @@ public final class WeaponGameTests {
         Husk husk = spawnHuskTarget(helper, true);
         // Armor from newly equipped items only counts after the husk has ticked, so fire a little later.
         helper.runAfterDelay(5, () -> {
-            float pierced = expectedDamage(husk, Weapons.PISTOL.damage(), Weapons.PISTOL.armorPiercing());
-            helper.assertTrue(pierced > expectedDamage(husk, Weapons.PISTOL.damage(), 0.0F) + 0.5F, "the test needs armor where piercing matters");
+            float pierced = expectedDamage(husk, ModItems.PISTOL.get().baseStats().damage(), ModItems.PISTOL.get().baseStats().armorPiercing());
+            helper.assertTrue(pierced > expectedDamage(husk, ModItems.PISTOL.get().baseStats().damage(), 0.0F) + 0.5F, "the test needs armor where piercing matters");
             fireAt(helper, new Vec3(husk.getX(), husk.getY() + 0.9, husk.getZ()));
         });
-        assertDamageTaken(helper, husk, Weapons.PISTOL.damage(), Weapons.PISTOL.armorPiercing());
+        assertDamageTaken(helper, husk, ModItems.PISTOL.get().baseStats().damage(), ModItems.PISTOL.get().baseStats().armorPiercing());
     }
 
     private static Husk spawnHuskTarget(GameTestHelper helper, boolean diamondArmor) {
@@ -346,8 +346,8 @@ public final class WeaponGameTests {
     private static void assertShotHits(GameTestHelper helper, Shot shot) {
         Pig pig = shot.pig();
         helper.succeedWhen(() -> {
-            helper.assertTrue(WeaponItem.getAmmo(shot.player().getMainHandItem()) == Weapons.PISTOL.magazineSize() - 1, "one round should be used");
-            helper.assertTrue(pig.getHealth() <= pig.getMaxHealth() - Weapons.PISTOL.damage() + 0.01F, "the pig should take one bullet of damage");
+            helper.assertTrue(WeaponItem.getAmmo(shot.player().getMainHandItem()) == ModItems.PISTOL.get().baseStats().magazineSize() - 1, "one round should be used");
+            helper.assertTrue(pig.getHealth() <= pig.getMaxHealth() - ModItems.PISTOL.get().baseStats().damage() + 0.01F, "the pig should take one bullet of damage");
             DamageSource source = pig.getLastDamageSource();
             if (source == null) {
                 helper.fail("the pig wasn't hurt");

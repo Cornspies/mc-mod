@@ -4,7 +4,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 
 // Everything that defines how a weapon behaves. All values are read on the server; the client
-// only uses them for cosmetic effects. The values themselves live in Weapons (single source of truth, OD-29).
+// only uses them for cosmetic effects. The defaults live in Weapons; servers change them per weapon in the synced
+// config (config.WeaponConfig, D75).
 public record WeaponStats(
         // Health points per pellet that hits (20 = full health), before armor. Headshots multiply this.
         float damage,
@@ -125,7 +126,11 @@ public record WeaponStats(
         }
 
         public Builder automatic() {
-            this.automatic = true;
+            return this.automatic(true);
+        }
+
+        public Builder automatic(boolean automatic) {
+            this.automatic = automatic;
             return this;
         }
 

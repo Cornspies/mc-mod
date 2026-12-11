@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.config.WeaponConfig;
 import com.cornspies.fusionfactions.registry.ModDataComponents;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModSounds;
@@ -40,25 +41,37 @@ public class WeaponItem extends Item {
     private static final int BAR_COLOR = 0x55FFFF;
     private static final int BAR_COLOR_RELOADING = 0xFFAA00;
 
-    private final WeaponStats baseStats;
+    // The rounds a new weapon holds (its default ammo component): more than any magazine, so it counts as a full
+    // magazine of whatever size the server's config gives the weapon (see getAmmo) until it is first fired or reloaded.
+    public static final int FULL_MAGAZINE = Integer.MAX_VALUE;
 
-    public WeaponItem(WeaponStats baseStats, Item.Properties properties) {
+    private final WeaponStats defaultStats;
+
+    public WeaponItem(WeaponStats defaultStats, Item.Properties properties) {
         super(properties);
-        this.baseStats = baseStats;
+        this.defaultStats = defaultStats;
     }
 
-    // The weapon's own stats, without upgrades (see Weapons).
+    // The weapon's stats in Weapons, before the server's config.
+    public WeaponStats defaultStats() {
+        return this.defaultStats;
+    }
+
+    // The weapon's own stats, without upgrades: as the server's config sets them ([weapons.<weapon>], WeaponConfig).
     public WeaponStats baseStats() {
-        return this.baseStats;
+        return WeaponConfig.stats(this, this.defaultStats);
     }
 
     // The stats of this weapon stack, with its installed upgrade parts (DESIGN.md §4.5).
     public WeaponStats stats(ItemStack stack) {
-        return UpgradeRules.apply(this, this.baseStats, WeaponUpgrades.of(stack));
+        return UpgradeRules.apply(this, this.baseStats(), WeaponUpgrades.of(stack));
     }
 
+    // Rounds in the magazine, never more than it holds: a new weapon's FULL_MAGAZINE, or rounds left over after the
+    // config made the magazine smaller, count as a full magazine.
     public static int getAmmo(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.AMMO.get(), 0);
+        int rounds = stack.getOrDefault(ModDataComponents.AMMO.get(), 0);
+        return stack.getItem() instanceof WeaponItem weapon ? Math.min(rounds, weapon.stats(stack).magazineSize()) : rounds;
     }
 
     public static boolean isReloading(ItemStack stack) {
@@ -89,7 +102,7 @@ public class WeaponItem extends Item {
 
     // Called by Trigger every tick while the trigger is held. newPress: it was just pulled.
     public void triggerTick(ServerLevel level, Player player, ItemStack stack, boolean newPress, int heldTicks) {
-        if (newPress || this.baseStats.automatic()) {
+        if (newPress || this.baseStats().automatic()) {
             this.tryFire(level, player, stack, newPress, heldTicks);
         }
     }
@@ -255,7 +268,7 @@ public class WeaponItem extends Item {
             Component name = Component.translatable(type.translationKey()).append(" ").append(UpgradeItem.tierName(tier));
             if (UpgradeRules.accepts(this, type)) {
                 builder.accept(name.copy().withStyle(UpgradeItem.tierColor(tier))
-                        .append(Component.literal(": ").append(UpgradeRules.describe(this.baseStats, type, tier)).withStyle(ChatFormatting.GRAY)));
+                        .append(Component.literal(": ").append(UpgradeRules.describe(this.baseStats(), type, tier)).withStyle(ChatFormatting.GRAY)));
             } else {
                 builder.accept(Component.translatable("tooltip.fusionfactions.weapon.upgrade_inactive", name).withStyle(ChatFormatting.DARK_GRAY));
             }

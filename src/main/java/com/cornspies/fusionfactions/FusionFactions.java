@@ -12,6 +12,7 @@ import com.cornspies.fusionfactions.gametest.ResourceGameTests;
 import com.cornspies.fusionfactions.gametest.RocketGameTests;
 import com.cornspies.fusionfactions.gametest.TriggerGameTests;
 import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
+import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponGameTests;
 import com.cornspies.fusionfactions.missile.MissileCommands;
 import com.cornspies.fusionfactions.missile.MissileManager;
@@ -68,6 +69,7 @@ public class FusionFactions {
         ModRecipes.SERIALIZERS.register(modEventBus);
         ModRecipes.BOOK_CATEGORIES.register(modEventBus);
         WeaponGameTests.TEST_FUNCTIONS.register(modEventBus);
+        WeaponConfigGameTests.TEST_FUNCTIONS.register(modEventBus);
         UpgradeGameTests.TEST_FUNCTIONS.register(modEventBus);
         TriggerGameTests.TEST_FUNCTIONS.register(modEventBus);
         CrateLootGameTests.TEST_FUNCTIONS.register(modEventBus);

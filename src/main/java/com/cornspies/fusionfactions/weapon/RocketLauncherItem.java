@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 // it loads rockets instead of the shared ammo and fires one guided rocket, homing on the player it has locked on to
 // (LockOn) or flying straight without a lock.
 public class RocketLauncherItem extends WeaponItem {
-    public RocketLauncherItem(WeaponStats baseStats, Item.Properties properties) {
-        super(baseStats, properties);
+    public RocketLauncherItem(WeaponStats defaultStats, Item.Properties properties) {
+        super(defaultStats, properties);
     }
 
     @Override
