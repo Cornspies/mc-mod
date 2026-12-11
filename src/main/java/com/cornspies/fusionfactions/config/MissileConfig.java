@@ -22,6 +22,8 @@ public final class MissileConfig {
     private static ModConfigSpec.DoubleValue hardBlockResistance;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> explosivePower;
     private static ModConfigSpec.IntValue siloCooldownSeconds;
+    private static ModConfigSpec.IntValue siloCountdownSeconds;
+    private static ModConfigSpec.IntValue siloSalvoTicks;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> breachingPower;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> empRadius;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> empDisableSeconds;
@@ -67,8 +69,14 @@ public final class MissileConfig {
                 .comment("Seconds a missile launcher needs between launches.")
                 .defineInRange("launcherCooldownSeconds", 60, 0, 24 * 3600);
         siloCooldownSeconds = builder
-                .comment("Seconds a missile silo needs between launches.")
+                .comment("Seconds a missile silo needs after a salvo.")
                 .defineInRange("siloCooldownSeconds", 120, 0, 24 * 3600);
+        siloCountdownSeconds = builder
+                .comment("Seconds a silo counts down, with its doors opening and an alarm, before its first missile leaves.")
+                .defineInRange("siloCountdownSeconds", 5, 0, 600);
+        siloSalvoTicks = builder
+                .comment("Ticks between two missiles of a silo's salvo (20 ticks = 1 second).")
+                .defineInRange("siloSalvoTicks", 20, 1, 1200);
         launchEnergy = tiers(builder, "launchEnergy", "FE a launch takes per missile tier, if requirePower is on.",
                 List.of(50_000, 100_000, 200_000), 0, 100_000_000);
         designatorRange = builder
@@ -185,6 +193,14 @@ public final class MissileConfig {
 
     public static int siloCooldownTicks() {
         return get(siloCooldownSeconds) * 20;
+    }
+
+    public static int siloCountdownTicks() {
+        return get(siloCountdownSeconds) * 20;
+    }
+
+    public static int siloSalvoTicks() {
+        return get(siloSalvoTicks);
     }
 
     public static float breachingPower(int tier) {

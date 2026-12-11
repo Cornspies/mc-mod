@@ -1,6 +1,8 @@
 package com.cornspies.fusionfactions.missile;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -10,9 +12,11 @@ import com.cornspies.fusionfactions.config.MissileConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
@@ -23,29 +27,29 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
-// What the missile launcher and the silo controller share (D55): a missile slot and a designator slot, an FE
+// What the missile launcher and the silo controller share (D55): missile slots and a designator slot, an FE
 // buffer, and the checks before a launch. Anyone can use them (D58). Every launch is checked here, on the server
-// (§3.2): see status(). Subclasses say which tiers they fire, where the missile starts, and their cooldown.
+// (§3.2): see status(). Subclasses say how many missiles they hold, which tiers they fire, where the missile starts, and
+// their cooldown.
 public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEntity implements EmpTarget {
+    // The first missile slot and the designator's slot; a silo's other missile slots follow (so silos from before the
+    // magazine keep their items where they were).
     public static final int MISSILE_SLOT = 0;
     public static final int DESIGNATOR_SLOT = 1;
-    private static final int SIZE = 2;
-    // Holds two of the most expensive launches. Mods' cables can push up to this much FE per tick.
-    private static final int ENERGY_CAPACITY = 400_000;
+    // Mods' cables can push up to this much FE per tick.
     private static final int ENERGY_MAX_INSERT = 10_000;
+    private static final int SMOKE_DIRECTIONS = 24;
     // Data slots for the menu: status check, its value, stored energy in per mille.
     public static final int DATA_COUNT = 3;
 
-    private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-    private final SimpleEnergyHandler energy = new SimpleEnergyHandler(ENERGY_CAPACITY, ENERGY_MAX_INSERT, 0) {
-        @Override
-        protected void onEnergyChanged(int previousAmount) {
-            AbstractLauncherBlockEntity.this.setChanged();
-        }
-    };
+    // Missile slots, in launch order.
+    private final int[] missileSlots;
+    private NonNullList<ItemStack> items;
+    private final SimpleEnergyHandler energy;
     // Game time from which the launcher can fire again, and until which an EMP keeps it shut down.
     private long cooldownUntil;
     private long disabledUntil;
@@ -56,7 +60,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
             return switch (index) {
                 case 0 -> AbstractLauncherBlockEntity.this.cachedStatus().check().ordinal();
                 case 1 -> AbstractLauncherBlockEntity.this.cachedStatus().syncedValue();
-                default -> (int) (1000L * AbstractLauncherBlockEntity.this.energy.getAmountAsLong() / ENERGY_CAPACITY);
+                default -> (int) (1000L * AbstractLauncherBlockEntity.this.energy.getAmountAsLong()
+                        / AbstractLauncherBlockEntity.this.energy.getCapacityAsLong());
             };
         }
 
@@ -75,8 +80,25 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
     protected record LaunchSite(@Nullable BlockPos launchPos, BlockPos skyPos, int missingBlocks) {
     }
 
-    protected AbstractLauncherBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    protected AbstractLauncherBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int missiles, int energyCapacity) {
         super(type, pos, state);
+        this.missileSlots = missileSlots(missiles);
+        this.items = NonNullList.withSize(missiles + 1, ItemStack.EMPTY);
+        this.energy = new SimpleEnergyHandler(energyCapacity, ENERGY_MAX_INSERT, 0) {
+            @Override
+            protected void onEnergyChanged(int previousAmount) {
+                AbstractLauncherBlockEntity.this.setChanged();
+            }
+        };
+    }
+
+    // The slots of a magazine for that many missiles, in launch order.
+    static int[] missileSlots(int missiles) {
+        int[] slots = new int[missiles];
+        for (int i = 1; i < missiles; i++) {
+            slots[i] = DESIGNATOR_SLOT + i;
+        }
+        return slots;
     }
 
     // The highest missile tier this launcher fires.
@@ -86,8 +108,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
 
     protected abstract LaunchSite site(ServerLevel level);
 
-    // Called after a missile left, e.g. to open the silo hatch.
-    protected void onLaunch(ServerLevel level, LaunchSite site) {
+    // Called after a missile left.
+    protected void onLaunch(ServerLevel level, LaunchSite site, @Nullable Entity shooter) {
     }
 
     // The position the screen measures the distance to the target from.
@@ -117,20 +139,42 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         return this.energy;
     }
 
-    // Everything the server checks before a launch, in the order a player would fix it.
+    // The missiles the launch button fires, in order: one from each slot.
+    protected List<MissileItem> missiles() {
+        List<MissileItem> missiles = new ArrayList<>();
+        for (int slot : this.missileSlots) {
+            if (this.items.get(slot).getItem() instanceof MissileItem missile) {
+                missiles.add(missile);
+            }
+        }
+        return missiles;
+    }
+
     public LaunchStatus status(ServerLevel level) {
-        ItemStack missile = this.items.get(MISSILE_SLOT);
-        if (!(missile.getItem() instanceof MissileItem missileItem)) {
+        return this.check(level, true);
+    }
+
+    // Everything the server checks before a launch, in the order a player would fix it. starting: before the first
+    // missile; the rest of a salvo doesn't wait for the cooldown or a raid window.
+    protected LaunchStatus check(ServerLevel level, boolean starting) {
+        List<MissileItem> missiles = this.missiles();
+        if (missiles.isEmpty()) {
             return LaunchStatus.of(LaunchStatus.Check.NO_MISSILE);
         }
-        if (missileItem.tier() > this.maxTier()) {
-            return LaunchStatus.of(LaunchStatus.Check.NEEDS_SILO);
+        int range = Integer.MAX_VALUE;
+        long cost = 0;
+        for (MissileItem missile : missiles) {
+            if (missile.tier() > this.maxTier()) {
+                return LaunchStatus.of(LaunchStatus.Check.NEEDS_SILO);
+            }
+            range = Math.min(range, MissileConfig.range(missile.tier()));
+            cost += MissileConfig.launchEnergy(missile.tier());
         }
         LaunchSite site = this.site(level);
         if (site.launchPos() == null) {
             return new LaunchStatus(LaunchStatus.Check.SILO_INCOMPLETE, site.missingBlocks());
         }
-        GlobalPos target = TargetDesignatorItem.target(this.items.get(DESIGNATOR_SLOT));
+        GlobalPos target = this.target();
         if (target == null) {
             return LaunchStatus.of(LaunchStatus.Check.NO_TARGET);
         }
@@ -141,7 +185,6 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         if (distance < MissileConfig.minRange()) {
             return new LaunchStatus(LaunchStatus.Check.TOO_CLOSE, MissileConfig.minRange());
         }
-        int range = MissileConfig.range(missileItem.tier());
         if (distance > range) {
             return new LaunchStatus(LaunchStatus.Check.TOO_FAR, range);
         }
@@ -152,16 +195,20 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         if (disabled > 0) {
             return new LaunchStatus(LaunchStatus.Check.DISABLED, (int) ((disabled + 19) / 20));
         }
-        long cooldown = this.cooldownUntil - level.getGameTime();
-        if (cooldown > 0) {
-            return new LaunchStatus(LaunchStatus.Check.COOLDOWN, (int) ((cooldown + 19) / 20));
+        if (starting) {
+            long cooldown = this.cooldownUntil - level.getGameTime();
+            if (cooldown > 0) {
+                return new LaunchStatus(LaunchStatus.Check.COOLDOWN, (int) ((cooldown + 19) / 20));
+            }
+            Optional<Duration> untilOpen = RaidWindows.untilOpen(RaidWindows.configured(), RaidWindows.now());
+            if (untilOpen.isPresent()) {
+                return new LaunchStatus(LaunchStatus.Check.RAID_WINDOW_CLOSED, (int) Math.max(1, (untilOpen.get().toSeconds() + 59) / 60));
+            }
         }
-        Optional<Duration> untilOpen = RaidWindows.untilOpen(RaidWindows.configured(), RaidWindows.now());
-        if (untilOpen.isPresent()) {
-            return new LaunchStatus(LaunchStatus.Check.RAID_WINDOW_CLOSED, (int) Math.max(1, (untilOpen.get().toSeconds() + 59) / 60));
-        }
-        if (MissileConfig.requirePower() && this.energy.getAmountAsLong() < MissileConfig.launchEnergy(missileItem.tier())) {
-            return new LaunchStatus(LaunchStatus.Check.NO_POWER, MissileConfig.launchEnergy(missileItem.tier()));
+        // A full buffer is always enough, however expensive the config makes launches.
+        long energyNeeded = Math.min(cost, this.energy.getCapacityAsLong());
+        if (MissileConfig.requirePower() && this.energy.getAmountAsLong() < energyNeeded) {
+            return new LaunchStatus(LaunchStatus.Check.NO_POWER, (int) Math.ceilDiv(energyNeeded, 1000L));
         }
         return LaunchStatus.READY;
     }
@@ -169,22 +216,47 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
     // The launch button. Returns the reason if it can't fire.
     public LaunchStatus launch(ServerLevel level, @Nullable ServerPlayer player) {
         LaunchStatus status = this.status(level);
-        if (!status.isReady()) {
-            return status;
+        if (status.isReady()) {
+            this.fire(level, player);
         }
-        ItemStack missile = this.items.get(MISSILE_SLOT);
-        MissileItem missileItem = (MissileItem) missile.getItem();
-        GlobalPos target = TargetDesignatorItem.target(this.items.get(DESIGNATOR_SLOT));
-        if (MissileConfig.requirePower()) {
-            this.energy.set(this.energy.getAmountAsInt() - MissileConfig.launchEnergy(missileItem.tier()));
-        }
-        missile.shrink(1);
-        this.cooldownUntil = level.getGameTime() + this.cooldownTicks();
-        this.setChanged();
-        LaunchSite site = this.site(level);
-        MissileManager.launch(level, missileItem.type(), missileItem.tier(), site.launchPos(), target.pos(), player);
-        this.onLaunch(level, site);
         return status;
+    }
+
+    // Launches the first missile. The caller has checked that it can (check).
+    protected void fire(ServerLevel level, @Nullable Entity shooter) {
+        for (int slot : this.missileSlots) {
+            ItemStack stack = this.items.get(slot);
+            if (stack.getItem() instanceof MissileItem missile) {
+                if (MissileConfig.requirePower()) {
+                    this.energy.set(Math.max(0, this.energy.getAmountAsInt() - MissileConfig.launchEnergy(missile.tier())));
+                }
+                stack.shrink(1);
+                this.cooldownUntil = level.getGameTime() + this.cooldownTicks();
+                this.setChanged();
+                LaunchSite site = this.site(level);
+                MissileManager.launch(level, missile.type(), missile.tier(), site.launchPos(), this.target().pos(), shooter);
+                launchSmoke(level, Vec3.atBottomCenterOf(site.skyPos()));
+                this.onLaunch(level, site, shooter);
+                return;
+            }
+        }
+    }
+
+    // Smoke and fire blown out over the ground around the launcher or the hatch.
+    private static void launchSmoke(ServerLevel level, Vec3 at) {
+        for (int i = 0; i < SMOKE_DIRECTIONS; i++) {
+            double angle = 2.0 * Math.PI * i / SMOKE_DIRECTIONS;
+            // A count of 0 sends one particle with this direction and speed.
+            level.sendParticles(ParticleTypes.CLOUD, true, true, at.x, at.y + 0.15, at.z, 0, Math.cos(angle), 0.04, Math.sin(angle), 0.45);
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 0.2, at.z, 0, Math.cos(angle), 0.3, Math.sin(angle), 0.08);
+        }
+        level.sendParticles(ParticleTypes.FLAME, true, true, at.x, at.y + 0.3, at.z, 40, 0.3, 0.3, 0.3, 0.12);
+        level.sendParticles(ParticleTypes.LAVA, true, true, at.x, at.y + 0.2, at.z, 10, 0.3, 0.1, 0.3, 0.0);
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 0.3, at.z, 25, 0.7, 0.3, 0.7, 0.02);
+    }
+
+    private @Nullable GlobalPos target() {
+        return TargetDesignatorItem.target(this.items.get(DESIGNATOR_SLOT));
     }
 
     // An EMP drains the buffer and shuts the launcher down for a while.
@@ -201,7 +273,7 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == MISSILE_SLOT ? stack.getItem() instanceof MissileItem : stack.getItem() instanceof TargetDesignatorItem;
+        return slot == DESIGNATOR_SLOT ? stack.getItem() instanceof TargetDesignatorItem : stack.getItem() instanceof MissileItem;
     }
 
     @Override
@@ -225,7 +297,7 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
 
     @Override
     public int getContainerSize() {
-        return SIZE;
+        return this.missileSlots.length + 1;
     }
 
     @Override
@@ -240,7 +312,9 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
 
     @Override
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-        return new MissileLauncherMenu(containerId, inventory, this, this.data, ContainerLevelAccess.create(this.level, this.worldPosition),
-                this.menuPos());
+        return new MissileLauncherMenu(this.layout(), containerId, inventory, this, this.data,
+                ContainerLevelAccess.create(this.level, this.worldPosition), this.menuPos());
     }
+
+    protected abstract MissileLauncherMenu.Layout layout();
 }

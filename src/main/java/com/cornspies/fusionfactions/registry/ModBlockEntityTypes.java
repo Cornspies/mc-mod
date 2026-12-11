@@ -10,6 +10,7 @@ import com.cornspies.fusionfactions.missile.InterceptorBlockEntity;
 import com.cornspies.fusionfactions.missile.MissileLauncherBlockEntity;
 import com.cornspies.fusionfactions.missile.RadarBlockEntity;
 import com.cornspies.fusionfactions.missile.SiloControllerBlockEntity;
+import com.cornspies.fusionfactions.missile.SiloHatchBlockEntity;
 import com.cornspies.fusionfactions.power.ChargingStationBlockEntity;
 import com.cornspies.fusionfactions.power.CombustionGeneratorBlockEntity;
 import com.cornspies.fusionfactions.power.SolarPanelBlockEntity;
@@ -31,6 +32,9 @@ public final class ModBlockEntityTypes {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SiloControllerBlockEntity>> SILO_CONTROLLER = BLOCK_ENTITY_TYPES.register(
             "silo_controller", () -> new BlockEntityType<>(SiloControllerBlockEntity::new, ModBlocks.SILO_CONTROLLER.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SiloHatchBlockEntity>> SILO_HATCH = BLOCK_ENTITY_TYPES.register(
+            "silo_hatch", () -> new BlockEntityType<>(SiloHatchBlockEntity::new, ModBlocks.SILO_HATCH.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadarBlockEntity>> RADAR = BLOCK_ENTITY_TYPES.register(
             "radar", () -> new BlockEntityType<>(RadarBlockEntity::new, ModBlocks.RADAR.get()));

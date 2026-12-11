@@ -1,8 +1,12 @@
 package com.cornspies.fusionfactions.missile;
 
+import java.util.OptionalInt;
+import java.util.stream.IntStream;
+
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModMenuTypes;
 
@@ -19,56 +23,98 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 
-// Menu of the missile launcher and the silo controller (DESIGN.md §6.4): missile and designator slots, and the
-// launch button. The server
-// checks every launch again (AbstractLauncherBlockEntity.status), whatever the screen showed.
+// Menu of the missile launcher and the silo (DESIGN.md §6.4, §6.8): missile and designator slots, and the launch button.
+// The server checks every launch again (AbstractLauncherBlockEntity.status), whatever the screen showed, and closes the
+// menu on a launch, so whoever pressed the button sees it.
 public class MissileLauncherMenu extends AbstractContainerMenu {
     public static final int LAUNCH_BUTTON = 0;
-    public static final int MISSILE_X = 26;
-    public static final int MISSILE_Y = 35;
-    public static final int DESIGNATOR_X = 26;
-    public static final int DESIGNATOR_Y = 57;
-    public static final int INVENTORY_Y = 94;
 
-    private static final int INVENTORY_START = 2;
-    private static final int HOTBAR_START = INVENTORY_START + 27;
-    private static final int INVENTORY_END = HOTBAR_START + 9;
+    // A launcher has one missile slot, a silo a row of them. The positions match the backgrounds from
+    // tools/missile_textures.py.
+    public enum Layout {
+        LAUNCHER(1, 26, 35, 26, 57, 94),
+        SILO(SiloControllerBlockEntity.MAGAZINE, 26, 20, 152, 20, 124);
 
+        private final int missiles;
+        private final int missileX;
+        private final int missileY;
+        private final int designatorX;
+        private final int designatorY;
+        private final int inventoryY;
+
+        Layout(int missiles, int missileX, int missileY, int designatorX, int designatorY, int inventoryY) {
+            this.missiles = missiles;
+            this.missileX = missileX;
+            this.missileY = missileY;
+            this.designatorX = designatorX;
+            this.designatorY = designatorY;
+            this.inventoryY = inventoryY;
+        }
+
+        private MenuType<?> type() {
+            return this == SILO ? ModMenuTypes.MISSILE_SILO.get() : ModMenuTypes.MISSILE_LAUNCHER.get();
+        }
+
+        private Block block() {
+            return this == SILO ? ModBlocks.SILO_CONTROLLER.get() : ModBlocks.MISSILE_LAUNCHER.get();
+        }
+    }
+
+    private final Layout layout;
+    private final int inventoryStart;
+    private final int hotbarStart;
+    private final int inventoryEnd;
     private final Container container;
     private final ContainerData data;
     private final ContainerLevelAccess access;
     private final BlockPos pos;
 
     // Client side: the position comes with the open-menu packet. It is where missiles start (for the distance shown).
-    public MissileLauncherMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, new SimpleContainer(2), new SimpleContainerData(AbstractLauncherBlockEntity.DATA_COUNT), ContainerLevelAccess.NULL,
-                buffer.readBlockPos());
+    public MissileLauncherMenu(Layout layout, int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
+        this(layout, containerId, inventory, new SimpleContainer(layout.missiles + 1), new SimpleContainerData(AbstractLauncherBlockEntity.DATA_COUNT),
+                ContainerLevelAccess.NULL, buffer.readBlockPos());
     }
 
-    public MissileLauncherMenu(int containerId, Inventory inventory, Container container, ContainerData data, ContainerLevelAccess access, BlockPos pos) {
-        super(ModMenuTypes.MISSILE_LAUNCHER.get(), containerId);
-        checkContainerSize(container, 2);
+    public MissileLauncherMenu(Layout layout, int containerId, Inventory inventory, Container container, ContainerData data,
+            ContainerLevelAccess access, BlockPos pos) {
+        super(layout.type(), containerId);
+        checkContainerSize(container, layout.missiles + 1);
         checkContainerDataCount(data, AbstractLauncherBlockEntity.DATA_COUNT);
+        this.layout = layout;
         this.container = container;
         this.data = data;
         this.access = access;
         this.pos = pos;
-        this.addSlot(new FilteredSlot(container, AbstractLauncherBlockEntity.MISSILE_SLOT, MISSILE_X, MISSILE_Y, "missile"));
-        this.addSlot(new FilteredSlot(container, AbstractLauncherBlockEntity.DESIGNATOR_SLOT, DESIGNATOR_X, DESIGNATOR_Y, "designator"));
-        this.addStandardInventorySlots(inventory, 8, INVENTORY_Y);
+        int[] missileSlots = AbstractLauncherBlockEntity.missileSlots(layout.missiles);
+        for (int i = 0; i < missileSlots.length; i++) {
+            this.addSlot(new FilteredSlot(container, missileSlots[i], layout.missileX + i * 18, layout.missileY, "missile"));
+        }
+        this.addSlot(new FilteredSlot(container, AbstractLauncherBlockEntity.DESIGNATOR_SLOT, layout.designatorX, layout.designatorY, "designator"));
+        this.inventoryStart = this.slots.size();
+        this.hotbarStart = this.inventoryStart + 27;
+        this.inventoryEnd = this.hotbarStart + 9;
+        this.addStandardInventorySlots(inventory, 8, layout.inventoryY);
         this.addDataSlots(data);
+    }
+
+    public Layout layout() {
+        return this.layout;
     }
 
     public BlockPos pos() {
         return this.pos;
     }
 
-    public ItemStack missile() {
-        return this.container.getItem(AbstractLauncherBlockEntity.MISSILE_SLOT);
+    // How far the loaded missiles reach: as far as the one with the shortest range. Empty if there are none.
+    public OptionalInt range() {
+        return IntStream.of(AbstractLauncherBlockEntity.missileSlots(this.layout.missiles)).mapToObj(slot -> this.container.getItem(slot).getItem())
+                .filter(MissileItem.class::isInstance).mapToInt(missile -> MissileConfig.range(((MissileItem) missile).tier())).min();
     }
 
     public @Nullable GlobalPos target() {
@@ -95,8 +141,9 @@ public class MissileLauncherMenu extends AbstractContainerMenu {
             return true;
         }
         this.access.execute((level, blockPos) -> {
-            if (level instanceof ServerLevel serverLevel && level.getBlockEntity(blockPos) instanceof AbstractLauncherBlockEntity launcher) {
-                launcher.launch(serverLevel, serverPlayer);
+            if (level instanceof ServerLevel serverLevel && level.getBlockEntity(blockPos) instanceof AbstractLauncherBlockEntity launcher
+                    && launcher.launch(serverLevel, serverPlayer).isReady()) {
+                serverPlayer.closeContainer();
             }
         });
         return true;
@@ -110,23 +157,25 @@ public class MissileLauncherMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        if (slotIndex < INVENTORY_START) {
-            if (!this.moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true)) {
+        // The missile slots come first, then the designator's.
+        int designatorSlot = this.layout.missiles;
+        if (slotIndex < this.inventoryStart) {
+            if (!this.moveItemStackTo(stack, this.inventoryStart, this.inventoryEnd, true)) {
                 return ItemStack.EMPTY;
             }
         } else if (stack.getItem() instanceof MissileItem) {
-            if (!this.moveItemStackTo(stack, AbstractLauncherBlockEntity.MISSILE_SLOT, AbstractLauncherBlockEntity.MISSILE_SLOT + 1, false)) {
+            if (!this.moveItemStackTo(stack, 0, designatorSlot, false)) {
                 return ItemStack.EMPTY;
             }
         } else if (stack.getItem() instanceof TargetDesignatorItem) {
-            if (!this.moveItemStackTo(stack, AbstractLauncherBlockEntity.DESIGNATOR_SLOT, AbstractLauncherBlockEntity.DESIGNATOR_SLOT + 1, false)) {
+            if (!this.moveItemStackTo(stack, designatorSlot, designatorSlot + 1, false)) {
                 return ItemStack.EMPTY;
             }
-        } else if (slotIndex < HOTBAR_START) {
-            if (!this.moveItemStackTo(stack, HOTBAR_START, INVENTORY_END, false)) {
+        } else if (slotIndex < this.hotbarStart) {
+            if (!this.moveItemStackTo(stack, this.hotbarStart, this.inventoryEnd, false)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!this.moveItemStackTo(stack, INVENTORY_START, HOTBAR_START, false)) {
+        } else if (!this.moveItemStackTo(stack, this.inventoryStart, this.hotbarStart, false)) {
             return ItemStack.EMPTY;
         }
 
@@ -144,11 +193,12 @@ public class MissileLauncherMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, ModBlocks.MISSILE_LAUNCHER.get()) || stillValid(this.access, player, ModBlocks.SILO_CONTROLLER.get());
+        return stillValid(this.access, player, this.layout.block());
     }
 
-    // A slot that only takes what the launcher accepts there, with an empty-slot icon.
-    private static class FilteredSlot extends Slot {
+    // A slot that only takes what the launcher accepts there, with an empty-slot icon. The designator's and a silo's
+    // missile slots hold one item each.
+    private class FilteredSlot extends Slot {
         private final Identifier icon;
 
         FilteredSlot(Container container, int slot, int x, int y, String icon) {
@@ -158,12 +208,15 @@ public class MissileLauncherMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return this.container.canPlaceItem(this.getContainerSlot(), stack);
+            // Also on the client, whose container takes anything.
+            return this.getContainerSlot() == AbstractLauncherBlockEntity.DESIGNATOR_SLOT ? stack.getItem() instanceof TargetDesignatorItem
+                    : stack.getItem() instanceof MissileItem;
         }
 
         @Override
         public int getMaxStackSize(ItemStack stack) {
-            return this.getContainerSlot() == AbstractLauncherBlockEntity.DESIGNATOR_SLOT ? 1 : super.getMaxStackSize(stack);
+            return MissileLauncherMenu.this.layout == Layout.SILO || this.getContainerSlot() == AbstractLauncherBlockEntity.DESIGNATOR_SLOT ? 1
+                    : super.getMaxStackSize(stack);
         }
 
         @Override

@@ -27,9 +27,11 @@ public final class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<WeaponWorkbenchMenu>> WEAPON_WORKBENCH = MENU_TYPES.register("weapon_workbench",
             () -> new MenuType<>(WeaponWorkbenchMenu::new, FeatureFlags.VANILLA_SET));
 
-    // Opened with the launcher's position as extra data.
+    // Opened with the position missiles start from as extra data.
     public static final DeferredHolder<MenuType<?>, MenuType<MissileLauncherMenu>> MISSILE_LAUNCHER = MENU_TYPES.register("missile_launcher",
-            () -> IMenuTypeExtension.create(MissileLauncherMenu::new));
+            () -> IMenuTypeExtension.create((id, inventory, buffer) -> new MissileLauncherMenu(MissileLauncherMenu.Layout.LAUNCHER, id, inventory, buffer)));
+    public static final DeferredHolder<MenuType<?>, MenuType<MissileLauncherMenu>> MISSILE_SILO = MENU_TYPES.register("missile_silo",
+            () -> IMenuTypeExtension.create((id, inventory, buffer) -> new MissileLauncherMenu(MissileLauncherMenu.Layout.SILO, id, inventory, buffer)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<RadarMenu>> RADAR = MENU_TYPES.register("radar",
             () -> IMenuTypeExtension.create(RadarMenu::new));

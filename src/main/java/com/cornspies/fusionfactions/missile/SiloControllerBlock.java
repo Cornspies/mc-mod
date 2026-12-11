@@ -7,6 +7,8 @@ import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -39,6 +41,11 @@ public class SiloControllerBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new SiloControllerBlockEntity(pos, state);
+    }
+
+    @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        return state.getValue(SiloStructure.PART) > 0 ? SiloStructure.FORMED_RESISTANCE : super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override

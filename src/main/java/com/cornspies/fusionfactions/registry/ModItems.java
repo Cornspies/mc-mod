@@ -61,9 +61,9 @@ public final class ModItems {
     public static final DeferredItem<TargetDesignatorItem> TARGET_DESIGNATOR = ITEMS.registerItem("target_designator", TargetDesignatorItem::new,
             properties -> properties.stacksTo(1));
     public static final DeferredItem<BlockItem> MISSILE_LAUNCHER = ITEMS.registerSimpleBlockItem(ModBlocks.MISSILE_LAUNCHER);
-    public static final DeferredItem<BlockItem> SILO_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_CASING);
-    public static final DeferredItem<BlockItem> SILO_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_HATCH);
-    public static final DeferredItem<BlockItem> SILO_CONTROLLER = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_CONTROLLER);
+    public static final DeferredItem<BlockItem> SILO_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_CASING, ModItems::siloTooltip);
+    public static final DeferredItem<BlockItem> SILO_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_HATCH, ModItems::siloTooltip);
+    public static final DeferredItem<BlockItem> SILO_CONTROLLER = ITEMS.registerSimpleBlockItem(ModBlocks.SILO_CONTROLLER, ModItems::siloTooltip);
     public static final DeferredItem<BlockItem> RADAR = ITEMS.registerSimpleBlockItem(ModBlocks.RADAR);
     public static final DeferredItem<BlockItem> INTERCEPTOR = ITEMS.registerSimpleBlockItem(ModBlocks.INTERCEPTOR,
             properties -> tooltip(properties, "interceptor.1", "interceptor.2"));
@@ -197,6 +197,11 @@ public final class ModItems {
                 // Using a gun means aiming down sights (D39): no sprinting, and a bit slower than walking
                 // (vanilla would slow to 20%, as for bows).
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, AIM_MOVE_SPEED)));
+    }
+
+    // How to build a silo (client.SiloGuide shows the rest).
+    private static Item.Properties siloTooltip(Item.Properties properties) {
+        return tooltip(properties, "silo.parts", "silo.controller", "silo.guide");
     }
 
     // Lines below an item's name, from the language file.

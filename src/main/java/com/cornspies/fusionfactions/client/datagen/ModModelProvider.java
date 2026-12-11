@@ -7,7 +7,6 @@ import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.client.UpgradeTierProperty;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.missile.MissileType;
-import com.cornspies.fusionfactions.missile.SiloHatchBlock;
 import com.cornspies.fusionfactions.missile.SiloStructure;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModItems;
@@ -95,8 +94,9 @@ public class ModModelProvider extends ModelProvider {
                 .with(BlockModelGenerators.condition().term(BlockStateProperties.DOWN, true), arm.with(BlockModelGenerators.X_ROT_90)));
         blockModels.registerSimpleItemModel(ModBlocks.FE_CABLE.get(), FusionFactions.id("block/fe_cable_inventory"));
 
-        // Missile silo: casing on every side; the controller has a panel on its sides; the hatch's top opens. Once
-        // the silo is complete, each block shows the model for its part of it (tools/silo_textures.py).
+        // Missile silo: casing on every side; the controller has a panel on its sides; the hatch has doors on top. Once
+        // the silo is complete, each block shows the model for its part of it (tools/silo_textures.py), and
+        // client.SiloRenderer draws its doors.
         Block casing = ModBlocks.SILO_CASING.get();
         Identifier casingModel = TexturedModel.CUBE.create(casing, blockModels.modelOutput);
         blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(casing).with(PropertyDispatch.initial(SiloStructure.PART)
@@ -116,14 +116,8 @@ public class ModModelProvider extends ModelProvider {
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(hatch, "_top"))
                 .put(TextureSlot.BOTTOM, casingTexture)
                 .put(TextureSlot.SIDE, casingTexture), blockModels.modelOutput);
-        Identifier open = ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(hatch, "_open", new TextureMapping()
-                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(hatch, "_top_open"))
-                .put(TextureSlot.BOTTOM, casingTexture)
-                .put(TextureSlot.SIDE, casingTexture), blockModels.modelOutput);
-        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(hatch).with(PropertyDispatch.initial(SiloStructure.FORMED, SiloHatchBlock.OPEN)
-                .generate((formed, isOpen) -> BlockModelGenerators.plainVariant(formed
-                        ? silo(isOpen ? "hatch_open" : "hatch")
-                        : isOpen ? open : closed))));
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(hatch).with(PropertyDispatch.initial(SiloStructure.FORMED)
+                .generate(formed -> BlockModelGenerators.plainVariant(formed ? silo("hatch") : closed))));
         blockModels.registerSimpleItemModel(hatch, closed);
 
         // Missiles: a flat icon in inventories, on the ground and in frames; the 3D model from tools/missile_models.py

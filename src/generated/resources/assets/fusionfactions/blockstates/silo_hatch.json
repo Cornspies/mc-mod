@@ -1,16 +1,10 @@
 {
   "variants": {
-    "formed=false,open=false": {
+    "formed=false": {
       "model": "fusionfactions:block/silo_hatch"
     },
-    "formed=false,open=true": {
-      "model": "fusionfactions:block/silo_hatch_open"
-    },
-    "formed=true,open=false": {
+    "formed=true": {
       "model": "fusionfactions:block/silo/hatch"
-    },
-    "formed=true,open=true": {
-      "model": "fusionfactions:block/silo/hatch_open"
     }
   }
 }

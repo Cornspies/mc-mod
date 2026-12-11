@@ -2,7 +2,10 @@ package com.cornspies.fusionfactions.missile;
 
 import java.util.function.Consumer;
 
+import org.jspecify.annotations.Nullable;
+
 import com.cornspies.fusionfactions.config.MissileConfig;
+import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.weapon.upgrade.UpgradeItem;
 
 import net.minecraft.ChatFormatting;
@@ -33,6 +36,17 @@ public class MissileItem extends Item {
 
     public int tier() {
         return this.tier;
+    }
+
+    // A number for each missile, 0 for none, to send to clients.
+    static int number(@Nullable MissileItem missile) {
+        return missile == null ? 0 : 1 + missile.type.ordinal() * MissileType.MAX_TIER + missile.tier - 1;
+    }
+
+    static @Nullable MissileItem byNumber(int number) {
+        MissileType[] types = MissileType.values();
+        return number < 1 || number > types.length * MissileType.MAX_TIER ? null
+                : ModItems.missile(types[(number - 1) / MissileType.MAX_TIER], (number - 1) % MissileType.MAX_TIER + 1).get();
     }
 
     // What the missile does, with the configured numbers.

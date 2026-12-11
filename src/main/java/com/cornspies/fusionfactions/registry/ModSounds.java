@@ -55,6 +55,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SILO_FORM_LAYER = register("silo.form_layer");
     public static final DeferredHolder<SoundEvent, SoundEvent> SILO_FORMED = register("silo.formed");
     public static final DeferredHolder<SoundEvent, SoundEvent> SILO_UNFORMED = register("silo.unformed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SILO_ALARM = register("silo.alarm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SILO_DOORS = register("silo.doors");
     public static final DeferredHolder<SoundEvent, SoundEvent> SUPPLY_CRATE_LAND = register("supply_crate.land");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {

@@ -64,6 +64,7 @@ public class FusionFactionsClient {
         NeoForge.EVENT_BUS.addListener(ThreatWarningHud::onClientTick);
         NeoForge.EVENT_BUS.addListener(ThreatWarningHud::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(LoopingSounds::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(SiloGuide::onClientTick);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -73,16 +74,19 @@ public class FusionFactionsClient {
         event.registerEntityRenderer(ModEntityTypes.GUIDED_ROCKET.get(), RocketRenderer::guided);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.RADAR.get(), RadarDishRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.INTERCEPTOR.get(), InterceptorRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.MISSILE_LAUNCHER.get(), MissileLauncherRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.SILO_HATCH.get(), SiloRenderer::new);
         // Bullets are small cyan pellets.
         event.registerEntityRenderer(ModEntityTypes.BULLET.get(), BulletRenderer::new);
     }
 
-    // Models drawn by renderers rather than as a block or item (tools/machine_models.py).
+    // Models drawn by renderers rather than as a block or item (tools/machine_models.py, tools/silo_textures.py).
     private static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
         event.register(RadarDishRenderer.DISH, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/radar_dish")));
         event.register(InterceptorRenderer.YOKE, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/interceptor_yoke")));
         event.register(InterceptorRenderer.POD, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/interceptor_pod")));
         event.register(InterceptorRenderer.TIP, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/interceptor_tip")));
+        event.register(SiloRenderer.DOOR, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("block/silo/door")));
         event.register(RocketRenderer.INTERCEPTOR, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("entity/interceptor_rocket")));
         event.register(RocketRenderer.GUIDED, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("entity/guided_rocket")));
     }
@@ -90,6 +94,7 @@ public class FusionFactionsClient {
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.WEAPON_WORKBENCH.get(), WeaponWorkbenchScreen::new);
         event.register(ModMenuTypes.MISSILE_LAUNCHER.get(), MissileLauncherScreen::new);
+        event.register(ModMenuTypes.MISSILE_SILO.get(), MissileLauncherScreen::new);
         event.register(ModMenuTypes.RADAR.get(), RadarScreen::new);
         event.register(ModMenuTypes.COMBUSTION_GENERATOR.get(), CombustionGeneratorScreen::new);
         event.register(ModMenuTypes.CHARGING_STATION.get(), ChargingStationScreen::new);

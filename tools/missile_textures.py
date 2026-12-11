@@ -2,9 +2,9 @@
 """Generates the 2D textures for missiles (DESIGN.md §6.4).
 
 - the target designator icon (the missile icons are drawn at 64x64 by tools/missile_icons.py)
-- the missile launcher screen background (176x176 on a 256x256 sheet) and its empty-slot silhouettes
+- the missile launcher and missile silo screen backgrounds (on 256x256 sheets) and their empty-slot silhouettes
 - the missile launcher block (top, side, bottom)
-- the missile silo blocks: casing, hatch (closed and open) and controller
+- the missile silo blocks: casing, hatch and controller
 - the radar screen background and the textures of the radar and interceptor models (tools/machine_models.py)
 
 Run from the repository root:  python3 tools/missile_textures.py
@@ -60,13 +60,24 @@ MISSILE_SLOT, DESIGNATOR_SLOT = (25, 34), (25, 56)  # top-left of the slot frame
 SCREEN = (49, 17, 170, 58)  # the readout panel, x0, y0, x1, y1
 INVENTORY_Y = 93
 SCREEN_BG, SCREEN_EDGE = (16, 26, 20), (40, 60, 46)
+# The silo's screen (MissileLauncherMenu.Layout.SILO): a row of missile slots with their launch order, and the designator.
+SILO_H = 206
+MAGAZINE = [(25 + i * 18, 19) for i in range(6)]
+SILO_DESIGNATOR = (151, 19)
+SILO_SCREEN = (25, 47, 170, 88)
+SILO_INVENTORY_Y = 123
+# 3x5 digits for the launch order, rows of three pixels.
+DIGITS = {1: ('.#.', '##.', '.#.', '.#.', '###'), 2: ('##.', '..#', '.#.', '#..', '###'), 3: ('##.', '..#', '.#.', '..#', '##.'),
+          4: ('#.#', '#.#', '###', '..#', '..#'), 5: ('###', '#..', '##.', '..#', '##.'), 6: ('.##', '#..', '##.', '#.#', '.#.')}
 
 
 def designator_icon():
     return icon_pixels(DESIGNATOR_ICON, {'#': BODY + (255,), '-': LIGHT + (255,), '+': DESIGNATOR_COLOR + (255,), 'o': (40, 70, 90, 255)})
 
 
-def gui():
+def gui(silo=False):
+    """The missile launcher's screen, or the silo's."""
+    height, inventory_y = (SILO_H, SILO_INVENTORY_Y) if silo else (GUI_H, INVENTORY_Y)
     img = [[(0, 0, 0, 0)] * 256 for _ in range(256)]
 
     def put(x, y, color):
@@ -78,18 +89,18 @@ def gui():
                 put(x, y, color)
 
     # Panel with vanilla's rounded bevel (same as the weapon workbench).
-    fill(1, 1, GUI_W - 1, GUI_H - 1, BG)
+    fill(1, 1, GUI_W - 1, height - 1, BG)
     fill(2, 0, GUI_W - 3, 1, (0, 0, 0))
-    fill(2, GUI_H - 1, GUI_W - 3, GUI_H, (0, 0, 0))
-    fill(0, 2, 1, GUI_H - 3, (0, 0, 0))
-    fill(GUI_W - 1, 2, GUI_W, GUI_H - 3, (0, 0, 0))
-    for x, y in ((1, 1), (GUI_W - 2, GUI_H - 2), (GUI_W - 3, 1), (1, GUI_H - 3), (GUI_W - 2, 2), (2, GUI_H - 2)):
+    fill(2, height - 1, GUI_W - 3, height, (0, 0, 0))
+    fill(0, 2, 1, height - 3, (0, 0, 0))
+    fill(GUI_W - 1, 2, GUI_W, height - 3, (0, 0, 0))
+    for x, y in ((1, 1), (GUI_W - 2, height - 2), (GUI_W - 3, 1), (1, height - 3), (GUI_W - 2, 2), (2, height - 2)):
         put(x, y, (0, 0, 0))
     fill(2, 1, GUI_W - 3, 3, LIGHT_EDGE)
-    fill(1, 2, 3, GUI_H - 3, LIGHT_EDGE)
-    fill(3, GUI_H - 3, GUI_W - 2, GUI_H - 1, DARK_EDGE)
-    fill(GUI_W - 3, 3, GUI_W - 1, GUI_H - 2, DARK_EDGE)
-    for x, y in ((GUI_W - 3, 2), (2, GUI_H - 3)):
+    fill(1, 2, 3, height - 3, LIGHT_EDGE)
+    fill(3, height - 3, GUI_W - 2, height - 1, DARK_EDGE)
+    fill(GUI_W - 3, 3, GUI_W - 1, height - 2, DARK_EDGE)
+    for x, y in ((GUI_W - 3, 2), (2, height - 3)):
         put(x, y, BG)
     put(3, 3, LIGHT_EDGE)
 
@@ -102,13 +113,24 @@ def gui():
         put(x + size - 1, y, SLOT_BG)
         put(x, y + size - 1, SLOT_BG)
 
-    # A link from the designator to the missile, then the slots.
-    fill(MISSILE_SLOT[0] + 8, MISSILE_SLOT[1] + 17, MISSILE_SLOT[0] + 10, DESIGNATOR_SLOT[1] + 1, (160, 160, 160))
-    slot(*MISSILE_SLOT)
-    slot(*DESIGNATOR_SLOT)
+    # A link from the designator to the missiles, then the slots; a silo's are numbered in the order they leave.
+    if silo:
+        last = MAGAZINE[-1][0] + 18
+        fill(last, MAGAZINE[0][1] + 8, SILO_DESIGNATOR[0], MAGAZINE[0][1] + 10, (160, 160, 160))
+        for i, (x, y) in enumerate(MAGAZINE):
+            slot(x, y)
+            for row, pixels in enumerate(DIGITS[i + 1]):
+                for col, pixel in enumerate(pixels):
+                    if pixel == '#':
+                        put(x + 8 + col, y + 20 + row, (90, 90, 90))
+        slot(*SILO_DESIGNATOR)
+    else:
+        fill(MISSILE_SLOT[0] + 8, MISSILE_SLOT[1] + 17, MISSILE_SLOT[0] + 10, DESIGNATOR_SLOT[1] + 1, (160, 160, 160))
+        slot(*MISSILE_SLOT)
+        slot(*DESIGNATOR_SLOT)
 
     # The readout: a dark screen, sunken like a slot.
-    x0, y0, x1, y1 = SCREEN
+    x0, y0, x1, y1 = SILO_SCREEN if silo else SCREEN
     fill(x0, y0, x1, y0 + 1, SLOT_DARK)
     fill(x0, y0, x0 + 1, y1, SLOT_DARK)
     fill(x0 + 1, y1 - 1, x1, y1, LIGHT_EDGE)
@@ -118,9 +140,9 @@ def gui():
 
     for row in range(3):
         for col in range(9):
-            slot(7 + col * 18, INVENTORY_Y + row * 18)
+            slot(7 + col * 18, inventory_y + row * 18)
     for col in range(9):
-        slot(7 + col * 18, INVENTORY_Y + 58)
+        slot(7 + col * 18, inventory_y + 58)
     return img
 
 
@@ -281,11 +303,6 @@ def silo_face(kind):
             put(px, 7, y, WARN if y // 2 % 2 == 0 else STRIPE)
             put(px, 8, y, WARN if y // 2 % 2 == 1 else STRIPE)
         bolts(px, (4, 4), (10, 4), (4, 10), (10, 10))
-    elif kind == 'hatch_top_open':
-        stripes(px, 2, 2, 13, 13)
-        inset(px, 3, 3, 12, 12, HOLE)
-        fill(px, 4, 4, 11, 4, (24, 26, 30))
-        fill(px, 4, 4, 4, 11, (24, 26, 30))
     elif kind == 'controller':
         # A control panel: a screen, three buttons and a warning light.
         inset(px, 2, 2, 13, 8, SCOPE_BG)
@@ -393,6 +410,7 @@ def main():
         assert len(rows) == 16 and all(len(r) == 16 for r in rows)
     write_png(ASSETS / 'item/target_designator.png', 16, 16, designator_icon())
     write_png(ASSETS / 'gui/container/missile_launcher.png', 256, 256, gui())
+    write_png(ASSETS / 'gui/container/missile_silo.png', 256, 256, gui(silo=True))
     sprites = ASSETS / 'gui/sprites/container/missile_launcher'
     write_png(sprites / 'missile.png', 16, 16, silhouette(MISSILE_ICON))
     write_png(sprites / 'designator.png', 16, 16, silhouette(DESIGNATOR_ICON))
@@ -405,7 +423,7 @@ def main():
     frames = radar_side_frames()
     write_png(ASSETS / 'block/radar_side.png', 16, 16 * len(frames), [row for frame in frames for row in frame])
     (ASSETS / 'block/radar_side.png.mcmeta').write_text(json.dumps({'animation': {'frametime': 3}}, indent=2) + '\n')
-    for kind in ('casing', 'hatch_top', 'hatch_top_open', 'controller'):
+    for kind in ('casing', 'hatch_top', 'controller'):
         write_png(ASSETS / f'block/silo_{kind}.png', 16, 16, silo_face(kind))
     print('wrote missile textures')
 

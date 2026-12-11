@@ -4,7 +4,8 @@
 Once a silo is complete, every casing and the controller get a block state `part` for their place in the
 3x3x4 silo (missile.SiloStructure.PART). Each part has its own block model here, so the outside walls show one
 continuous 3-block-wide panel, the top ring frames the hatch, and the shaft is lined inside. The controller
-shows an animated control panel on its outer faces, and the formed hatch blinks.
+shows an animated control panel on its outer faces. The formed hatch is only a blinking rim around the open shaft: two
+large doors close the whole top of the silo, drawn and swung open by client.SiloRenderer.
 
 Run from the repository root:  python3 tools/silo_textures.py
 Writes:  textures/block/silo/*.png (+ .mcmeta for the animated ones) and models/block/silo/*.json
@@ -93,28 +94,57 @@ def top():
     return img
 
 
-def hatch_frames():
-    """The formed hatch: two heavy doors, with red lights in the corners that blink."""
+def rim_frames():
+    """The formed hatch's rim: dark metal with lights that run around the shaft."""
     frames = []
-    for on in (True, False):
+    for frame in range(4):
         img = canvas(16, 16, (36, 40, 47))
-        vline(img, 7, 0, 15, STRIPE)
-        vline(img, 8, 0, 15, SEAM)
-        for y in range(2, 14, 3):
-            put(img, 3, y, RIVET)
-            put(img, 12, y, RIVET)
-        for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
-            put(img, x, y, RED if on else (70, 30, 28))
+        for i in range(16):
+            for j in (0, 15):
+                color = RED if i % 4 == frame else SEAM
+                put(img, i, j, color)
+                put(img, j, 15 - i, color)
         frames.append(img)
     return frames
 
 
-def hatch_open():
-    img = canvas(16, 16, (10, 11, 13))
-    for i in range(16):
-        for j in (0, 15):
-            put(img, i, j, CYAN if i % 4 == 1 else SEAM)
-            put(img, j, i, CYAN if i % 4 == 1 else SEAM)
+def doors():
+    """One of the two doors on a 64x64 sheet: its top (24x48 pixels at 0, 0, with the hinge on the left and the edge where
+    the doors meet on the right), its underside (at 24, 0), and its edges in rows 52 and down."""
+    img = canvas(64, 64)
+    for x0, base, dark, light in ((0, (58, 63, 73), SEAM, HIGH), (24, (40, 43, 50), (24, 26, 30), (54, 58, 66))):
+        for y in range(48):
+            hline(img, y, x0, x0 + 23, base)
+        # Two sunken panels between three ribs.
+        for y0, y1 in ((5, 21), (26, 42)):
+            for y in range(y0, y1 + 1):
+                hline(img, y, x0 + 5, x0 + 15, tuple(c - 10 for c in base))
+            hline(img, y0, x0 + 5, x0 + 15, dark)
+            vline(img, x0 + 5, y0, y1, dark)
+            hline(img, y1, x0 + 5, x0 + 15, light)
+            vline(img, x0 + 15, y0, y1, light)
+        for y in (2, 23, 45):
+            for x in (x0 + 5, x0 + 10, x0 + 15):
+                put(img, x, y, RIVET)
+        hline(img, 0, x0, x0 + 23, light)
+        hline(img, 47, x0, x0 + 23, dark)
+        # The hinge: a strip with three knuckles.
+        vline(img, x0, 0, 47, dark)
+        for y0 in (4, 20, 36):
+            for y in range(y0, y0 + 8):
+                hline(img, y, x0, x0 + 2, light)
+            hline(img, y0 + 7, x0, x0 + 2, dark)
+    # Warning stripes where the doors meet.
+    for y in range(48):
+        for x in range(18, 24):
+            put(img, x, y, WARN if (x + y) // 4 % 2 == 0 else STRIPE)
+        put(img, 17, y, SEAM)
+    for y, color in ((52, (48, 52, 60)), (56, (38, 41, 48)), (60, (190, 140, 30))):
+        for dy in range(2):
+            hline(img, y + dy, 0, 47, color if dy == 0 else SEAM)
+    for x in range(48):
+        if x // 4 % 2:
+            put(img, x, 60, STRIPE)
     return img
 
 
@@ -203,6 +233,25 @@ def faces(part, controller):
     return result
 
 
+def write_hatch():
+    """The formed hatch: a rim, one pixel wide, along the top of the shaft."""
+    boxes = [([0, 14, 0], [16, 16, 1]), ([0, 14, 15], [16, 16, 16]), ([0, 14, 1], [1, 16, 15]), ([15, 14, 1], [16, 16, 15])]
+    faces = {face: {'texture': '#rim'} for face in (*DIRECTIONS, 'up', 'down')}
+    model = {'textures': {'rim': texture('rim'), 'particle': texture('wall_1_1')},
+             'elements': [{'from': frm, 'to': to, 'faces': faces} for frm, to in boxes]}
+    (MODELS / 'hatch.json').write_text(json.dumps(model, indent=2) + '\n')
+
+
+def write_door():
+    """The western door, closed: 1.5 blocks wide, 3 long and 2 pixels thick, on top of the silo. Around the hatch's block."""
+    faces = {'up': [0, 0, 6, 12], 'down': [6, 0, 12, 12], 'north': [0, 13, 6, 13.5], 'south': [0, 13, 6, 13.5],
+             'west': [0, 14, 12, 14.5], 'east': [0, 15, 12, 15.5]}
+    model = {'textures': {'doors': texture('doors'), 'particle': texture('doors')},
+             'elements': [{'from': [-16, 16, -16], 'to': [8, 18, 32],
+                           'faces': {face: {'uv': uv, 'texture': '#doors'} for face, uv in faces.items()}}]}
+    (MODELS / 'door.json').write_text(json.dumps(model, indent=2) + '\n')
+
+
 def write_model(name, textures):
     MODELS.mkdir(parents=True, exist_ok=True)
     (MODELS / f'{name}.json').write_text(json.dumps({'parent': 'minecraft:block/cube', 'textures': textures}, indent=2) + '\n')
@@ -221,8 +270,8 @@ def main():
         for j in range(3):
             if (i, j) != (1, 1):
                 write_png(TEXTURES / f'top_{i}_{j}.png', 16, 16, tile(tops, i, j))
-    write_animated(TEXTURES / 'hatch.png', hatch_frames(), 10)
-    write_png(TEXTURES / 'hatch_open.png', 16, 16, hatch_open())
+    write_animated(TEXTURES / 'rim.png', rim_frames(), 4)
+    write_png(TEXTURES / 'doors.png', 64, 64, doors())
     write_png(TEXTURES / 'inner.png', 16, 16, inner())
     write_png(TEXTURES / 'floor.png', 16, 16, floor())
     write_png(TEXTURES / 'bottom.png', 16, 16, canvas(16, 16))
@@ -230,10 +279,8 @@ def main():
     for part in range(1, 37):
         write_model(f'casing_{part}', faces(part, False))
         write_model(f'controller_{part}', faces(part, True))
-    for name, top_texture in (('hatch', 'hatch'), ('hatch_open', 'hatch_open')):
-        sides = texture('inner')
-        write_model(name, {'north': sides, 'south': sides, 'east': sides, 'west': sides, 'up': texture(top_texture),
-                           'down': texture('bottom'), 'particle': texture('wall_1_1')})
+    write_hatch()
+    write_door()
     print('wrote formed silo textures and models')
 
 

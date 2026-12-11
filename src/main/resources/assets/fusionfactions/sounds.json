@@ -130,6 +130,22 @@
       }
     ]
   },
+  "silo.alarm": {
+    "subtitle": "subtitles.fusionfactions.silo.alarm",
+    "sounds": [
+      {
+        "name": "fusionfactions:missile/silo_alarm"
+      }
+    ]
+  },
+  "silo.doors": {
+    "subtitle": "subtitles.fusionfactions.silo.doors",
+    "sounds": [
+      {
+        "name": "fusionfactions:missile/silo_doors"
+      }
+    ]
+  },
   "silo.form_layer": {
     "subtitle": "subtitles.fusionfactions.silo.form_layer",
     "sounds": [

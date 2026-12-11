@@ -628,6 +628,33 @@ def silo_unformed(rng):
     return Track(2.6).add(reverb(rng, out.buf, 1.0, 0.3, 3000)).buf
 
 
+def silo_alarm(rng):
+    """One blast of the silo's klaxon; it sounds once a second while the silo counts down."""
+    s = 0.7
+    t = time(s)
+    f = 300 + 90 * np.clip(t / 0.3, 0, 1)
+    horn = wave(f, s, 'square', max_freq=4000) + 0.6 * wave(f * 1.006, s, 'saw', max_freq=4000)
+    horn = filt(horn, lp(2600, 2), hp(180, 2)) * gate(s, 0.02, 0.06)
+    return Track(1.3).add(reverb(rng, horn, 0.9, 0.35, 2500)).buf
+
+
+def silo_doors(rng):
+    """The silo's heavy doors: the locks let go, hydraulics push, and the doors come to rest."""
+    s = 2.0
+    t = time(s)
+    out = Track(s)
+    for at, gain in ((0.0, 1.0), (0.1, 0.6)):
+        out.add(thump(120, 60, 0.06, 0.4, tau=0.04), at, 0.8 * gain)
+        out.add(metal(rng, (240, 610, 1330, 2400), (0.18, 0.12, 0.08, 0.05), 0.5), at, 0.4 * gain)
+    push = np.clip((t - 0.15) / 0.2, 0, 1) * np.clip((1.35 - t) / 0.12, 0, 1)
+    out.add(filt(wave(62 + 26 * t, s), lp(500, 2)) * push, 0.0, 0.35)
+    out.add(tv_filter(noise(rng, s, 0.5), lambda tt: bp(900 + 700 * min(tt / 1.2, 1.0), 1.0)) * push, 0.0, 0.12)
+    out.add(metal(rng, (70, 190, 420, 900), (0.5, 0.3, 0.2, 0.1), 0.7) * (0.6 + 0.4 * wobble(rng, 0.7, 12)), 0.45, 0.12)
+    out.add(thump(85, 45, 0.14, 0.6, tau=0.05), 1.35, 1.0)
+    out.add(metal(rng, (160, 430, 980, 1900), (0.35, 0.22, 0.14, 0.08), 0.6), 1.35, 0.45)
+    return Track(2.9).add(reverb(rng, out.buf, 1.1, 0.3, 2500)).buf
+
+
 # --- machine loops (seamless) ------------------------------------------------------------------------------------
 
 def crusher_loop(rng):
@@ -780,6 +807,8 @@ EVENTS = {
     'silo.form_layer': ('missile/silo_form_layer', silo_form_layer, 1, -3.0, {}),
     'silo.formed': ('missile/silo_formed', silo_formed, 1, -2.0, {}),
     'silo.unformed': ('missile/silo_unformed', silo_unformed, 1, -3.0, {}),
+    'silo.alarm': ('missile/silo_alarm', silo_alarm, 1, -4.0, {}),
+    'silo.doors': ('missile/silo_doors', silo_doors, 1, -2.0, {}),
     'supply_crate.land': ('block/supply_crate_land', supply_crate_land, 2, -1.0, {'attenuation_distance': 32}),
 }
 

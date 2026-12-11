@@ -35,6 +35,11 @@ public class MissileEntity extends Projectile {
     // The model is drawn this many times the item's size, about 5.5 blocks long, so it can be seen from far
     // away (client.MissileRenderer).
     public static final float MODEL_SCALE = 3.0F;
+    // On the launch pad it is smaller, about 2.9 blocks, to fit a silo's shaft. It grows to its full size on the way up,
+    // between these ticks.
+    public static final float PAD_SCALE = 1.6F;
+    private static final float GROW_START = 12.0F;
+    private static final float GROW_END = 40.0F;
     private static final double MODEL_LENGTH = 29.2 / 16.0 * MODEL_SCALE;
     // Blocks per tick on the way down.
     public static final double DESCENT_SPEED = (double) MissileFlight.DESCENT_HEIGHT / MissileFlight.DESCENT_TICKS;
@@ -110,6 +115,12 @@ public class MissileEntity extends Projectile {
 
     public int tier() {
         return Mth.clamp(this.entityData.get(DATA_TIER), 1, MissileType.MAX_TIER);
+    }
+
+    // How large the missile is drawn.
+    public float modelScale(float partialTicks) {
+        return this.isDescending() ? MODEL_SCALE
+                : Mth.clampedMap(this.tickCount + partialTicks, GROW_START, GROW_END, PAD_SCALE, MODEL_SCALE);
     }
 
     public boolean isDescending() {

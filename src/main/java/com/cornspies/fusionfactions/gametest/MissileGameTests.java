@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.config.ServerConfig;
+import com.cornspies.fusionfactions.missile.AbstractLauncherBlockEntity;
 import com.cornspies.fusionfactions.missile.AirDefenseData;
 import com.cornspies.fusionfactions.missile.InterceptorBlockEntity;
 import com.cornspies.fusionfactions.missile.LaunchStatus;
@@ -99,6 +100,12 @@ public final class MissileGameTests {
             TEST_FUNCTIONS.register("radar_tracks_missile", () -> MissileGameTests::radarTracksMissile);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> AIR_DEFENSE_IS_LISTED =
             TEST_FUNCTIONS.register("air_defense_is_listed", () -> MissileGameTests::airDefenseIsListed);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILO_FIRES_SALVO =
+            TEST_FUNCTIONS.register("silo_fires_salvo", () -> MissileGameTests::siloFiresSalvo);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILO_LAUNCH_ABORTS =
+            TEST_FUNCTIONS.register("silo_launch_aborts", () -> MissileGameTests::siloLaunchAborts);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILO_WITHSTANDS_BLASTS =
+            TEST_FUNCTIONS.register("silo_withstands_blasts", () -> MissileGameTests::siloWithstandsBlasts);
 
     private static final int MAX_TICKS = 600;
     // An interceptor reaches further than the usual padding; keep other tests' missiles out of its range (128 is the most
@@ -111,7 +118,7 @@ public final class MissileGameTests {
         // Interceptors hit every time in the other tests and never in this one, so it doesn't run together with them.
         Holder<TestEnvironmentDefinition<?>> misses = event.registerEnvironment(FusionFactions.id("interceptor_misses"));
         for (var function : List.of(MISSILE_HITS_TARGET, LAUNCHER_CHECKS, RAID_WINDOWS, BREACHING_BREAKS_OBSIDIAN, EMP_SHUTS_DOWN_LAUNCHER,
-                INCENDIARY_SETS_FIRE, SILO_STRUCTURE, SILO_FORMS, MISSILE_SHOT_DOWN,
+                INCENDIARY_SETS_FIRE, SILO_STRUCTURE, SILO_FORMS, SILO_FIRES_SALVO, SILO_LAUNCH_ABORTS, SILO_WITHSTANDS_BLASTS, MISSILE_SHOT_DOWN,
                 INTERCEPTOR_STOPS_MISSILE, INTERCEPTOR_NEEDS_ROCKETS, INTERCEPTOR_NEEDS_SKY, INTERCEPTOR_MISSES, RADAR_TRACKS_MISSILE,
                 AIR_DEFENSE_IS_LISTED)) {
             int padding = function == INTERCEPTOR_STOPS_MISSILE || function == INTERCEPTOR_NEEDS_ROCKETS || function == INTERCEPTOR_MISSES
@@ -335,34 +342,122 @@ public final class MissileGameTests {
         });
     }
 
-    // A complete silo fires a tier III missile and opens its hatch; without one of its casings it reports the
-    // missing block (D55, DESIGN.md §6.8).
+    // Missiles of a silo start at the bottom of its shaft; without one of its casings it reports the missing block (D55,
+    // DESIGN.md §6.8).
     private static void siloStructure(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos hatch = new BlockPos(5, 0, 5);
-        buildSilo(helper, hatch);
-        BlockPos controllerPos = hatch.offset(-1, -1, 0);
-        SiloControllerBlockEntity controller = (SiloControllerBlockEntity) level.getBlockEntity(helper.absolutePos(controllerPos));
-        controller.setItem(MissileLauncherBlockEntity.MISSILE_SLOT, new ItemStack(ModItems.missile(MissileType.EXPLOSIVE, 3).get(), 2));
-        ItemStack designator = new ItemStack(ModItems.TARGET_DESIGNATOR.get());
-        designator.set(ModDataComponents.TARGET.get(), GlobalPos.of(level.dimension(), helper.absolutePos(hatch).offset(300, 0, 0)));
-        controller.setItem(MissileLauncherBlockEntity.DESIGNATOR_SLOT, designator);
+        SiloControllerBlockEntity controller = buildSilo(helper, hatch);
+        load(helper, controller, hatch, 3);
         helper.assertValueEqual(controller.menuPos(), helper.absolutePos(hatch.below(SiloStructure.DEPTH)), "where silo missiles start");
-
-        charge(controller.energy(), MissileConfig.launchEnergy(3));
-        if (RaidWindows.isOpen(RaidWindows.configured(), RaidWindows.now())) {
-            assertSiloStatus(helper, controller, LaunchStatus.Check.READY);
-            helper.assertTrue(controller.launch(level, null).isReady(), "the silo should fire a tier III missile");
-            List<MissileFlight> flights = MissileData.get(level.getServer()).flights();
-            MissileManager.cancel(level.getServer(), flights.getLast().id());
-            helper.assertTrue(level.getBlockState(helper.absolutePos(hatch)).getValue(SiloHatchBlock.OPEN), "the hatch should open");
-        }
-
         helper.setBlock(hatch.offset(1, -SiloStructure.DEPTH, 1), Blocks.STONE);
         LaunchStatus incomplete = controller.status(level);
         helper.assertValueEqual(incomplete.check(), LaunchStatus.Check.SILO_INCOMPLETE, "status without a casing");
         helper.assertValueEqual(incomplete.value(), 1, "missing blocks");
         helper.succeed();
+    }
+
+    // Puts missiles of the given tiers into a silo, with power and a target 300 blocks away.
+    private static void load(GameTestHelper helper, SiloControllerBlockEntity controller, BlockPos hatch, int... tiers) {
+        int slot = AbstractLauncherBlockEntity.MISSILE_SLOT;
+        for (int tier : tiers) {
+            controller.setItem(slot, new ItemStack(ModItems.missile(MissileType.EXPLOSIVE, tier).get()));
+            slot = Math.max(slot, AbstractLauncherBlockEntity.DESIGNATOR_SLOT) + 1;
+            charge(controller.energy(), (int) controller.energy().getAmountAsLong() + MissileConfig.launchEnergy(tier));
+        }
+        ItemStack designator = new ItemStack(ModItems.TARGET_DESIGNATOR.get());
+        designator.set(ModDataComponents.TARGET.get(), GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(hatch).offset(300, 0, 0)));
+        controller.setItem(AbstractLauncherBlockEntity.DESIGNATOR_SLOT, designator);
+    }
+
+    private static List<MissileFlight> flightsFrom(GameTestHelper helper, BlockPos hatch) {
+        BlockPos launchPos = helper.absolutePos(hatch.below(SiloStructure.DEPTH));
+        return MissileData.get(helper.getLevel().getServer()).flights().stream().filter(flight -> flight.launchPos().equals(launchPos)).toList();
+    }
+
+    private static void assertFormed(GameTestHelper helper, BlockPos hatch) {
+        helper.assertTrue(helper.getBlockState(hatch).getValue(SiloStructure.FORMED), "the silo should be formed");
+    }
+
+    // A silo counts down with its doors open and then fires everything in its magazine, one missile after another, in
+    // the order of its slots (D79).
+    private static void siloFiresSalvo(GameTestHelper helper) {
+        if (!RaidWindows.isOpen(RaidWindows.configured(), RaidWindows.now())) {
+            helper.succeed();
+            return;
+        }
+        BlockPos hatch = new BlockPos(5, 0, 5);
+        SiloControllerBlockEntity controller = buildSilo(helper, hatch);
+        load(helper, controller, hatch, 3, 1, 2);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertFormed(helper, hatch))
+                .thenExecute(() -> {
+                    assertSiloStatus(helper, controller, LaunchStatus.Check.READY);
+                    helper.assertTrue(controller.launch(helper.getLevel(), null).isReady(), "the launch should start");
+                    assertSiloStatus(helper, controller, LaunchStatus.Check.COUNTDOWN);
+                })
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(helper.getBlockState(hatch).getValue(SiloHatchBlock.OPEN), "the doors should open");
+                    helper.assertTrue(flightsFrom(helper, hatch).isEmpty(), "nothing should leave during the countdown");
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(flightsFrom(helper, hatch).size(), 3, "missiles launched"))
+                .thenExecute(() -> {
+                    List<MissileFlight> flights = flightsFrom(helper, hatch);
+                    helper.assertValueEqual(flights.stream().map(MissileFlight::tier).toList(), List.of(3, 1, 2), "tiers in launch order");
+                    helper.assertValueEqual(flights.get(1).launchTime() - flights.get(0).launchTime(), (long) MissileConfig.siloSalvoTicks(),
+                            "ticks between two missiles");
+                    flights.forEach(flight -> MissileManager.cancel(helper.getLevel().getServer(), flight.id()));
+                    load(helper, controller, hatch, 1);
+                    assertSiloStatus(helper, controller, LaunchStatus.Check.COOLDOWN);
+                })
+                .thenWaitUntil(() -> helper.assertFalse(helper.getBlockState(hatch).getValue(SiloHatchBlock.OPEN), "the doors should close again"))
+                .thenSucceed();
+    }
+
+    // Pressing the launch button again during the countdown stops the launch; so does breaking the silo (D79).
+    private static void siloLaunchAborts(GameTestHelper helper) {
+        if (!RaidWindows.isOpen(RaidWindows.configured(), RaidWindows.now())) {
+            helper.succeed();
+            return;
+        }
+        ServerLevel level = helper.getLevel();
+        BlockPos hatch = new BlockPos(5, 0, 5);
+        SiloControllerBlockEntity controller = buildSilo(helper, hatch);
+        load(helper, controller, hatch, 1);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertFormed(helper, hatch))
+                .thenExecute(() -> {
+                    controller.launch(level, null);
+                    helper.assertFalse(controller.launch(level, null).isReady(), "the second press should not launch");
+                    assertSiloStatus(helper, controller, LaunchStatus.Check.READY);
+                    helper.assertTrue(controller.launch(level, null).isReady(), "the third press should start again");
+                })
+                .thenExecuteAfter(10, () -> helper.setBlock(hatch.offset(1, 0, 1), Blocks.STONE))
+                .thenExecuteAfter(5, () -> assertSiloStatus(helper, controller, LaunchStatus.Check.SILO_INCOMPLETE))
+                .thenExecuteAfter(MissileConfig.siloCountdownTicks(), () -> {
+                    helper.assertTrue(flightsFrom(helper, hatch).isEmpty(), "nothing should have been launched");
+                    helper.assertFalse(controller.getItem(AbstractLauncherBlockEntity.MISSILE_SLOT).isEmpty(), "the missile should still be there");
+                })
+                .thenSucceed();
+    }
+
+    // An explosive missile doesn't scratch a complete silo; a breaching one gets through (D79).
+    private static void siloWithstandsBlasts(GameTestHelper helper) {
+        BlockPos hatch = new BlockPos(6, 0, 6);
+        buildSilo(helper, hatch);
+        BlockPos controller = helper.absolutePos(hatch.offset(-1, -1, 0));
+        MissileFlight[] flight = new MissileFlight[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> assertFormed(helper, hatch))
+                .thenExecute(() -> flight[0] = launchAt(helper, MissileType.EXPLOSIVE, 2, hatch))
+                .thenWaitUntil(() -> helper.assertTrue(landed(helper, flight[0]), "the explosive missile should have hit"))
+                .thenExecuteAfter(5, () -> {
+                    helper.assertTrue(SiloStructure.needs(helper.getLevel(), controller).isEmpty(), "the silo should be unharmed");
+                    flight[0] = launchAt(helper, MissileType.BREACHING, 1, hatch);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(landed(helper, flight[0]), "the breaching missile should have hit"))
+                .thenExecuteAfter(5, () -> helper.assertFalse(SiloStructure.needs(helper.getLevel(), controller).isEmpty(), "the silo should be broken"))
+                .thenSucceed();
     }
 
     // A complete silo forms, layer by layer, into its connected look: every casing and the controller get their
@@ -389,7 +484,7 @@ public final class MissileGameTests {
     }
 
     // A silo with its hatch at the given position and the controller in the ring below it, on the west side.
-    private static void buildSilo(GameTestHelper helper, BlockPos hatch) {
+    private static SiloControllerBlockEntity buildSilo(GameTestHelper helper, BlockPos hatch) {
         for (int layer = 0; layer <= SiloStructure.DEPTH; layer++) {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
@@ -406,6 +501,7 @@ public final class MissileGameTests {
             }
         }
         helper.setBlock(hatch.offset(-1, -1, 0), ModBlocks.SILO_CONTROLLER.get());
+        return helper.getBlockEntity(hatch.offset(-1, -1, 0), SiloControllerBlockEntity.class);
     }
 
     // A missile on its way down can be hit; enough damage bursts it in the air, and nothing below is harmed.

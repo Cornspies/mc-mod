@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "doors": "fusionfactions:block/silo/doors",
+    "particle": "fusionfactions:block/silo/doors"
+  },
+  "elements": [
+    {
+      "from": [
+        -16,
+        16,
+        -16
+      ],
+      "to": [
+        8,
+        18,
+        32
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            6,
+            12
+          ],
+          "texture": "#doors"
+        },
+        "down": {
+          "uv": [
+            6,
+            0,
+            12,
+            12
+          ],
+          "texture": "#doors"
+        },
+        "north": {
+          "uv": [
+            0,
+            13,
+            6,
+            13.5
+          ],
+          "texture": "#doors"
+        },
+        "south": {
+          "uv": [
+            0,
+            13,
+            6,
+            13.5
+          ],
+          "texture": "#doors"
+        },
+        "west": {
+          "uv": [
+            0,
+            14,
+            12,
+            14.5
+          ],
+          "texture": "#doors"
+        },
+        "east": {
+          "uv": [
+            0,
+            15,
+            12,
+            15.5
+          ],
+          "texture": "#doors"
+        }
+      }
+    }
+  ]
+}

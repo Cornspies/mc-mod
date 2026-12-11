@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 // Whether a launcher can fire now, and if not, why (DESIGN.md §6.5 step 2). Computed by the server and sent to
-// the launcher screen as two numbers: the check and its value (seconds, minutes or blocks).
+// the launcher screen as two numbers: the check and its value (seconds, minutes, blocks or kFE).
 public record LaunchStatus(Check check, int value) {
     public enum Check {
         READY,
@@ -22,7 +22,9 @@ public record LaunchStatus(Check check, int value) {
         RAID_WINDOW_CLOSED,
         NO_POWER,
         SILO_INCOMPLETE,
-        DISABLED;
+        DISABLED,
+        COUNTDOWN,
+        LAUNCHING;
 
         public String translationKey() {
             return "container.fusionfactions.missile_launcher.status." + this.name().toLowerCase(Locale.ROOT);
