@@ -5,8 +5,9 @@ All sounds are made here from oscillators, noise, filters and envelopes, so they
 attribution. Each sound is a function below; the EVENTS table at the end maps sound events to them, with the
 number of variants (Minecraft picks one at random per play), the volume and the distance at which they fade out.
 
-- weapons: an energy weapon shot is a sharp crack, a saturated noise body, a low thump, a fast falling "zap" (the
-  fusion part), an electric sizzle and an outdoor tail. Each weapon has its own numbers (GUNS).
+- weapons: the guns fire small blue pellets, so a shot is a futuristic pellet launch: a soft pneumatic pop, a sweeping
+  "pew" that opens bright and electric and settles into a clean tone, a light thump, a short hiss and a faint energy
+  shimmer, in a small room tail; no crack or boom. Each gun has its own numbers (GUNS).
 - explosions: crack, sub-bass drop, saturated boom, a long rumble and debris crackle.
 - tones (lock-on, warnings, radar): short soft-edged tones; the shooter's lock tones are sines, the target's
   warnings harsher squares, so the two never sound alike.
@@ -229,44 +230,80 @@ def periodic(freq, seconds):
 
 # --- weapons -----------------------------------------------------------------------------------------------------
 
+# The guns fire small blue pellets (DESIGN.md §4.2), so a shot is a futuristic pellet launch, not a gunshot: a soft
+# pneumatic pop as the pellet leaves the barrel, a sweeping "pew" that opens bright and electric and settles into a
+# clean tone, a light low thump for weight, a short airy hiss and a faint energy shimmer, in a small, short room tail.
+# No crack, boom or outdoor rumble (owner, 2026-11-07). The shotgun fires a cluster of pews; the sniper rifle adds the
+# ring of a magnetic coil and a long, falling pew.
 GUNS = {
-    # length, crack (highpass, decay), body (center, decay), thump (from, to, decay), zap (from, to, tau, decay),
-    # sizzle decay, layer gains, drive, tail (rt60, mix, tone)
-    'pistol': dict(length=0.9, crack=(2000, 0.006), body=(900, 0.035), thump=(160, 55, 0.07), zap=(2600, 220, 0.030, 0.09),
-                   sizzle=0.12, gains=(0.8, 1.0, 0.9, 0.35, 0.15), drive=2.5, tail=(0.8, 0.35, 3500)),
-    'auto_pistol': dict(length=0.7, crack=(2200, 0.005), body=(1100, 0.030), thump=(180, 65, 0.05), zap=(3000, 300, 0.025, 0.07),
-                        sizzle=0.10, gains=(0.8, 1.0, 0.75, 0.35, 0.15), drive=2.5, tail=(0.6, 0.3, 3500)),
-    'smg': dict(length=0.6, crack=(2400, 0.004), body=(1300, 0.025), thump=(200, 70, 0.04), zap=(3400, 380, 0.020, 0.06),
-                sizzle=0.08, gains=(0.85, 1.0, 0.65, 0.35, 0.15), drive=2.5, tail=(0.5, 0.3, 3800)),
-    'shotgun': dict(length=1.4, crack=(1200, 0.008), body=(600, 0.080), thump=(120, 40, 0.14), zap=(1800, 120, 0.050, 0.14),
-                    sizzle=0.20, gains=(0.8, 1.0, 1.2, 0.3, 0.15), drive=3.2, tail=(1.2, 0.4, 3000)),
-    'sniper_rifle': dict(length=2.2, crack=(2500, 0.010), body=(800, 0.060), thump=(110, 35, 0.16), zap=(4200, 160, 0.045, 0.20),
-                         sizzle=0.30, gains=(1.0, 1.0, 1.1, 0.4, 0.2), drive=3.0, tail=(2.0, 0.5, 2500)),
-    'gatling_gun': dict(length=0.35, crack=(2400, 0.004), body=(1400, 0.018), thump=(220, 80, 0.03), zap=(3200, 500, 0.015, 0.04),
-                        sizzle=0.05, gains=(0.8, 1.0, 0.6, 0.3, 0.1), drive=2.2, tail=(0.25, 0.2, 4000)),
+    # length; pew (from Hz, to Hz, glide tau, decay, FM index); pop (centre Hz, decay); thump (from, to, decay);
+    # air (hiss decay); shimmer (Hz, decay) or None; pellets (pews, spread in s, detune); ring (partials Hz, decays) or None;
+    # layer gains (pew, pop, thump, air, shimmer, ring); tail (rt60, mix, tone); optional drive (soft clipping).
+    # The peak levels in EVENTS keep each gun about as loud as its old gunshot.
+    'pistol': dict(length=0.55, pew=(2300, 520, 0.022, 0.075, 2.5), pop=(1700, 0.010), thump=(150, 70, 0.030), air=0.030,
+                   shimmer=(3600, 0.07), pellets=(1, 0.0, 0.0), ring=None,
+                   gains=(1.0, 0.5, 0.55, 0.10, 0.08, 0.0), tail=(0.45, 0.22, 5000)),
+    'auto_pistol': dict(length=0.45, pew=(2700, 640, 0.018, 0.058, 2.2), pop=(2000, 0.008), thump=(170, 80, 0.024), air=0.025,
+                        shimmer=(4000, 0.055), pellets=(1, 0.0, 0.0), ring=None,
+                        gains=(1.0, 0.5, 0.5, 0.10, 0.08, 0.0), tail=(0.38, 0.2, 5200)),
+    'smg': dict(length=0.36, pew=(3100, 780, 0.014, 0.045, 2.0), pop=(2300, 0.006), thump=(190, 95, 0.019), air=0.020,
+                shimmer=(4400, 0.045), pellets=(1, 0.0, 0.0), ring=None,
+                gains=(1.0, 0.5, 0.45, 0.10, 0.07, 0.0), tail=(0.32, 0.18, 5500)),
+    'shotgun': dict(length=0.9, pew=(2000, 380, 0.020, 0.070, 2.0), pop=(1000, 0.030), thump=(115, 48, 0.070), air=0.060,
+                    shimmer=(3000, 0.09), pellets=(7, 0.016, 0.22), ring=None,
+                    gains=(1.0, 0.8, 0.9, 0.18, 0.08, 0.0), tail=(0.6, 0.25, 4500), drive=1.7),
+    'sniper_rifle': dict(length=1.6, pew=(3600, 150, 0.055, 0.22, 1.8), pop=(2400, 0.012), thump=(100, 38, 0.12), air=0.080,
+                         shimmer=(5200, 0.25), pellets=(1, 0.0, 0.0), ring=((1840, 3020, 4410, 6150), (0.6, 0.45, 0.32, 0.2)),
+                         gains=(1.0, 0.6, 0.9, 0.15, 0.10, 0.18), tail=(1.1, 0.3, 4000)),
+    'gatling_gun': dict(length=0.2, pew=(2900, 1100, 0.009, 0.026, 1.5), pop=(2600, 0.004), thump=(230, 130, 0.012), air=0.012,
+                        shimmer=None, pellets=(1, 0.0, 0.0), ring=None,
+                        gains=(1.0, 0.45, 0.35, 0.08, 0.0, 0.0), tail=(0.15, 0.1, 6000)),
 }
 
 
-def gunshot(rng, p):
+def pew(f0, f1, tau, decay, index, seconds, ratio=1.5):
+    """A sine sweeping down from f0 towards f1: the pellet's "pew". Frequency modulated at first, so it opens with a
+    bright, electric edge and settles into a clean tone. The modulation is kept low enough that no sideband passes
+    18 kHz, so the sweep doesn't alias."""
+    m = n(seconds)
+    f = glide(f0, f1, tau, seconds)
+    index = min(index, max(0.0, (18000.0 - f0) / (f0 * ratio) - 1.0))
+    modulation = index * np.exp(-time(seconds) / tau) * np.sin(phase(f * ratio, m))
+    return np.sin(phase(f, m) + modulation) * env(seconds, 0.0008, decay)
+
+
+def pellet_shot(rng, p):
     d = rng.uniform(0.97, 1.03)
-    crack_hp, crack_decay = p['crack']
-    body_f, body_decay = p['body']
+    s = p['length']
+    f0, f1, tau, decay, index = p['pew']
+    voices, spread, detune = p['pellets']
+    pews = Track(s)
+    for _ in range(voices):
+        k = d * (1.0 + rng.uniform(-detune, detune)) if voices > 1 else d
+        at = rng.uniform(0.0, spread) if voices > 1 else 0.0
+        pews.add(pew(f0 * k, f1 * k, tau, decay, index, s), at, 1.0 / np.sqrt(voices))
+    pop_f, pop_decay = p['pop']
+    pop = noise(rng, s, 0.0, bp(pop_f * d, 0.9), lp(7000, 2)) * env(s, 0.0003, pop_decay)
     thump_from, thump_to, thump_decay = p['thump']
-    zap_from, zap_to, zap_tau, zap_decay = p['zap']
-    g_crack, g_body, g_thump, g_zap, g_sizzle = p['gains']
-    s = 0.5
-    crack = noise(rng, s, 0.0, hp(crack_hp * d, 2)) * env(s, 0.0003, crack_decay)
-    body = noise(rng, s, 0.0, bp(body_f * d, 0.7)) * env(s, 0.0008, body_decay)
     low = thump(thump_from * d, thump_to * d, thump_decay, s)
-    zf = glide(zap_from * d, zap_to * d, zap_tau, s)
-    zap = filt(wave(zf, s) + 0.6 * wave(zf * 1.007, s), lp(5000, 2)) * env(s, 0.001, zap_decay)
-    crackle = 0.3 + 0.7 * np.abs(noise(rng, s, 0.0, lp(150, 2))) / 2.5
-    sizzle = noise(rng, s, 0.0, bp(5500, 1.2)) * crackle * env(s, 0.002, p['sizzle'])
-    # The zap is added after the saturation, so the noise doesn't bury it.
-    dry = sat(g_crack * crack + g_body * body + g_thump * low, p['drive']) + g_zap * zap + g_sizzle * sizzle
+    air = noise(rng, s, 0.0, hp(4500, 2)) * env(s, 0.002, p['air'])
+    g_pew, g_pop, g_thump, g_air, g_shimmer, g_ring = p['gains']
+    # Noise bursts are scaled to a peak of 1 like the tones, so the gains compare directly.
+    dry = (g_pew * pews.buf + g_pop * pop / (np.max(np.abs(pop)) + 1e-12) + g_thump * low
+           + g_air * air / (np.max(np.abs(air)) + 1e-12))
+    if p['shimmer']:
+        shimmer_f, shimmer_decay = p['shimmer']
+        # Two close tones that beat against each other, like a coil discharging.
+        shimmer = 0.5 * (sine(shimmer_f * d, s) + sine(shimmer_f * d * 1.013, s, rng.uniform(0, 2 * np.pi)))
+        dry += g_shimmer * shimmer * env(s, 0.003, shimmer_decay)
+    if p['ring']:
+        partials, decays = p['ring']
+        dry += g_ring * metal(rng, [f * d for f in partials], decays, s)
+    if p.get('drive'):
+        # Soft clipping evens out the peaks where many pews start together, so a burst is as loud as a single shot.
+        dry = sat(dry, p['drive'])
     rt60, mix, tone_hz = p['tail']
-    out = Track(p['length']).add(reverb(rng, dry, rt60, mix, tone_hz)).buf
-    return out
+    return Track(s).add(reverb(rng, dry, rt60, mix, tone_hz)).buf
 
 
 def rocket_launcher_fire(rng):
@@ -653,17 +690,17 @@ def write_ogg(path, x):
 
 
 def gun(name):
-    return lambda rng: gunshot(rng, GUNS[name])
+    return lambda rng: pellet_shot(rng, GUNS[name])
 
 
 # event: (file, generator, variants, peak dBFS, extra sounds.json fields, loop). Loops are normalized by loudness
 # (RMS) instead of peak, since they play continuously.
 EVENTS = {
     'weapon.pistol.fire': ('weapon/pistol_fire', gun('pistol'), 3, -1.0, {'attenuation_distance': 48}),
-    'weapon.auto_pistol.fire': ('weapon/auto_pistol_fire', gun('auto_pistol'), 3, -1.5, {'attenuation_distance': 48}),
-    'weapon.smg.fire': ('weapon/smg_fire', gun('smg'), 3, -2.0, {'attenuation_distance': 48}),
+    'weapon.auto_pistol.fire': ('weapon/auto_pistol_fire', gun('auto_pistol'), 3, -0.8, {'attenuation_distance': 48}),
+    'weapon.smg.fire': ('weapon/smg_fire', gun('smg'), 3, -1.8, {'attenuation_distance': 48}),
     'weapon.shotgun.fire': ('weapon/shotgun_fire', gun('shotgun'), 3, -0.5, {'attenuation_distance': 48}),
-    'weapon.sniper_rifle.fire': ('weapon/sniper_rifle_fire', gun('sniper_rifle'), 3, -0.5, {'attenuation_distance': 96}),
+    'weapon.sniper_rifle.fire': ('weapon/sniper_rifle_fire', gun('sniper_rifle'), 3, -1.2, {'attenuation_distance': 96}),
     'weapon.gatling_gun.fire': ('weapon/gatling_gun_fire', gun('gatling_gun'), 3, -4.0, {'attenuation_distance': 48}),
     'weapon.gatling_gun.spin': ('weapon/gatling_gun_spin', gatling_spin, 1, -4.0, {'attenuation_distance': 32}),
     'weapon.rocket_launcher.fire': ('weapon/rocket_launcher_fire', rocket_launcher_fire, 2, -0.5, {'attenuation_distance': 64}),
