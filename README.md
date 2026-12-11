@@ -4,7 +4,7 @@ A NeoForge mod for Minecraft 26.3 that adds sci-fi weapons, weapon upgrades, fal
 
 ## Features
 
-- **Seven weapons:** pistol, auto pistol, SMG, shotgun, sniper rifle, gatling gun and a guided rocket launcher. All shots are fired by the server; headshots do extra damage, and bullets pierce part of the armor.
+- **Seven weapons:** pistol, auto pistol, SMG, shotgun, sniper rifle, gatling gun and a guided rocket launcher. They fire small, light blue fusion pellets. All shots are fired by the server; headshots do extra damage, and bullets pierce part of the armor. Every weapon's stats can be changed in the server config.
 - **Aim down sights** on every weapon. The sniper has a 3× / 6× scope.
 - **Weapon workbench:** install upgrade parts in three tiers: penetration, magazine, suppressor, recoil, reload speed, accuracy, range and sights (red dot, holographic, 2× optic). Installed parts show on the gun.
 - **Supply crates** fall from the sky on a timer, announced to the whole server, in three rarities. They hold ammo, weapon parts, upgrade parts and weapons; the sniper rifle, gatling gun and rocket launcher only come from crates.

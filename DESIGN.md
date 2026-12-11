@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-11-06
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-11-07
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -56,7 +56,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D19 | Ballistics: **fast projectile entities** for all v1 weapons | Was OD-04. Revisit for the sniper. |
 | D20 | Ammo: **one shared ammo item** for every weapon | Was OD-05. |
 | D21 | Weapon damage **bypasses the hurt cooldown** (i-frames), via the `minecraft:bypasses_cooldown` damage-type tag on our damage type only | Was OD-07. Other damage keeps vanilla i-frames. |
-| D22 | Latency: **server authority plus a cosmetic client tracer** (muzzle flash, tracer, recoil) on the shooter's client | Was OD-12. |
+| D22 | Latency: **server authority plus a cosmetic client tracer** (muzzle flash, tracer, recoil) on the shooter's client | Was OD-12. **Amended by D76:** no muzzle flash or tracer any more; the client still plays the recoil and the fire sound right away. |
 | D23 | v1 roster: **pistol, auto pistol, SMG, shotgun, sniper rifle, gatling gun** | Was OD-03. Rocket launcher and grenades later. |
 | D24 | Damage is **rebalanced around vanilla armor, with partial armor piercing**: bullets ignore part of the armor | Was OD-06. Numbers are in §4.3 and §10. |
 | D25 | **Headshots do bonus damage** | Was OD-11. |
@@ -109,6 +109,9 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D72 | The new materials are needed by **missiles, missile blocks and weapons, every part** (barrel, grip, core and ammo) | Owner, 2026-10-16. |
 | D73 | Build order: **industry first** (M11–M13), then the rocket launcher (M14), then interceptor ammo, icons and the release (M15) | Owner, 2026-10-16. |
 | D74 | Missiles, rockets and missile blocks are built in the **assembler** instead of the crafting table | Owner, 2026-10-16 (part of D70). |
+| D75 | **Weapon stats are in the synced server config**, one section per weapon (`[weapons.<weapon>]`); the table in `weapon/Weapons.java` holds the defaults | Was OD-29. Owner, 2026-11-07. Upgrade parts apply on top of the configured values. |
+| D76 | **Bullets are small pellets in the guns' fusion cyan**, like paintballs, with **no other effect** in the air: no spark trail, tracer, muzzle flash or impact smoke | Owner, 2026-11-07, after the look of Fusion Warfare's bullets. Amends D22. The bubbles underwater stay. |
+| D77 | **Gun shots sound like futuristic pellet launches**, not like real guns | Owner, 2026-11-07. The reload sounds already fit the pellets and stay. |
 
 ---
 
@@ -142,7 +145,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 - Item state such as ammo and reload progress lives in **data components**, not NBT.
 - Supply-crate loot lives in **loot table JSON** files, one per rarity. Generate them with `runData` where practical.
 - Gameplay numbers (schedules, weights, ranges, toggles) go in a **server-side config** (`ModConfigSpec`). In FML 12 (26.x) that is the `SYNCED` config type: `config/fusionfactions-synced.toml`, overridable per world in `<world>/syncedconfig`.
-- Weapon stats start as one central record/table in code (single source of truth). Whether to move them to datapack JSON later is OD-29.
+- Weapon stats: the defaults are one table in code (`weapon/Weapons.java`); servers change any of them per weapon in the synced config, `[weapons.<weapon>]` (D75, `config.WeaponConfig`).
 
 ### 3.4 Integration policy
 
@@ -171,9 +174,11 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 ### 4.2 Behaviour (baseline)
 
 - **Firing** *(D37)*: the attack button (left click, or whatever it is bound to) is the trigger. The client sends only "trigger pressed" / "trigger released" (`TriggerPayload`); the **server** fires on its own ticks while the trigger is held (`Trigger`), at the weapon's fire rate. Weapons are either semi-auto (one shot per pull) or full-auto (fires while held). With a weapon in hand the attack button no longer hits or mines.
+  - **Spin-up** (the gatling): its spin-up sound plays only while the trigger is held. Releasing it during the spin-up crossfades into a spin-down sound: the same whine gliding smoothly down while the rattle slows, as the barrels coast to a stop. It starts at the pitch the spin-up's whine had reached and is quieter after a short spin; the spin-up fades to silence over 3 ticks under it. A tap too short to turn the barrels (under about 0.2 s) just fades. Pulling again starts a new spin-up, so tapping never stacks full-length sounds. The shooter's client follows its own trigger; others hear it through `SpinPayload` (start with the spin-up, stop on release), within 32 blocks. The sound is pitched to the configured `spinUpTicks` (made for 20), between 0.5× and 2× (`client.SpinSounds`).
 - **Ammo:** the magazine count is a data component on the weapon. **Reload** is a keybind (default **R**). The client sends a "reload" intent and the server consumes ammo from the player's inventory over the reload time. *(One shared ammo item: D20.)*
   - **26.3 caveat:** input moved from GLFW to SDL and key codes changed. Define default keys with the `InputConstants` constants, not raw numbers.
 - **Projectiles:** fast server-side entities with an owner and slight gravity. Hits apply the custom damage type (§3.2.4). *(Projectile entities: D19.)* In water they slow down like arrows, which gives roughly 9 blocks of range, then curve down and sink harmlessly to the ground. A bullet that leaves the water keeps its lost speed and drops in a short arc (§10).
+  - **Look** *(D76)*: clients draw a bullet as a small pellet in the guns' fusion cyan and nothing else: a round, shaded quad that faces the camera (`client.BulletRenderer`, texture from `tools/bullet_texture.py`, colors from the weapon palette), at full brightness, 0.0625 blocks across (half its hitbox; hits still use the whole hitbox). No trail, tracer, muzzle flash or impact smoke; underwater the bubbles stay. Pellets closer than 1 block to the camera aren't drawn, and closer than 4 blocks they are drawn smaller, so one passing the camera never fills the view. In first person the shooter's own pellets start at the muzzle and join their real path within 6 blocks (not while aiming, when the gun is in the middle).
 - **Spread** is calculated on the server. **Recoil** is a cosmetic camera kick on the client.
 - **Invulnerability frames:** vanilla's hurt cooldown would swallow rapid-fire hits, so our damage type bypasses it *(D21)*.
 - **HUD:** ammo counter while a weapon is held. The item durability bar shows the magazine level (Fusion Warfare did this).
@@ -205,7 +210,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 
 **Later candidates:** rocket launcher (explosive), grenades (frag / flash / gas). Fusion Warfare's numbers are in Appendix A.1 as inspiration only.
 
-**First balance pass (M3, provisional).** The single source of truth is `weapon/Weapons.java`. Damage is per pellet, in HP. Speed is in blocks per tick.
+**First balance pass (M3, provisional).** These are the defaults in `weapon/Weapons.java`; servers change them per weapon in the synced config, `[weapons.<weapon>]` (D75, `docs/SERVER.md`). Damage is per pellet, in HP. Speed is in blocks per tick.
 
 | Weapon | Damage | Pellets | Magazine | Ticks between shots | Auto | Reload (ticks/round) | Ammo/round | Spread | Speed | Range (ticks) | Knockback | Piercing |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -244,7 +249,7 @@ A sniper headshot kills an unarmored or iron-armored player in one hit.
   - v1: the weapon models are built from boxes by `tools/weapon_models.py`, which writes `models/item/<weapon>.json` and a shared palette texture. Edit the script, not the JSON. Blockbench models can replace them later.
 - Sounds: self-made or CC0/CC-BY. Keep an `ATTRIBUTION.md` listing sources.
   - Every sound is synthesized by `tools/sound_effects.py` (numpy and ffmpeg) from oscillators, noise and filters, so all of them are our own and there is nothing to attribute. The script writes the `.ogg` files (mono, so they are positional) and `sounds.json`; edit the script, not the files. Up to v0.3.0 `sounds.json` pointed at vanilla sound files as placeholders.
-  - Guns are energy weapons: a crack, a saturated body, a low thump, a fast falling "zap" and an electric sizzle, with a tail; each weapon has its own numbers and three variants. Explosions, missiles and rockets have their own; the shooter's lock tones are soft sines and the target's warnings harsher squares.
+  - Guns fire pellets, so a shot is a futuristic pellet launch, not a gunshot (D77): a soft pneumatic pop, a sweeping "pew" that opens bright and electric (frequency modulated) and settles into a clean tone, a light thump, a short hiss and a faint energy shimmer, in a small room tail. The shotgun fires a cluster of seven pews, the sniper adds the ring of a magnetic coil, the gatling is a short "pip". Each gun has its own numbers and three variants, and is about as loud as its old gunshot. Explosions, missiles and rockets have their own; the shooter's lock tones are soft sines and the target's warnings harsher squares.
   - Guided and interceptor rockets loop a motor sound while they fly, started by the client (`client.LoopingSounds`). The supply crate's landing, the silo forming and unforming and the designator have their own sounds too.
   - Blocks make no running sounds for now (owner, 2026-10-18). Their loops (the four machines, the combustion generator and the charging station) are shelved: the script's `SHELVED` table still makes them, into `tools/shelved_sounds/`, outside the game and the jar. Bringing them back means moving them to `EVENTS`, registering their events again and restoring the block loops in `client.LoopingSounds` (commit `cb96f6e`).
 
@@ -548,7 +553,7 @@ A recipe is shapeless: its inputs (with counts) can be in any input slots, and *
 - Fire with a lock: the rocket homes on that player, flying 1.5 blocks/tick and turning at most 6° per tick, so dodging sideways at the last moment or getting behind cover beats it. Without a lock it flies straight. It lives for 10 s and bursts when its fuel runs out. Firing leaves a back blast of smoke behind the shooter instead of a tracer.
 - **Blast:** entities only, no block damage (D64). 16 damage at the center, falling off over 3 blocks (measured to each entity's hitbox), reduced by cover like a vanilla explosion, and a push away from the center. Its own damage type `fusionfactions:rocket` (an explosion, so Blast Protection counts) with the shooter as the causing entity, so friendly fire rules apply. The shooter's own blast hurts them too.
 - Magazine 1, reload 3 s (60 ticks), one shot per second at most. Workbench fields: reload speed, range (on the launcher it raises the **lock range**, not the rocket's speed), sight. The sights sit on a rail on the seeker unit, left of the tube like on real launchers, so the tube doesn't fill the view while aiming. Third-person pose like the other weapons.
-- Lock-on numbers, the turn rate, the blast radius and the radar's use are in the synced config (`[rocketLauncher]`); the launcher's own stats are in `weapon.Weapons` like every weapon's (OD-29).
+- Lock-on numbers, the turn rate, the blast radius and the radar's use are in the synced config (`[rocketLauncher]`); the launcher's own stats (blast damage, magazine, reload, rocket speed and lifetime …) are in `[weapons.rocket_launcher]` like every weapon's (D75).
 
 ### 6b.7 Lock warning gear (D62, D63)
 
@@ -579,7 +584,7 @@ The 12 missile inventory icons are redrawn at **32×32** (`tools/missile_icons.p
 
 ### Weapons
 
-None open. All v1 weapon decisions are in §2 (D19–D29); armor against weapons is OD-30 under "Later".
+None open. All v1 weapon decisions are in §2 (D19–D29), the stats in the config is D75 (was OD-29); armor against weapons is OD-30 under "Later".
 
 ### Supply crate
 
@@ -601,7 +606,6 @@ None open (D60–D74). Details in §6b are *provisional* (§10).
 
 | ID | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| OD-29 | Weapon stats source | Code table / server config / datapack JSON | Code table now; datapack later if admins want tuning | Later |
 | OD-30 | Armor against weapons (owner wants it later; D9 had armor out of scope) | Armor that reduces or removes weapon knockback / also damage / enchantment instead of armor | — | Later |
 
 ---
@@ -785,6 +789,13 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **JEI 31 on 26.3:** categories extend `AbstractRecipeCategory` with an `IRecipeHolderType.create(vanillaType)`; slots are placed at the item position (the background is drawn 1 px outside, like vanilla slots); `addAnimatedRecipeArrowWidget` replaces `addAnimatedRecipeArrow`. `Ingredient.items()` is deprecated in favour of `SlotDisplay`, which has no count, so a counted input still needs `items()`.
 - **Shared block and item tags** moved to `Tags.BlockItems` (`BlockItemTagId`, `.item()` / `.block()`); the old `Tags.Items.SANDS`, `OBSIDIANS`, `STORAGE_BLOCKS_*`, `GLASS_*` are deprecated for removal in 26.4.
 
+### Learned while building the weapon config and the pellets (2026-11-07, verified against 26.3 sources)
+
+- **Small entities are only drawn close by:** `Entity.shouldRenderAtSqrDistance` allows the bounding box size × 64 blocks (× the entity distance setting), which is 8 blocks for a 0.125-block bullet. Override it.
+- **Billboards:** rotate the pose by `CameraRenderState.orientation`, then `SubmitNodeCollector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(texture), (pose, buffer) -> …)` (like `DragonFireballRenderer`). `CameraRenderState.pos` is the camera's position; `EntityRenderState.x/y/z` the entity's interpolated one. `entityTranslucentEmissive` doesn't write depth (it is for overlay layers). `getBlockLightLevel` returning 15 makes an entity full bright.
+- **Config in game tests:** `ModConfigSpec.getValues().get(List.of("section", "key"))` finds a value; `ConfigValue.set` changes the loaded value without saving the file or firing events, so a test can change one and put it back.
+- The config screen shows an entry's comment as its tooltip when there is no `<key>.tooltip` translation.
+
 ### Reference code
 
 - **Mekanism `26.3` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.3>. Real-world code for block entities, menus and screens, energy, models and data generation on this exact version.
@@ -894,6 +905,11 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-10-17 | JEI plugin | Owner asked for one. The server always sends the machine recipes to clients (small; needed for any recipe viewer). JEI shows one category per machine, laid out like its screen, with FE/t, time and total FE; the machines are the catalysts; clicking a machine's arrow shows its recipes; the transfer button fills the first input slots in order (needs JEI on the server). | Owner / Agent |
 | 2026-10-17 | JEI in dev | JEI (31.15.0.75 for 26.3, from maven.blamejared.com) runs in the dev client, server, game tests and data run, so recipes can be looked up while testing. Only as `localRuntime`: no dependency, not in the jar. Our machine recipes don't show in it until a JEI plugin is written. | Owner |
 | 2026-11-06 | NeoForge 26.3.0.101, JEI 31.17 | Owner asked to update both and check the JEI plugin. NeoForge 26.3.0.87–.101 changed nothing we use (generated data is byte-identical, all game tests pass). JEI 31.15 → 31.17 only added to its API (sprite drawables, a runtime ingredient refresh, search storage deletion); it still starts after `RecipesReceivedEvent` at the lowest priority, and our plugin registers all four machine categories on a dedicated server. Builds from now on need NeoForge 26.3.0.101 or newer; the 0.3.0 release still runs on 26.3.0.86. | Owner |
+| 2026-11-07 | OD-29 → D75 | Owner wants to change every weapon's stats in the config. One section per weapon in the synced config, `[weapons.<weapon>]`: damage, pellets, magazine size, ticks between shots, automatic, spin-up, reload ticks per round, ammo per round, hip-fire spread, aimed spread (% of hip-fire), aim zoom (not on the sniper), recoil, bullet speed and lifetime, knockback, armor piercing (%) and hearing range. The rocket launcher has blast damage, magazine, fire interval, reload, ammo per round, aim zoom, recoil, rocket speed and lifetime and hearing range. Scope, guided fire and the fire sound stay in code. A new weapon counts as fully loaded with whatever magazine the config gives it, and rounds above a shrunken magazine don't count. Restart the server after editing, like the other synced options. *Provisional.* | Owner / Agent |
+| 2026-11-07 | D76 | Owner: the white star effect should go; bullets should be small blue pellets like paintballs, as in the original mod, with no other effect. The spark trail, the instant tracer, the muzzle flame and smoke and the smoke where a bullet hits a block are gone; the rocket launcher's back blast and the bubbles underwater stay. The pellet is full bright, smaller near the camera and hidden within 1 block of it; in first person one's own pellets start at the muzzle (agent details). After trying it in game the owner asked for half the size (now 0.0625 blocks across; the hitbox stays 0.125) and the light fusion cyan of the guns (palette cyan and bright cyan) instead of the first, deeper blue. | Owner / Agent |
+| 2026-11-07 | D77 | Owner: the reload sounds fit the pellets, the shots sounded like real guns. The six guns' shots are now futuristic pellet launches (§4.4), each about as loud as before (matched by K-weighted short-term loudness); the rocket launcher, gatling spin-up and all other sounds are unchanged. *Provisional* until the owner has listened in game. | Owner / Agent |
+| 2026-11-07 | Gatling spin-up sound | Owner: the spin-up sound played in full on every pull, also for a short tap, and stacked when the trigger was spammed. It now plays only while the trigger is held and winds down on release (§4.2); the server sends nearby players a start (with the spin-up) and a stop instead of a one-shot sound. The sound is pitched to the configured spin-up. | Owner / Agent |
+| 2026-11-07 | Gatling spin-down | Owner: the first wind-down sounded warped, with a high-pitched click when it stopped (its pitch dropped in steps of a tick, and it was cut off at a quarter of its volume). It is now a separate spin-down sound (`gatling_spin_down`, its pitch glide is in the audio), crossfaded in at the spin-up's pitch while the spin-up fades to silence before it stops. Checked by simulating releases at 0.2–1 s: no level jump, no step in pitch. | Owner / Agent |
 
 ---
 

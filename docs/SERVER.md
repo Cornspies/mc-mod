@@ -19,7 +19,7 @@ Install the mod jar on the server **and** on every client. It has no other mod d
 
 | File | What's in it | When changes apply |
 |---|---|---|
-| `config/fusionfactions-synced.toml` | Supply crates, weapon upgrades, missiles, power and the rocket launcher | Restart the server. Clients receive the values when they join. |
+| `config/fusionfactions-synced.toml` | Supply crates, weapon stats, weapon upgrades, missiles, power and the rocket launcher | Restart the server. Clients receive the values when they join. |
 | `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | Restart the server. |
 | `config/fusionfactions-startup.toml` | Heavy weapon recipes | Restart the server. Also applies to the whole server, not per world. |
 
@@ -42,6 +42,46 @@ Every option is commented in the file itself. Delete a file (or a section) to ge
 | `rarityWeights.common` / `.rare` / `.legendary` | `60` / `30` / `10` | Relative chance of each crate rarity. `0` disables a rarity. |
 
 Crates are unbreakable until emptied or despawned. While a crate is falling or waiting, its chunk is kept loaded.
+
+### Weapon stats: `[weapons]`
+
+New after 0.3.0. Every weapon has its own section, `[weapons.pistol]`, `[weapons.auto_pistol]`, `[weapons.smg]`, `[weapons.shotgun]`, `[weapons.sniper_rifle]`, `[weapons.gatling_gun]` and `[weapons.rocket_launcher]`, with these options. An existing config file gets the section with the defaults below when the server first starts with this version. Upgrade parts change the values further (see `[weaponUpgrades]`).
+
+| Option | Meaning |
+|---|---|
+| `damage` | Damage of each pellet that hits, in health points (20 = a full health bar), before armor. Headshots do 1.5×. For the rocket launcher: the damage at the centre of the rocket's blast. |
+| `pellets` | Pellets per shot, each with the full damage. |
+| `magazineSize` | Rounds in a full magazine. New weapons come with a full magazine of this size. |
+| `fireIntervalTicks` | Ticks between two shots, at least (20 ticks = 1 s). |
+| `automatic` | `true`: keeps firing while the trigger is held. `false`: one shot per click. |
+| `spinUpTicks` | Ticks the trigger has to be held before the first shot (the gatling's barrels). `0` = none. |
+| `reloadTicksPerRound` | Ticks to load one round; weapons reload one round at a time. |
+| `ammoPerRound` | Ammo items (rockets for the rocket launcher) used per round loaded. `0` makes reloading free. |
+| `spreadDegrees` | How far each pellet may stray from the crosshair when firing from the hip, in degrees. |
+| `aimSpreadPercent` | Spread while aiming down sights, in percent of the hip-fire spread. |
+| `aimZoom` | Zoom while aiming down sights without a sight part (`1.1` = 1.1×). Not on the sniper rifle, whose scope has fixed 3× / 6×. |
+| `recoilDegrees` | How far each shot kicks the view up. |
+| `bulletSpeed`, `bulletLifetimeTicks` | Bullet speed in blocks per tick, and how long a bullet flies if it hits nothing. Speed × lifetime is the reach. |
+| `rocketSpeed`, `rocketLifetimeTicks` | The same for the rocket launcher's rockets. The rocket turn rate (`[rocketLauncher] turnDegrees`) is tuned to the default speed. |
+| `knockback` | Knockback of each pellet that hits (a sword hit is 0.4). |
+| `armorPiercingPercent` | Share of the target's armor that bullets ignore. Protection enchantments still count in full. |
+| `hearingRange` | Blocks within which other players hear a shot. |
+
+The rocket launcher has no `pellets`, `automatic`, `spinUpTicks`, spread, `knockback` or `armorPiercingPercent`: its rocket flies where the launcher points and its blast is an explosion.
+
+Defaults:
+
+| Weapon | Damage | Pellets | Magazine | Ticks between shots | Auto | Spin-up | Reload (ticks/round) | Ammo/round | Spread | Aimed spread | Recoil | Speed | Lifetime (ticks) | Knockback | Piercing | Hearing range |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Pistol | 6 | 1 | 12 | 4 | no | 0 | 5 | 1 | 1° | 50% | 3° | 4 | 50 | 0.4 | 30% | 48 |
+| Auto pistol | 4 | 1 | 20 | 3 | yes | 0 | 3 | 1 | 2.5° | 50% | 1.5° | 4 | 40 | 0.25 | 30% | 48 |
+| SMG | 3.5 | 1 | 30 | 2 | yes | 0 | 3 | 1 | 3° | 50% | 1° | 4 | 30 | 0.15 | 30% | 48 |
+| Shotgun | 2.5 | 8 | 6 | 16 | no | 0 | 10 | 2 | 6° | 50% | 10° | 3.5 | 12 | 0.2 | 30% | 48 |
+| Sniper rifle | 18 | 1 | 5 | 30 | no | 0 | 20 | 2 | 4° | 0% | 12° | 8 | 40 | 0.8 | 50% | 96 |
+| Gatling gun | 2.5 | 1 | 120 | 1 | yes | 20 | 1 | 1 | 3.5° | 50% | 0.4° | 4 | 40 | 0.05 | 30% | 48 |
+| Rocket launcher | 16 | – | 1 | 20 | – | – | 60 | 1 | – | – | 8° | 1.5 | 200 | – | – | 64 |
+
+`aimZoom` is `1.1` for every weapon that has it.
 
 ### Weapon upgrades: `[weaponUpgrades]`
 
@@ -117,7 +157,7 @@ New in 0.3.0. Generators, cables and the charging station.
 
 ### Rocket launcher: `[rocketLauncher]`
 
-New in 0.3.0. How the rocket launcher locks on, how its rockets steer and what the handheld radar uses. The launcher's own numbers (16 damage at the blast's centre, one rocket per load, 3 s reload, rockets at 1.5 blocks per tick for 10 s) are fixed like every weapon's.
+New in 0.3.0. How the rocket launcher locks on, how its rockets steer and what the handheld radar uses. The launcher's own numbers (16 damage at the blast's centre, one rocket per load, 3 s reload, rockets at 1.5 blocks per tick for 10 s) are in `[weapons.rocket_launcher]` like every weapon's.
 
 | Option | Default | Meaning |
 |---|---|---|
