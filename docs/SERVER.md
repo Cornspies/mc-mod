@@ -6,6 +6,13 @@ Install the mod jar on the server **and** on every client. It has no other mod d
 
 **JEI** is optional. With it, players see the machine recipes (crushing, mixing, fabricating, assembling) in JEI, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server too.
 
+## Updating from 0.3.0
+
+- **Everyone needs the new version:** players with 0.3.0 can't join.
+- **Interceptors are turrets now:** they fire bursts of rockets that can miss. Their options `cooldownTicks` and `damage` are gone; `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks` are added with their defaults (see `[missiles]`). They need open sky above them: anything over them, glass included, keeps them from firing, and their menu says so.
+- **Silos fire salvos:** existing silos keep working. They hold up to six missiles, count down before a launch, and while they are complete only breaching missiles break them.
+- **Radars and interceptors work with nobody near:** missiles load the ones they concern. Ones placed before the update join in as soon as their chunk has been loaded once.
+
 ## Updating from 0.2.0
 
 - **NeoForge 26.3.0.86 or newer** is needed, on the server and on every client (0.2.0 ran on 26.3.0.52-beta).
@@ -121,7 +128,9 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `designatorRange` | `256` | How far away the target designator can mark a block. |
 | `hardBlockResistance` | `600.0` | Blocks with at least this blast resistance (obsidian is 1200) stop missile blasts. |
 | `explosivePower` | `[6, 9, 12]` | Blast power of explosive missiles by tier (TNT is 4). |
-| `siloCooldownSeconds` | `120` | Time a missile silo needs between launches. |
+| `siloCooldownSeconds` | `120` | Time a missile silo needs after a salvo. |
+| `siloCountdownSeconds` | `5` | How long a silo counts down, with an alarm and its doors opening, before its first missile leaves. |
+| `siloSalvoTicks` | `20` | Ticks (20 = 1 s) between two missiles of a silo's salvo. |
 | `breachingPower` | `[4, 5, 6]` | Blast power of breaching missiles by tier. They also break hard blocks like obsidian. |
 | `empRadius` | `[8, 12, 16]` | Radius in which EMP missiles drain all FE, by tier. |
 | `empDisableSeconds` | `[30, 60, 90]` | How long EMP missiles shut down missile launchers, silos, radars and interceptors in their radius, by tier. |
@@ -131,18 +140,22 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `radar.range` | `256` | How far a radar sees missiles (horizontal). |
 | `radar.launchAreaSize` | `100` | Half the size of the square a radar reports as the launch area. |
 | `radar.energyPerTick` | `20` | FE a radar uses per tick, if `requirePower` is on. |
-| `interceptor.range` | `96` | How far an interceptor reaches. It needs a clear line of sight. |
-| `interceptor.cooldownTicks` | `40` | Ticks between two interceptor shots. |
-| `interceptor.damage` | `20.0` | Damage of one interceptor hit. |
-| `interceptor.energyPerShot` | `10000` | FE per interceptor shot. Interceptors always need it, and one interceptor rocket per shot. |
+| `interceptor.range` | `96` | How far an interceptor reaches. It needs open sky above it and a clear line of sight. |
+| `interceptor.hitChancePercent` | `50` | How likely each interceptor rocket is to hit. `100`: they never miss. |
+| `interceptor.rocketDamage` | `10.0` | Damage of a rocket that hits. Compare with `missileHealth`: by default it takes 1, 2 or 4 hits. |
+| `interceptor.burstTicks` | `6` | Ticks between two rockets of a burst. An interceptor has four launch tubes. |
+| `interceptor.reloadTicks` | `40` | Ticks an interceptor needs to load one of its tubes. |
+| `interceptor.energyPerShot` | `10000` | FE per interceptor rocket. Interceptors always need it, and one interceptor rocket per shot. |
 
 Missile blasts break blocks without dropping them; containers spill their contents. Blocks in the block tag `fusionfactions:missile_immune` never break (bedrock, barriers, portals, command blocks and supply crates by default). Add your own with a datapack at `data/fusionfactions/tags/block/missile_immune.json`. Protection and claim mods that stop explosions also stop missiles.
 
-Tier III missiles only come from legendary supply crates and need a **missile silo**: a 3×3 shaft, 4 blocks deep. Bottom layer: 9 silo casing. The two layers above: 8 casing around an empty middle. Top layer: 8 casing around a silo hatch. Replace any one casing of the three upper layers with the silo controller, which has the launch menu. The sky above the hatch must be open.
+Tier III missiles only come from legendary supply crates and need a **missile silo**: a 3×3 shaft, 4 blocks deep. Bottom layer: 9 silo casing. The two layers above: 8 casing around an empty middle. Top layer: 8 casing around a silo hatch. Replace any one casing of the three upper layers with the silo controller. The sky above the hatch must be open. In game, place the controller first and hold a silo block: outlines show where the others go. Right click on any block of the finished silo opens its menu.
 
-**Counterplay.** A radar alerts the team of the player who placed it (their vanilla `/team`, or just them without one) about every missile that enters its range, with a launch area that contains the launch spot. It gives a redstone signal while it sees missiles. Interceptors shoot down missiles coming down near them, and players can shoot them down with weapons.
+A silo holds six missiles of any tier and fires all of them one after another, in the order of its slots, after a countdown that the launch button can also stop. A finished silo's blocks stand up to explosions like obsidian; only breaching missiles (and pickaxes) break them.
 
-Missiles in flight are saved with the world and keep flying after a restart. Their launch and target areas are kept loaded, so they work with nobody nearby.
+**Counterplay.** A radar alerts the team of the player who placed it (their vanilla `/team`, or just them without one) about every missile that enters its range, with a launch area that contains the launch spot. It gives a redstone signal while it sees missiles. Interceptors turn towards missiles coming down near them and fire rockets that may miss, so a single missile rarely gets past one, but a silo's salvo takes several. They report their kills to the team of the player who placed them. Players can shoot missiles down with weapons, too.
+
+Missiles in flight are saved with the world and keep flying after a restart. Their launch and target areas are kept loaded, and so are the radars and interceptors they concern, so all of it works with nobody nearby.
 
 ### Power: `[power]`
 

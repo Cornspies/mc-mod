@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-11-07
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-12-11
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -112,6 +112,9 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D75 | **Weapon stats are in the synced server config**, one section per weapon (`[weapons.<weapon>]`); the table in `weapon/Weapons.java` holds the defaults | Was OD-29. Owner, 2026-11-07. Upgrade parts apply on top of the configured values. |
 | D76 | **Bullets are small pellets in the guns' fusion cyan**, like paintballs, with **no other effect** in the air: no spark trail, tracer, muzzle flash or impact smoke | Owner, 2026-11-07, after the look of Fusion Warfare's bullets. Amends D22. The bubbles underwater stay. |
 | D77 | **Gun shots sound like futuristic pellet launches**, not like real guns | Owner, 2026-11-07. The reload sounds already fit the pellets and stay. |
+| D78 | **Radars and interceptors work when nobody is near**: an approaching missile wakes (loads) the ones it concerns | Owner, 2026-12-11. They used to sleep with their chunks, so an empty base got no warning and next to no air defense. |
+| D79 | **The missile silo fires salvos**: up to six missiles of any tier, one after another, after a countdown with an alarm and opening doors. A complete silo's walls **only break to breaching missiles** | Owner, 2026-12-11. Gives the silo a purpose besides tier III (D57 stays): a salvo gets through air defense that would stop single missiles. |
+| D80 | **The interceptor is a turret**: it turns towards missiles and fires bursts of rockets, which **can miss**, and it reports its kills | Owner, 2026-12-11. One turret stops a single missile, several stop a salvo. |
 
 ---
 
@@ -393,19 +396,20 @@ Decided in D46–D59. The numbers below are first defaults, *provisional* until 
 |---|---|---|
 | Missiles (12) | One item per type and tier: "Explosive Missile I" … "Incendiary Missile III". Stack to 4 | I–II crafted, III legendary crates (D57) |
 | Target designator | Right click a block up to 256 blocks away to store it as the target (position and dimension, shown in the tooltip). Sneak + right click clears it | Crafted |
-| Missile launcher | Block with a menu: missile slot, designator slot, the target and distance, power bar, launch button and its status. Fires tiers I–II | Crafted |
-| Missile silo | Multiblock (§6.8) that fires every tier, including III | Crafted parts |
+| Missile launcher | Block with a menu: missile slot, designator slot, the target and distance, power bar, launch button and its status. Fires tiers I–II. The missile it is loaded with stands on top of it | Crafted |
+| Missile silo | Multiblock (§6.8) that fires salvos of up to six missiles of every tier, including III | Crafted parts |
 | Radar | Block that tracks missiles in its range and alerts its owner's team (§6.9) | Crafted |
-| Interceptor | Block that shoots down missiles coming down near it (§6.9) | Crafted |
+| Interceptor | Turret that shoots down missiles coming down near it (§6.9) | Crafted |
 
-Anyone can use the blocks (D58). Anyone can also break them; they are as hard as iron blocks.
+Anyone can use the blocks (D58). Anyone can also break them; they are as hard as iron blocks. A complete silo stands up to explosions (§6.8).
 
 ### 6.5 Launch and flight (D46, D49, D50, D53, D56)
 
-1. A player puts a missile and a designator into a launcher (or the silo controller) and presses **Launch**.
+1. A player puts a missile and a designator into a launcher (or up to six missiles into a silo, §6.8) and presses **Launch**. The menu closes, so they see the launch.
 2. The **server** checks: a missile and a target in the same dimension; the target within the tier's range (I 500, II 1000, III 2000 blocks, horizontal) and at least 64 blocks away; the launcher can fire that tier; open sky above the launcher; the launcher's cooldown is over (launcher 60 s, silo 120 s); the current time is inside a raid window; enough power if `requirePower` is on. The status line says which check failed.
 3. **Launch:** the missile takes off as an entity with a smoke trail and climbs for 3 seconds, through anything in its way. The launch chunk is held by a chunk ticket meanwhile.
 4. **Cruise:** above the sky the entity is removed and the flight becomes a record in SavedData (launch spot, target, type, tier, launching player, time of impact). Flight time is the 3 s climb, the distance at 25 blocks per second and the 4 s descent, so 1000 blocks take 47 s. Its position on the straight line between launch and target is what radars see. Flights survive a restart.
+   - **Waking defenses** (D78): the missile force-loads every radar it comes in range of and, 10 s before impact, every interceptor within its range of the target, with the chunks between the two (its rockets fly through them). `AirDefenseData` (SavedData) knows where they all are. At most two chunks per tick, since forcing one loads it synchronously.
 5. **Descent:** 10 s before impact the target chunks are force-loaded; 4 s before impact the missile appears 160 blocks above the target as an entity and falls onto it. It can be **shot**: health 10 / 20 / 40 by tier, bullets and interceptors damage it, and a missile destroyed in the air explodes harmlessly.
 6. **Impact:** it detonates on the first block or entity it touches (§6.6), then the tickets are released.
 
@@ -432,18 +436,23 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 ### 6.7 Power (D47, D59)
 
 - The launcher, silo controller, radar and interceptor have an FE buffer and accept FE from any side (NeoForge's energy capability, so Mekanism cables work).
-- `requirePower = false` by default: nothing needs power. With `true`: a launch costs 50k / 100k / 200k FE by tier, the radar uses 20 FE per tick, an interceptor shot costs 10k FE.
+- With `requirePower` (the default, D67): a launch costs 50k / 100k / 200k FE by tier, a silo's salvo the sum of its missiles (its buffer holds 1.2M FE, six tier III launches), the radar uses 20 FE per tick. An interceptor rocket always costs 10k FE (D66).
 - EMP missiles drain the buffers either way.
 
-### 6.8 Missile silo (D55)
+### 6.8 Missile silo (D55, D79)
 
 - A 3×3 shaft, 4 blocks deep, built into the ground: a full floor of **silo casing**, three rings of casing above it with the shaft open in the middle, and a **silo hatch** in the middle of the top ring. One casing on a side is replaced by the **silo controller**, which has the menu.
-- The controller checks the structure while its menu is open and before every launch. The menu shows how many blocks are missing or wrong.
-- Missiles start at the bottom of the shaft and leave through the hatch, which opens for the launch and closes 4 s later. The sky above the hatch must be open; range is measured from the shaft.
+- **Building it:** while a player holds a silo block, every incomplete silo's controller near them outlines what goes where, also through the ground (`client.SiloGuide`): casing in blue, the hatch in yellow, and in red what has to go from inside the shaft. The blocks' tooltips say so, and the menu shows how many blocks are missing or wrong.
+- **Salvo** (D79): the silo holds **six missiles** of any tier, one per slot, numbered in the order they leave, and one designator for all of them. All of them must reach the target, and there must be power for all of them. So the order matters: an EMP first to shut down the interceptors, then breaching, then explosive missiles.
+- **Launch:** pressing Launch closes the menu and starts a **5 s countdown**: an alarm once a second, the doors swing open, steam rises, and everyone within 32 blocks sees the seconds. Then the missiles leave one per second. Pressing the button again during the countdown stops it, and so does anything that goes wrong (a broken silo, an EMP, a roof over the hatch); what hasn't left stays in the magazine. The silo's cooldown (120 s) runs from the last missile.
+- Missiles start at the bottom of the shaft. The sky above the hatch must be open; range is measured from the shaft. While the doors are open the hatch can be fallen through, and a missile's exhaust burns whoever is in the shaft or above it (10 damage and 5 s of fire).
+- **Right click on any block** of a complete silo opens its menu.
+- **Blast-proof:** a complete silo's blocks have the blast resistance of obsidian, so only breaching missiles break them (§6.6). Loose casing, and a silo that has lost a block, are no tougher than stone.
 - Anyone can break the silo's blocks (D58); an incomplete silo can't fire.
-- **Formed look** (owner request): once the silo is complete, the controller forms it layer by layer from the floor up (sparks and rising tones, then a beam of light out of the hatch). Formed blocks are darker and connect: the outside walls show one continuous panel with a warning band along the top, the top ring frames the hatch in warning stripes, the shaft is lined inside, the controller shows an animated control panel and the hatch blinks. As soon as a block is missing, the silo turns back to plain blocks. Textures and per-position models come from `tools/silo_textures.py`.
+- **Formed look** (owner request): once the silo is complete, the controller forms it layer by layer from the floor up (sparks and rising tones, then a beam of light out of the hatch). Formed blocks are darker and connect: the outside walls show one continuous panel with a warning band along the top, the top ring frames the hatch in warning stripes, the shaft is lined inside, the controller shows an animated control panel, and the hatch becomes a blinking rim around the open shaft, which **two large doors** over the whole 3×3 top close (`client.SiloRenderer`). As soon as a block is missing, the silo turns back to plain blocks. Textures, the doors and the per-position models come from `tools/silo_textures.py`.
+- A missile is drawn smaller in the shaft and on a launcher (2.9 blocks, so it fits) and grows to its full size (5.5 blocks) on the way up.
 
-### 6.9 Counterplay (D53, D54)
+### 6.9 Counterplay (D53, D54, D78, D80)
 
 **Radar:**
 
@@ -452,15 +461,28 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - On the first contact with a missile it alerts the **team of the player who placed it** (vanilla scoreboard team; just that player if they have none), wherever they are, in chat and with a sound: the radar's position, whether the missile comes down inside the range and when, and the **launch area**: a ±100-block square that contains the launch spot, placed at random around it (not centered on it).
 - Its menu shows a scope (north up) with a blip per contact and a list: distance, direction and the seconds to impact for missiles coming down in range (red), or "passing". While it has contacts it gives a redstone signal (for alarms).
 - A radar placed without a player (e.g. by a command) has no owner and alerts nobody; its menu still works. The launch area is the same for every radar, so two radars can't narrow it down.
+- It works with nobody near: a missile that comes in range loads it (D78, §6.5).
 - An EMP shuts it down like a launcher.
 - Look: a low housing with a scope screen and a dish on a mast. The dish turns while the radar is online (faster while it sees missiles) and stops without power or after an EMP, so attackers can see that an EMP worked.
 
 **Interceptor:**
 
-- Fires at descending missiles within 96 blocks with a clear line of sight, one shot every 2 s.
-- A shot is a fast homing projectile that deals 20 damage, so tier I–II missiles take one hit and tier III two. Interceptors skip a missile that rockets already on their way will bring down, so several interceptors share the work.
-- It works on its own; right click shows its state (ready, reloading, no power, shut down by an EMP).
-- Look: a low housing with a pod of four launch tubes. Its rockets are small white rockets with a red nose and a smoke trail.
+- A turret with **four launch tubes** (D80). It turns towards the closest missile coming down within 96 blocks that it can see, which takes half a second, and fires a rocket every 0.3 s until enough are on their way. A tube takes 2 s to load.
+- Every rocket **hits with a chance of 50%** and deals 10 damage, so tier I / II / III missiles take 1 / 2 / 4 hits. One that misses streaks past and bursts behind the missile. Rockets on their way count with the damage they can be expected to do, so several interceptors share the work and don't all fire at one missile. A missile that was hit but not brought down burns and drags black smoke.
+- It **needs open sky** above it (anything in the way counts, glass and leaves too), power (D66) and rockets; its menu says what is missing.
+- It works with nobody near: a missile loads the interceptors around its target (D78, §6.5).
+- **Reports:** a kill is announced in chat to the team of the player who placed it, and the player who launched the missile is told that it was shot down.
+- Look: a base (the block) and a head drawn by `client.InterceptorRenderer`: a yoke that turns and a pod that tilts in it, with the tip of a rocket in every loaded tube. Waiting, it looks around slowly; without power, rockets or sky, or after an EMP, it hangs its head, so attackers can see that an EMP worked. Its rockets leave smoke trails that hang in the sky for a few seconds.
+
+How it plays out (measured on a test server, interceptors about 18 blocks from the target, averages of 10 salvos):
+
+| Attack | Interceptors | Stopped |
+|---|---|---|
+| 1 tier I | 1 | all (7 of 10 from 70 blocks away) |
+| 1 tier II | 1 | 8 of 10 (none from 70 blocks away) |
+| 1 tier III | 1 / 2 / 3 | none / 7 of 10 / all |
+| salvo of 6 tier I | 1 / 2 / 3 | 3.2 / 4.5 / 5.8 missiles |
+| salvo of 6 tier II | 2 / 4 | 2.4 / 5.5 missiles |
 
 **Shooting down:** weapon bullets damage a descending missile like any entity (sniper 18, pistol 6 …). Its hitbox is the drawn missile, about 5.5 blocks long. A missile destroyed in the air bursts harmlessly and its flight ends; the player who brought it down sees "Missile shot down!".
 
@@ -569,7 +591,7 @@ Players without the gear get no warning: the rocket's sound and smoke trail are 
 ### 6b.8 Interceptor changes (D66)
 
 - The interceptor **always needs FE and ammo**: one **interceptor rocket** per shot (assembler: airframe, rocket fuel, basic chip → 4 rockets).
-- It gets a menu: a rocket slot (stacks of 16, hoppers can fill it but not empty it), the energy gauge and its state (ready, reloading, no power, no rockets, shut down by an EMP with the seconds left), the number of rockets and its range. Right click opens the menu instead of the status message. It runs on the machine base (`power.MachineBlockEntity`), so breaking it spills its rockets.
+- It gets a menu: a rocket slot (stacks of 16, hoppers can fill it but not empty it), the energy gauge and its state (ready, reloading, no power, no rockets, no sky, shut down by an EMP with the seconds left), its loaded tubes, its kills and its range. Right click opens the menu instead of the status message. It runs on the machine base (`power.MachineBlockEntity`), so breaking it spills its rockets.
 - Existing interceptors from 0.2.0 keep their FE and stay quiet until they are loaded.
 
 ### 6b.9 Missile icons (D68)
@@ -644,6 +666,12 @@ The supply crate comes first because it is self-contained and proves out the sha
 | **M13 Machines and materials** ✅ *done 2026-10-17* | Crusher, chemical mixer, circuit fabricator, assembler with their recipe types; silicon, wafers, chips I–III, rocket fuel, battery, airframe; new recipes for missiles, missile blocks and weapon parts and ammo (D72). |
 | **M14 Rocket launcher** ✅ *done 2026-10-17* | Rocket launcher weapon and model, rockets, lock-on, guided rocket, tactical helmet with implant, handheld radar, lock warning HUD and sounds. |
 | **M15 Integration & release** ✅ *done 2026-10-17, released as v0.3.0* | Interceptor ammo and menu, 32×32 missile icons, clearer upgrade icons, crate loot, `docs/SERVER.md`, two-player playtest, release v0.3.0. |
+
+### After Phase 3
+
+| Milestone | Deliverables |
+|---|---|
+| **M16 Silo and air defense** *built 2026-12-11, waiting for the owner's playtest* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
 
 ---
 
@@ -796,6 +824,17 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Config in game tests:** `ModConfigSpec.getValues().get(List.of("section", "key"))` finds a value; `ConfigValue.set` changes the loaded value without saving the file or firing events, so a test can change one and put it back.
 - The config screen shows an entry's comment as its tooltip when there is no `<key>.tooltip` translation.
 
+### Learned while building M16 (2026-12-11, verified against 26.3 sources)
+
+- **Block entities tick further out than entities:** around a forced chunk, block entities still tick one chunk further, but entities don't. A block there that spawns a projectile sees it freeze in place. `ServerLevel.isPositionEntityTicking(pos)` tells.
+- **`TicketController.forceChunk` loads the chunk synchronously** (`level.getChunk`), so spread many of them over ticks. `BlockEntity.onLoad` (NeoForge) runs when a block entity is placed or loaded, `preRemoveSideEffects` only when its block really goes.
+- **Syncing a block entity:** `getUpdatePacket` (`ClientboundBlockEntityDataPacket.create(this)`), `getUpdateTag`, and `level.sendBlockUpdated(...)` on a change. The client reads both with `loadAdditional`.
+- **Block entity renderers** are culled by `getRenderBoundingBox` (the block itself by default) and hidden beyond `getViewDistance` (64). Inside an opaque block the light is 0: use `LightCoordsUtil.getLightCoords(level, pos.above())`. Items draw with `ItemModelResolver.updateForTopItem(state, stack, ItemDisplayContext.NONE, level, null, 0)`.
+- **Outlines in the world:** `Gizmos.cuboid(pos, padding, GizmoStyle.strokeAndFill(...)).setAlwaysOnTop()`, called from a client tick, shows for that tick, also through blocks.
+- **One particle with a direction:** `sendParticles` with a count of 0 takes the three spreads as direction and the speed as speed. Colored blobs: `DustParticleOptions(color, scale)`; `FLASH` needs a `ColorParticleOption`.
+- **Location-dependent blast resistance:** override `getExplosionResistance(state, level, pos, explosion)` (NeoForge's `IBlockExtension`).
+- **A client without a window:** `SDL_VIDEO_DRIVER=offscreen ALSOFT_DRIVERS=null ./gradlew runClient` renders off-screen on the GPU and is silent. With a temporary client tick hook that calls `Screenshot.grab`, and RCON for commands, the agent can look at the game without opening anything on the owner's desktop.
+
 ### Reference code
 
 - **Mekanism `26.3` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.3>. Real-world code for block entities, menus and screens, energy, models and data generation on this exact version.
@@ -910,6 +949,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-11-07 | D77 | Owner: the reload sounds fit the pellets, the shots sounded like real guns. The six guns' shots are now futuristic pellet launches (§4.4), each about as loud as before (matched by K-weighted short-term loudness); the rocket launcher, gatling spin-up and all other sounds are unchanged. *Provisional* until the owner has listened in game. | Owner / Agent |
 | 2026-11-07 | Gatling spin-up sound | Owner: the spin-up sound played in full on every pull, also for a short tap, and stacked when the trigger was spammed. It now plays only while the trigger is held and winds down on release (§4.2); the server sends nearby players a start (with the spin-up) and a stop instead of a one-shot sound. The sound is pitched to the configured spin-up. | Owner / Agent |
 | 2026-11-07 | Gatling spin-down | Owner: the first wind-down sounded warped, with a high-pitched click when it stopped (its pitch dropped in steps of a tick, and it was cut off at a quarter of its volume). It is now a separate spin-down sound (`gatling_spin_down`, its pitch glide is in the audio), crossfaded in at the spin-up's pitch while the spin-up fades to silence before it stops. Checked by simulating releases at 0.2–1 s: no level jump, no step in pitch. | Owner / Agent |
+| 2026-12-11 | D78–D80 | Owner was unhappy with the interceptor and the silo ("don't work as intended or lack fun"). Checked on a test server: with nobody near, interceptors only worked within about a chunk of the target and radars hardly at all; an interceptor just outside the loaded area fired rockets that froze, which kept others from firing; interceptors under a roof said "Ready". One rocket always stopped tier I–II, one interceptor never tier III. The silo's only use was tier III missiles (one per about 40 crates), it fell to one tier I missile, its missile didn't fit the shaft and the menu hid the launch. The owner approved all three proposals: fix the bugs, silo salvos, interceptor turret. | Owner |
+| 2026-12-11 | M16 details | Numbers in §6.8 and §6.9: six missiles, 5 s countdown, one missile per second, 120 s cooldown after the last; interceptor rockets 50% to hit, 10 damage, a burst rocket every 6 ticks, 40 ticks per tube. The silo's shape stays, so silos from before keep working; only complete silos are blast-proof, so casing doesn't become a cheap obsidian wall. The interceptor config keys `cooldownTicks` and `damage` became `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks`, so existing servers get the new balance. Also fixed: the launcher's "not enough power" showed at most 32767 FE (menu numbers are shorts), now in kFE. *Provisional.* | Agent |
 
 ---
 
