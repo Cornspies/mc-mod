@@ -8,7 +8,6 @@ import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.registry.ModMenuTypes;
 
-import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
@@ -69,8 +68,8 @@ public class FusionFactionsClient {
         event.registerEntityRenderer(ModEntityTypes.INTERCEPTOR_ROCKET.get(), RocketRenderer::interceptor);
         event.registerEntityRenderer(ModEntityTypes.GUIDED_ROCKET.get(), RocketRenderer::guided);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.RADAR.get(), RadarDishRenderer::new);
-        // Bullets are drawn as a particle trail by the entity itself.
-        event.registerEntityRenderer(ModEntityTypes.BULLET.get(), NoopRenderer::new);
+        // Bullets are small cyan pellets.
+        event.registerEntityRenderer(ModEntityTypes.BULLET.get(), BulletRenderer::new);
     }
 
     // Models drawn by renderers rather than as a block or item (tools/machine_models.py).

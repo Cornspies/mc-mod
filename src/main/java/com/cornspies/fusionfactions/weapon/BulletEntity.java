@@ -35,16 +35,19 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // A fast projectile with slight drop (D19). Damage uses our own damage type with the shooter as the
 // causing entity and the bullet as the direct entity (§3.2.4), so team friendly-fire rules apply.
+// Clients draw it as a small cyan pellet (client.BulletRenderer), with no trail or other effects in the air.
 public class BulletEntity extends Projectile {
     private static final double GRAVITY = 0.01;
     // Gravity for bullets that water has slowed down, in water and after leaving it. Fast bullets barely
     // notice, but once drag has slowed one, it curves down: underwater it sinks (about 2 blocks per
     // second) until it reaches the ground, in air it drops in a short arc.
     private static final double GRAVITY_SLOWED = 0.04;
-    private static final int TRAIL_PARTICLES_PER_TICK = 3;
-    // Underwater the trail is a dense line of bubbles, one per this many blocks (at least one per tick),
-    // so the bullet's path is easy to follow (there's no instant tracer underwater, see WeaponClientEffects).
+    // Underwater the bullet leaves a dense line of bubbles, one per this many blocks (at least one per tick),
+    // so its short path is easy to follow.
     private static final double BUBBLE_SPACING = 0.3;
+    // Bullets are drawn up to this far away (times the entity distance setting), not only within the 8 blocks
+    // vanilla gives an entity this small.
+    private static final double RENDER_DISTANCE = 96.0;
     // Same as vanilla arrows.
     private static final double WATER_INERTIA = 0.6;
     // A bullet that water has slowed keeps losing speed in air, so the more water it went through, the
@@ -73,6 +76,8 @@ public class BulletEntity extends Projectile {
     private boolean slowedByWater;
     // Set once the bullet is too slow to hurt anything. Stays set, also if it speeds up again by falling.
     private boolean spent;
+    // Client only: where the client first saw the bullet, i.e. where it was fired from (for client.BulletRenderer).
+    private @Nullable Vec3 origin;
 
     public BulletEntity(EntityType<? extends BulletEntity> type, Level level) {
         super(type, level);
@@ -147,11 +152,11 @@ public class BulletEntity extends Projectile {
             return;
         }
         boolean inWater = this.isInWater();
-        if (this.level().isClientSide()) {
-            int particles = inWater ? Math.max(1, (int) Math.ceil(movement.length() / BUBBLE_SPACING)) : TRAIL_PARTICLES_PER_TICK;
+        if (this.level().isClientSide() && inWater) {
+            int particles = Math.max(1, (int) Math.ceil(movement.length() / BUBBLE_SPACING));
             for (int i = 0; i < particles; i++) {
                 double part = i / (double) particles;
-                this.level().addParticle(inWater ? ParticleTypes.BUBBLE : ParticleTypes.ELECTRIC_SPARK,
+                this.level().addParticle(ParticleTypes.BUBBLE,
                         this.getX() + movement.x * part, this.getY() + movement.y * part, this.getZ() + movement.z * part, 0.0, 0.0, 0.0);
             }
         }
@@ -217,14 +222,27 @@ public class BulletEntity extends Projectile {
         }
     }
 
+    // The pellet just stops; only underwater a few bubbles show where it hit.
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
         if (this.level() instanceof ServerLevel level) {
-            Vec3 at = result.getLocation();
-            level.sendParticles(this.isInWater() ? ParticleTypes.BUBBLE : ParticleTypes.SMOKE, at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.01);
+            if (this.isInWater()) {
+                Vec3 at = result.getLocation();
+                level.sendParticles(ParticleTypes.BUBBLE, at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.01);
+            }
             this.discard();
         }
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        double range = RENDER_DISTANCE * getViewScale();
+        return distanceSqr < range * range;
+    }
+
+    public @Nullable Vec3 origin() {
+        return this.origin;
     }
 
     // Bullets live a few seconds at most. Saving them would let one that froze in a chunk that stopped
@@ -238,6 +256,7 @@ public class BulletEntity extends Projectile {
     public void recreateFromPacket(ClientboundAddEntityPacket packet) {
         super.recreateFromPacket(packet);
         this.setDeltaMovement(packet.getMovement());
+        this.origin = this.position();
     }
 
     @Override
