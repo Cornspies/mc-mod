@@ -318,6 +318,10 @@ def rocket_launcher_fire(rng):
 
 
 def gatling_spin(rng):
+    """The gatling's barrels spinning up over 1 s (its default 20-tick spin-up), then a short tail. The game plays it
+    only while the trigger is held (client.SpinSounds), pitched to the configured spin-up. client.SpinSounds also
+    knows this whine's curve, length and tail, to start the spin-down at the right pitch: change its constants
+    if this sound changes."""
     s = 1.3
     t = time(s)
     f = 70 + 520 * (1 - np.exp(-t / 0.45))
@@ -329,6 +333,28 @@ def gatling_spin(rng):
         rattle.add(click(rng, rng.uniform(1600, 2600), 0.004), i / SR, rng.uniform(0.15, 0.3))
     fade = np.clip((s - t) / 0.25, 0, 1)
     return (whine + rattle.buf) * np.clip(t / 0.05, 0, 1) * fade
+
+
+def gatling_spin_down(rng):
+    """The barrels coasting to a stop when the trigger is released during the spin-up: the spin-up's whine, from full
+    speed (540 Hz) gliding smoothly down, and its rattle slowing with it, both fading as the barrels slow. The game
+    crossfades into it, pitched to the speed the barrels had reached (client.SpinSounds)."""
+    s = 0.9
+    t = time(s)
+    # The barrels hold their speed for a moment, then slow quickly: the start overlaps the spin-up as the game fades it
+    # out, so the two meet at the same pitch.
+    speed = np.exp(-(t / 0.25) ** 1.5)
+    f = 45 + 495 * speed
+    whine = filt(wave(f, s), lp(2500, 2)) * 0.35 + sine(f * 4, s) * 0.12
+    rate = 40 * speed
+    ticks = np.floor(np.cumsum(rate) / SR)
+    rattle = Track(s)
+    for i in np.nonzero(np.diff(ticks))[0]:
+        rattle.add(click(rng, rng.uniform(1600, 2600), 0.004), i / SR, rng.uniform(0.15, 0.3) * speed[i] ** 0.5)
+    # Quieter as the barrels slow. It fades in over 0.1 s while the game fades the spin-up out over 0.15 s.
+    fade_in = 0.5 - 0.5 * np.cos(np.pi * np.clip(t / 0.1, 0, 1))
+    level = speed ** 0.6 * fade_in * np.clip((s - t) / 0.2, 0, 1)
+    return (whine + rattle.buf) * level
 
 
 def weapon_empty(rng):
@@ -703,6 +729,7 @@ EVENTS = {
     'weapon.sniper_rifle.fire': ('weapon/sniper_rifle_fire', gun('sniper_rifle'), 3, -1.2, {'attenuation_distance': 96}),
     'weapon.gatling_gun.fire': ('weapon/gatling_gun_fire', gun('gatling_gun'), 3, -4.0, {'attenuation_distance': 48}),
     'weapon.gatling_gun.spin': ('weapon/gatling_gun_spin', gatling_spin, 1, -4.0, {'attenuation_distance': 32}),
+    'weapon.gatling_gun.spin_down': ('weapon/gatling_gun_spin_down', gatling_spin_down, 1, -6.0, {'attenuation_distance': 32}),
     'weapon.rocket_launcher.fire': ('weapon/rocket_launcher_fire', rocket_launcher_fire, 2, -0.5, {'attenuation_distance': 64}),
     'weapon.rocket.explode': ('weapon/rocket_explode', rocket_explode, 2, -0.5, {}),
     'weapon.empty': ('weapon/empty', weapon_empty, 1, -8.0, {}),

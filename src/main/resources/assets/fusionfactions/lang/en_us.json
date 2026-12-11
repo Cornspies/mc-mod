@@ -125,6 +125,7 @@
   "subtitles.fusionfactions.weapon.sniper_rifle.fire": "Sniper rifle fires",
   "subtitles.fusionfactions.weapon.gatling_gun.fire": "Gatling gun fires",
   "subtitles.fusionfactions.weapon.gatling_gun.spin": "Gatling gun spins up",
+  "subtitles.fusionfactions.weapon.gatling_gun.spin_down": "Gatling gun spins down",
   "key.fusionfactions.zoom": "Switch Scope Zoom (3x / 6x)",
   "hud.fusionfactions.zoom": "%s×",
   "item.fusionfactions.barrel": "Fusion Barrel",

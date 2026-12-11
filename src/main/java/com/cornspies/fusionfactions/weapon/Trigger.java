@@ -1,10 +1,8 @@
 package com.cornspies.fusionfactions.weapon;
 
 import com.cornspies.fusionfactions.registry.ModAttachments;
-import com.cornspies.fusionfactions.registry.ModSounds;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -20,6 +18,8 @@ public final class Trigger {
         boolean newPress;
         // Ticks since the trigger was pulled (the gatling spins up first).
         int heldTicks;
+        // The trigger was pulled on a weapon that spins up, and players nearby hear it spin until it's released.
+        boolean spinning;
     }
 
     public static void press(Player player) {
@@ -31,8 +31,12 @@ public final class Trigger {
         state.newPress = true;
         state.heldTicks = 0;
         ItemStack stack = player.getMainHandItem();
-        if (stack.getItem() instanceof WeaponItem weapon && weapon.baseStats().spinUpTicks() > 0) {
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.GATLING_GUN_SPIN.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+        int spinUpTicks = stack.getItem() instanceof WeaponItem weapon ? weapon.stats(stack).spinUpTicks() : 0;
+        if (spinUpTicks > 0) {
+            // The spin-up sound plays only while the trigger is held (owner, 2026-11-07): nearby clients start it now
+            // and wind it down on release. The shooter's client does the same from its own trigger.
+            state.spinning = true;
+            SpinPayload.broadcast(player, spinUpTicks);
         }
     }
 
@@ -41,6 +45,10 @@ public final class Trigger {
         if (state != null) {
             state.held = false;
             state.newPress = false;
+            if (state.spinning) {
+                state.spinning = false;
+                SpinPayload.broadcast(player, 0);
+            }
         }
     }
 

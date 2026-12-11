@@ -35,6 +35,7 @@ import com.cornspies.fusionfactions.weapon.GunshotPayload;
 import com.cornspies.fusionfactions.weapon.LockOn;
 import com.cornspies.fusionfactions.weapon.LockStatePayload;
 import com.cornspies.fusionfactions.weapon.ReloadPayload;
+import com.cornspies.fusionfactions.weapon.SpinPayload;
 import com.cornspies.fusionfactions.weapon.ThreatPayload;
 import com.cornspies.fusionfactions.weapon.Trigger;
 import com.cornspies.fusionfactions.weapon.TriggerPayload;
@@ -87,6 +88,7 @@ public class FusionFactions {
         modEventBus.addListener(ModCapabilities::register);
         modEventBus.addListener(ReloadPayload::register);
         modEventBus.addListener(GunshotPayload::register);
+        modEventBus.addListener(SpinPayload::register);
         modEventBus.addListener(TriggerPayload::register);
         modEventBus.addListener(LockStatePayload::register);
         modEventBus.addListener(ThreatPayload::register);

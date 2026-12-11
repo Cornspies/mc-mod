@@ -39,6 +39,7 @@ public class FusionFactionsClient {
         modEventBus.addListener(FusionFactionsClient::registerGuiLayers);
         modEventBus.addListener(WeaponItemExtensions::register);
         modEventBus.addListener(GunshotSounds::register);
+        modEventBus.addListener(SpinSounds::register);
         modEventBus.addListener(LockOnHud::register);
         modEventBus.addListener(ThreatWarningHud::register);
         modEventBus.addListener(UpgradeTierProperty::register);
@@ -47,7 +48,10 @@ public class FusionFactionsClient {
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onRecipesReceived);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(WeaponKeys::onClientTick);
+        // After WeaponKeys, so these see the trigger pulled this tick.
         NeoForge.EVENT_BUS.addListener(WeaponClientEffects::onClientTick);
+        NeoForge.EVENT_BUS.addListener(SpinSounds::onClientTick);
+        NeoForge.EVENT_BUS.addListener(SpinSounds::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(WeaponKeys::onInteraction);
         NeoForge.EVENT_BUS.addListener(WeaponAim::onClientTick);
         NeoForge.EVENT_BUS.addListener(WeaponAim::onMouseScroll);

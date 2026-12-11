@@ -18,6 +18,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SNIPER_RIFLE_FIRE = register("weapon.sniper_rifle.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> GATLING_GUN_FIRE = register("weapon.gatling_gun.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> GATLING_GUN_SPIN = register("weapon.gatling_gun.spin");
+    // The barrels coasting down when the trigger is released during the spin-up (client.SpinSounds).
+    public static final DeferredHolder<SoundEvent, SoundEvent> GATLING_GUN_SPIN_DOWN = register("weapon.gatling_gun.spin_down");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_EMPTY = register("weapon.empty");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_RELOAD = register("weapon.reload");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_RELOAD_DONE = register("weapon.reload_done");

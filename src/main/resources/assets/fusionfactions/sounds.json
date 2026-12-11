@@ -212,6 +212,15 @@
       }
     ]
   },
+  "weapon.gatling_gun.spin_down": {
+    "subtitle": "subtitles.fusionfactions.weapon.gatling_gun.spin_down",
+    "sounds": [
+      {
+        "name": "fusionfactions:weapon/gatling_gun_spin_down",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "weapon.headshot": {
     "subtitle": "subtitles.fusionfactions.weapon.headshot",
     "sounds": [
