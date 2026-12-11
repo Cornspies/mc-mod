@@ -88,6 +88,19 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         super(ModBlockEntityTypes.INTERCEPTOR.get(), pos, state, 1, CAPACITY, MAX_INSERT, 0);
     }
 
+    // Missiles wake the interceptors around their target (D78).
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        AirDefenseData.add(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        AirDefenseData.remove(this);
+    }
+
     @Override
     public void serverTick(ServerLevel level) {
         this.now = level.getGameTime();

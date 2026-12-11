@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
@@ -16,10 +15,8 @@ import com.cornspies.fusionfactions.util.Compass;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -37,7 +34,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.PlayerTeam;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
@@ -74,8 +70,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             RadarBlockEntity.this.setChanged();
         }
     };
-    private @Nullable UUID owner;
-    private @Nullable String ownerName;
+    private final BlockOwner owner = new BlockOwner();
     private long disabledUntil;
     private Status status = Status.ACTIVE;
     private List<Contact> contacts = List.of();
@@ -134,9 +129,21 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
 
     // The player who placed the radar; their team gets its alerts.
     void setOwner(Player player) {
-        this.owner = player.getUUID();
-        this.ownerName = player.getScoreboardName();
+        this.owner.set(player);
         this.setChanged();
+    }
+
+    // Missiles wake the radars they come in range of (D78).
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        AirDefenseData.add(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        AirDefenseData.remove(this);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, RadarBlockEntity radar) {
@@ -211,7 +218,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
 
     // Tells the owner's team (or the owner alone, without a team) about a new contact.
     private void alert(ServerLevel level, MissileFlight flight, Contact contact) {
-        List<ServerPlayer> recipients = this.recipients(level.getServer());
+        List<ServerPlayer> recipients = this.owner.online(level.getServer());
         if (recipients.isEmpty()) {
             return;
         }
@@ -233,20 +240,6 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
                         1.0F, 1.0F, player.getRandom().nextLong()));
             }
         }
-    }
-
-    private List<ServerPlayer> recipients(MinecraftServer server) {
-        if (this.owner == null || this.ownerName == null) {
-            return List.of();
-        }
-        PlayerTeam team = server.getScoreboard().getPlayersTeam(this.ownerName);
-        List<ServerPlayer> result = new ArrayList<>();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (team != null ? team.getPlayers().contains(player.getScoreboardName()) : player.getUUID().equals(this.owner)) {
-                result.add(player);
-            }
-        }
-        return result;
     }
 
     // The launch area of a flight as min X, max X, min Z, max Z: a square of twice radarAreaSize that contains the
@@ -281,10 +274,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         this.energy.serialize(output.child("Energy"));
-        output.storeNullable("Owner", UUIDUtil.CODEC, this.owner);
-        if (this.ownerName != null) {
-            output.putString("OwnerName", this.ownerName);
-        }
+        this.owner.save(output);
         output.putLong("DisabledUntil", this.disabledUntil);
     }
 
@@ -292,8 +282,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         input.child("Energy").ifPresent(this.energy::deserialize);
-        this.owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
-        this.ownerName = input.getString("OwnerName").orElse(null);
+        this.owner.load(input);
         this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
     }
 }

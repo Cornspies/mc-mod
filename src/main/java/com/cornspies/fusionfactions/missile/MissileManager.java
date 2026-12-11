@@ -2,7 +2,6 @@ package com.cornspies.fusionfactions.missile;
 
 import java.util.Iterator;
 import java.util.List;
-import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
@@ -11,7 +10,6 @@ import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModSounds;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -20,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -37,10 +36,14 @@ public final class MissileManager {
     private static final int IMPACT_GRACE_TICKS = 100;
     // Blocks a blast breaks per tick; bigger blasts spread over a few ticks.
     private static final int BLOCKS_PER_TICK = 1024;
+    // How often a flight looks for radars and interceptors to wake (D78), and how many chunks it loads for them per tick:
+    // loading a chunk holds the server up until it is there.
+    private static final int WAKE_INTERVAL_TICKS = 10;
+    private static final int WAKE_CHUNKS_PER_TICK = 2;
 
-    // Holds the launch chunk during the climb, and the 3x3 chunks around the target from shortly before
-    // impact until the blast is done (§3.2.5). Saved tickets are dropped on load: the first tick re-forces
-    // what the flights still in the air need.
+    // Holds the launch chunk during the climb, the 3x3 chunks around the target from shortly before impact until the
+    // blast is done (§3.2.5), and the radars and interceptors the missile wakes. Saved tickets are dropped on load: the
+    // first tick re-forces what the flights still in the air need.
     private static final TicketController TICKETS = new TicketController(FusionFactions.id("missiles"), (level, tickets) -> {
         for (var owner : List.copyOf(tickets.getEntityTickets().keySet())) {
             tickets.removeAllTickets(owner);
@@ -49,7 +52,7 @@ public final class MissileManager {
 
     // A blast's blocks still to break, a batch per tick. Not saved: after a restart the rest stays standing.
     record PendingBlast(ResourceKey<Level> dimension, @Nullable Explosion explosion, Iterator<BlockPos> blocks, @Nullable Runnable after,
-            UUID ticketOwner, BlockPos target) {
+            MissileFlight flight) {
     }
 
     public static void registerTicketController(RegisterTicketControllersEvent event) {
@@ -80,7 +83,7 @@ public final class MissileManager {
                 shooter != null ? shooter.getUUID() : null, now, impact, MissileFlight.Phase.LAUNCH);
         data.flights.add(flight);
         data.setDirty();
-        forceChunk(level, flight, launchPos, true);
+        loadChunk(level, flight, launchPos);
 
         Vec3 start = Vec3.atBottomCenterOf(launchPos.above());
         level.addFreshEntity(MissileEntity.ascending(level, flight, start, shooter));
@@ -155,15 +158,19 @@ public final class MissileManager {
             return;
         }
         if (now >= flight.impactTime() - TARGET_LOAD_TICKS && !flight.targetLoaded) {
-            forceTargetArea(level, flight, true);
+            loadTargetArea(level, flight);
             flight.targetLoaded = true;
         }
+        wakeDefenses(server, level, flight, now);
         switch (flight.phase()) {
             case LAUNCH -> {
                 if (now >= flight.launchTime() + MissileFlight.LAUNCH_TICKS) {
                     flight.setPhase(MissileFlight.Phase.CRUISE);
                     data.setDirty();
-                    forceChunk(level, flight, flight.launchPos(), false);
+                    // On a flight so short that its target is already loaded, the two areas may overlap.
+                    if (!flight.targetLoaded) {
+                        unloadChunk(level, flight, ChunkPos.pack(flight.launchPos()));
+                    }
                 }
             }
             case CRUISE -> {
@@ -207,8 +214,7 @@ public final class MissileManager {
             FusionFactions.LOGGER.info("Missile #{}'s explosion was cancelled by another mod", flight.id());
         }
         data.pending.add(new PendingBlast(level.dimension(), blast == null ? null : blast.explosion(),
-                blast == null ? List.<BlockPos>of().iterator() : blast.blocks().iterator(), blast == null ? null : blast.after(),
-                flight.ticketOwner(), flight.target()));
+                blast == null ? List.<BlockPos>of().iterator() : blast.blocks().iterator(), blast == null ? null : blast.after(), flight));
     }
 
     private static void breakBlocks(MinecraftServer server, MissileData data) {
@@ -227,7 +233,7 @@ public final class MissileManager {
                 if (blast.after() != null) {
                     blast.after().run();
                 }
-                forceTargetArea(level, blast.ticketOwner(), blast.target(), false);
+                unloadChunks(level, blast.flight());
             }
             data.pending.poll();
         }
@@ -237,7 +243,7 @@ public final class MissileManager {
         for (MissileFlight flight : data.flights) {
             ServerLevel level = server.getLevel(flight.dimension());
             if (level != null && flight.phase() == MissileFlight.Phase.LAUNCH) {
-                forceChunk(level, flight, flight.launchPos(), true);
+                loadChunk(level, flight, flight.launchPos());
             }
         }
     }
@@ -247,30 +253,70 @@ public final class MissileManager {
         data.setDirty();
         ServerLevel level = server.getLevel(flight.dimension());
         if (level != null) {
-            forceChunk(level, flight, flight.launchPos(), false);
-            forceTargetArea(level, flight, false);
+            unloadChunks(level, flight);
         }
+    }
+
+    // Radars and interceptors work even if nobody is near enough to keep them loaded (D78). The missile wakes every radar
+    // it comes in range of and, before its descent, every interceptor that reaches its target, together with the chunks
+    // between the two: that's where the interceptor's rockets fly.
+    private static void wakeDefenses(MinecraftServer server, ServerLevel level, MissileFlight flight, long now) {
+        if (now % WAKE_INTERVAL_TICKS == 0) {
+            AirDefenseData defenses = AirDefenseData.get(server);
+            BlockPos position = BlockPos.containing(flight.horizontalPosition(now));
+            for (BlockPos radar : defenses.radars(level)) {
+                if (MissileFlight.horizontalDistance(radar, position) <= MissileConfig.radarRange()) {
+                    wakeChunks(flight, radar, radar);
+                }
+            }
+            if (flight.targetLoaded) {
+                for (BlockPos interceptor : defenses.interceptors(level)) {
+                    if (MissileFlight.horizontalDistance(interceptor, flight.target()) <= MissileConfig.interceptorRange()) {
+                        wakeChunks(flight, interceptor, flight.target());
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < WAKE_CHUNKS_PER_TICK && !flight.wakingChunks.isEmpty(); i++) {
+            loadChunk(level, flight, flight.wakingChunks.removeFirstLong());
+        }
+    }
+
+    // Queues the rectangle of chunks between two positions.
+    private static void wakeChunks(MissileFlight flight, BlockPos from, BlockPos to) {
+        ChunkPos.rangeClosed(ChunkPos.containing(from), ChunkPos.containing(to)).mapToLong(ChunkPos::pack)
+                .filter(chunk -> !flight.loadedChunks.contains(chunk)).forEach(flight.wakingChunks::add);
     }
 
     private static @Nullable Entity shooter(ServerLevel level, MissileFlight flight) {
         return flight.shooter() == null ? null : level.getServer().getPlayerList().getPlayer(flight.shooter());
     }
 
-    private static void forceChunk(ServerLevel level, MissileFlight flight, BlockPos pos, boolean add) {
-        TICKETS.forceChunk(level, flight.ticketOwner(), SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()), add, false);
+    private static void loadTargetArea(ServerLevel level, MissileFlight flight) {
+        ChunkPos.rangeClosed(ChunkPos.containing(flight.target()), 1).forEach(chunk -> loadChunk(level, flight, chunk.pack()));
     }
 
-    private static void forceTargetArea(ServerLevel level, MissileFlight flight, boolean add) {
-        forceTargetArea(level, flight.ticketOwner(), flight.target(), add);
+    private static void loadChunk(ServerLevel level, MissileFlight flight, BlockPos pos) {
+        loadChunk(level, flight, ChunkPos.pack(pos));
     }
 
-    private static void forceTargetArea(ServerLevel level, UUID owner, BlockPos target, boolean add) {
-        int centerX = SectionPos.blockToSectionCoord(target.getX());
-        int centerZ = SectionPos.blockToSectionCoord(target.getZ());
-        for (int x = centerX - 1; x <= centerX + 1; x++) {
-            for (int z = centerZ - 1; z <= centerZ + 1; z++) {
-                TICKETS.forceChunk(level, owner, x, z, add, false);
-            }
+    // Keeps a chunk loaded and ticking until unloadChunk, or until the flight is over.
+    private static void loadChunk(ServerLevel level, MissileFlight flight, long chunk) {
+        if (flight.loadedChunks.add(chunk)) {
+            TICKETS.forceChunk(level, flight.ticketOwner(), ChunkPos.getX(chunk), ChunkPos.getZ(chunk), true, false);
+        }
+    }
+
+    private static void unloadChunk(ServerLevel level, MissileFlight flight, long chunk) {
+        if (flight.loadedChunks.remove(chunk)) {
+            TICKETS.forceChunk(level, flight.ticketOwner(), ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false, false);
+        }
+    }
+
+    private static void unloadChunks(ServerLevel level, MissileFlight flight) {
+        flight.wakingChunks.clear();
+        for (long chunk : flight.loadedChunks.toLongArray()) {
+            unloadChunk(level, flight, chunk);
         }
     }
 

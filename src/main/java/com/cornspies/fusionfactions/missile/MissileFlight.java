@@ -8,6 +8,9 @@ import org.jspecify.annotations.Nullable;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceKey;
@@ -77,6 +80,9 @@ public final class MissileFlight {
     // manager spawns it again at the height it should have reached.
     boolean descentSpawned;
     boolean targetLoaded;
+    // Not saved: the chunks this flight keeps loaded, and those it is about to load to wake air defenses (MissileManager).
+    final LongSet loadedChunks = new LongOpenHashSet();
+    final LongLinkedOpenHashSet wakingChunks = new LongLinkedOpenHashSet();
 
     public MissileFlight(int id, MissileType type, int tier, ResourceKey<Level> dimension, BlockPos launchPos, BlockPos target,
             @Nullable UUID shooter, long launchTime, long impactTime, Phase phase) {
