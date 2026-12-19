@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-12-19
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4) · **Last updated:** 2026-12-19
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -669,7 +669,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 
 | Milestone | Deliverables |
 |---|---|
-| **M16 Silo and air defense** *built 2026-12-11, waiting for the owner's playtest* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
+| **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
 
 ---
 
@@ -962,7 +962,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-11-07 | Gatling spin-down | Owner: the first wind-down sounded warped, with a high-pitched click when it stopped (its pitch dropped in steps of a tick, and it was cut off at a quarter of its volume). It is now a separate spin-down sound (`gatling_spin_down`, its pitch glide is in the audio), crossfaded in at the spin-up's pitch while the spin-up fades to silence before it stops. Checked by simulating releases at 0.2–1 s: no level jump, no step in pitch. | Owner / Agent |
 | 2026-12-11 | D78–D80 | Owner was unhappy with the interceptor and the silo ("don't work as intended or lack fun"). Checked on a test server: with nobody near, interceptors only worked within about a chunk of the target and radars hardly at all; an interceptor just outside the loaded area fired rockets that froze, which kept others from firing; interceptors under a roof said "Ready". One rocket always stopped tier I–II, one interceptor never tier III. The silo's only use was tier III missiles (one per about 40 crates), it fell to one tier I missile, its missile didn't fit the shaft and the menu hid the launch. The owner approved all three proposals: fix the bugs, silo salvos, interceptor turret. | Owner |
 | 2026-12-11 | M16 details | Numbers in §6.8 and §6.9: six missiles, 5 s countdown, one missile per second, 120 s cooldown after the last; interceptor rockets 50% to hit, 10 damage, a burst rocket every 6 ticks, 40 ticks per tube. The silo's shape stays, so silos from before keep working; only complete silos are blast-proof, so casing doesn't become a cheap obsidian wall. The interceptor config keys `cooldownTicks` and `damage` became `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks`, so existing servers get the new balance. Also fixed: the launcher's "not enough power" showed at most 32767 FE (menu numbers are shorts), now in kFE. *Provisional.* | Agent |
-| 2026-12-19 | Minecraft 26.4, NeoForge 26.4.0.34-beta, JEI 32.5.0.14 | Owner asked to check status and update to Minecraft 26.4. Verified 26.3 baseline clean (56/56 game tests), then migrated to MC 26.4, NeoForge `26.4.0.34-beta`, ModDevGradle `2.0.151`, and JEI `32.5.0.14` (holding off on `26.4.1` because JEI `32.5.0.14` requires `[26.4]` strictly). Updated 44 Java files for 26.4 API changes (§9); zero deprecation warnings, all 348 datagen files byte-identical, all 56/56 game tests passing, dedicated server + offscreen client + live multiplayer join with JEI verified. Builds after 0.3.0 now require Minecraft 26.4 and NeoForge `26.4.0.34-beta` or newer. | Owner |
+| 2026-12-19 | Minecraft 26.4, NeoForge 26.4.0.34-beta, JEI 32.5.0.14 | Owner asked to check status and update to Minecraft 26.4. Verified 26.3 baseline clean (56/56 game tests), then migrated to MC 26.4, NeoForge `26.4.0.34-beta`, ModDevGradle `2.0.151`, and JEI `32.5.0.14` (holding off on `26.4.1` because JEI `32.5.0.14` requires `[26.4]` strictly). Updated 44 Java files for 26.4 API changes (§9); zero deprecation warnings, all 348 datagen files byte-identical, all 56/56 game tests passing, dedicated server + offscreen client + live multiplayer join with JEI verified. Builds from 0.3.1 onward require Minecraft 26.4 and NeoForge `26.4.0.34-beta` or newer. | Owner |
+| 2026-12-19 | v0.3.1 | Merged `m16-silo-air-defense` and the Minecraft 26.4 migration into `main`, bumped version to `0.3.1`, and tagged `v0.3.1` (M16 silo salvos and air defense D78–D80, weapon config/pellets/sounds D75–D77, Minecraft 26.4). | Owner |
 
 ---
 

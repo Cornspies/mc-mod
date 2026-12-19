@@ -1,6 +1,6 @@
 # Fusion Factions: server guide
 
-For server admins running Fusion Factions 0.3.0 on Minecraft 26.3 with NeoForge 26.3.0.86 or newer. Builds after 0.3.0 need Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer.
+For server admins running Fusion Factions 0.3.1 on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer (0.3.0 runs on Minecraft 26.3 with NeoForge 26.3.0.86 or newer).
 
 Install the mod jar on the server **and** on every client. It has no other mod dependencies.
 
@@ -52,7 +52,7 @@ Crates are unbreakable until emptied or despawned. While a crate is falling or w
 
 ### Weapon stats: `[weapons]`
 
-New after 0.3.0. Every weapon has its own section, `[weapons.pistol]`, `[weapons.auto_pistol]`, `[weapons.smg]`, `[weapons.shotgun]`, `[weapons.sniper_rifle]`, `[weapons.gatling_gun]` and `[weapons.rocket_launcher]`, with these options. An existing config file gets the section with the defaults below when the server first starts with this version. Upgrade parts change the values further (see `[weaponUpgrades]`).
+New in 0.3.1. Every weapon has its own section, `[weapons.pistol]`, `[weapons.auto_pistol]`, `[weapons.smg]`, `[weapons.shotgun]`, `[weapons.sniper_rifle]`, `[weapons.gatling_gun]` and `[weapons.rocket_launcher]`, with these options. An existing config file gets the section with the defaults below when the server first starts with this version. Upgrade parts change the values further (see `[weaponUpgrades]`).
 
 | Option | Meaning |
 |---|---|
