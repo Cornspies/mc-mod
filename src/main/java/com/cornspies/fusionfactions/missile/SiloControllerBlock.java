@@ -51,7 +51,7 @@ public class SiloControllerBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SiloControllerBlockEntity controller) {
-            player.openMenu(controller, controller.menuPos());
+            player.openMenu(controller);
         }
         return InteractionResult.SUCCESS;
     }

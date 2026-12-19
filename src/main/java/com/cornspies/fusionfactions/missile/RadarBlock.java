@@ -66,7 +66,7 @@ public class RadarBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof RadarBlockEntity radar) {
-            player.openMenu(radar, pos);
+            player.openMenu(radar);
         }
         return InteractionResult.SUCCESS;
     }

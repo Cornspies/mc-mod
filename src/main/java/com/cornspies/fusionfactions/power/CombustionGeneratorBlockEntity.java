@@ -13,7 +13,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -153,6 +152,6 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
     // How far the flame is burnt down, from the synced data: 1 when fresh fuel was just lit.
     public static float burnProgress(MachineMenu menu) {
         int duration = menu.data(1);
-        return duration <= 0 ? 0.0F : Mth.clamp(menu.data(0) / (float) duration, 0.0F, 1.0F);
+        return duration <= 0 ? 0.0F : Math.clamp(menu.data(0) / (float) duration, 0.0F, 1.0F);
     }
 }

@@ -3,10 +3,10 @@ package com.cornspies.fusionfactions.client;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.weapon.LockStatePayload;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -64,19 +64,19 @@ public final class LockOnHud {
             return;
         }
         if (isLocked()) {
-            play(minecraft, ModSounds.LOCK_LOCKED.get(), 1.0F);
+            play(minecraft, ModSounds.LOCK_LOCKED, 1.0F);
             toneTimer = 2;
         } else {
-            play(minecraft, ModSounds.LOCK_SEEKING.get(), 1.0F + progress / 200.0F);
+            play(minecraft, ModSounds.LOCK_SEEKING, 1.0F + progress / 200.0F);
             toneTimer = Math.max(2, 10 - progress / 12);
         }
     }
 
-    static void play(Minecraft minecraft, SoundEvent sound, float pitch) {
+    static void play(Minecraft minecraft, Holder<SoundEvent> sound, float pitch) {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 0.6F));
     }
 
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null || minecraft.gui.hud.isHidden() || targetId < 0) {
             return;
@@ -85,7 +85,7 @@ public final class LockOnHud {
         if (target == null) {
             return;
         }
-        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        float partialTick = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
         Vec3 feet = target.getPosition(partialTick);
         Vec3 head = feet.add(0.0, target.getBbHeight(), 0.0);
         int[] bottom = toScreen(minecraft, graphics, feet);

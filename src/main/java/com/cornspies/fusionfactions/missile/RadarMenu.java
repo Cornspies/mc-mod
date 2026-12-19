@@ -8,7 +8,6 @@ import com.cornspies.fusionfactions.registry.ModMenuTypes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -43,7 +42,7 @@ public class RadarMenu extends AbstractContainerMenu {
 
     public RadarBlockEntity.Status status() {
         RadarBlockEntity.Status[] values = RadarBlockEntity.Status.values();
-        return values[Mth.clamp(this.data.get(0), 0, values.length - 1)];
+        return values[Math.clamp(this.data.get(0), 0, values.length - 1)];
     }
 
     public int disabledSeconds() {

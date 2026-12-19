@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class ModModelProvider extends ModelProvider {
     public ModModelProvider(PackOutput output) {
-        super(output, FusionFactions.MODID);
+        super(output);
     }
 
     @Override

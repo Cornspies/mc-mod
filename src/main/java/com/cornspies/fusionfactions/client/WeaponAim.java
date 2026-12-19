@@ -9,12 +9,11 @@ import com.cornspies.fusionfactions.weapon.upgrade.UpgradeType;
 import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -24,9 +23,9 @@ import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 // Aiming down sights (D38): while the use button is held with a weapon, in first person, the weapon moves
@@ -102,7 +101,7 @@ public final class WeaponAim {
     public static void onClientTick(ClientTickEvent.Post event) {
         ItemStack weapon = aimedWeapon();
         previousProgress = progress;
-        progress = Mth.clamp(progress + (weapon != null ? 1.0F : -1.0F) / AIM_TICKS, 0.0F, 1.0F);
+        progress = Math.clamp(progress + (weapon != null ? 1.0F : -1.0F) / AIM_TICKS, 0.0F, 1.0F);
         previousKick = kick;
         kick *= 0.5F;
 
@@ -214,8 +213,8 @@ public final class WeaponAim {
 
     // Aiming replaces the crosshair (the sights or the reticle show where shots go); a sight picture or
     // scope also replaces the weapon in hand.
-    public static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
-        if (progress > 0.5F && event.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
+    public static void onRenderHudLayer(RenderHudLayerEvent.Pre event) {
+        if (progress > 0.5F && event.getName().equals(VanillaHudLayers.CROSSHAIR)) {
             event.setCanceled(true);
         }
     }
@@ -226,13 +225,13 @@ public final class WeaponAim {
         }
     }
 
-    public static void renderOverlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void renderOverlay(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.gui.hud.isHidden() || overlay == Overlay.NONE) {
             return;
         }
         // Same easing as the vanilla spyglass, towards full size.
-        overlayScale = Mth.lerp(Math.min(1.0F, 0.5F * deltaTracker.getGameTimeDeltaTicks()), overlayScale, 1.0F);
+        overlayScale = Mth.lerp(Math.min(1.0F, 0.5F * graphics.deltaTracker().getGameTimeDeltaTicks()), overlayScale, 1.0F);
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         // The reticle's centre is the middle of the screen, where bullets go.
@@ -270,15 +269,15 @@ public final class WeaponAim {
         int right = x + halfWidth;
         int upper = y - halfHeight;
         int lower = y + halfHeight;
-        graphics.fill(RenderPipelines.GUI, left, upper, right, lower, SIGHT_GLASS);
-        graphics.fill(RenderPipelines.GUI, left - frame, upper - top, right + frame, upper, SIGHT_FRAME);
-        graphics.fill(RenderPipelines.GUI, left - frame, upper, left, lower, SIGHT_FRAME);
-        graphics.fill(RenderPipelines.GUI, right, upper, right + frame, lower, SIGHT_FRAME);
+        graphics.fill(GuiPipeline.DEFAULT, left, upper, right, lower, SIGHT_GLASS);
+        graphics.fill(GuiPipeline.DEFAULT, left - frame, upper - top, right + frame, upper, SIGHT_FRAME);
+        graphics.fill(GuiPipeline.DEFAULT, left - frame, upper, left, lower, SIGHT_FRAME);
+        graphics.fill(GuiPipeline.DEFAULT, right, upper, right + frame, lower, SIGHT_FRAME);
         // A short base under the window.
         int baseHalf = Math.round(halfWidth * 0.8F);
-        graphics.fill(RenderPipelines.GUI, left - frame, lower, right + frame, lower + frame, SIGHT_FRAME);
-        graphics.fill(RenderPipelines.GUI, x - baseHalf, lower + frame, x + baseHalf, lower + frame * 4, SIGHT_FRAME);
-        graphics.fill(RenderPipelines.GUI, x - baseHalf + frame, lower + frame * 2, x + baseHalf - frame, lower + frame * 2 + Math.max(1, frame / 2),
+        graphics.fill(GuiPipeline.DEFAULT, left - frame, lower, right + frame, lower + frame, SIGHT_FRAME);
+        graphics.fill(GuiPipeline.DEFAULT, x - baseHalf, lower + frame, x + baseHalf, lower + frame * 4, SIGHT_FRAME);
+        graphics.fill(GuiPipeline.DEFAULT, x - baseHalf + frame, lower + frame * 2, x + baseHalf - frame, lower + frame * 2 + Math.max(1, frame / 2),
                 TIER_ACCENT[tier - 1]);
     }
 
@@ -289,14 +288,14 @@ public final class WeaponAim {
         int chevron = Math.round(height * 0.3F);
         blitCentered(graphics, CHEVRON, x, y, chevron);
         int postTop = y + Math.round(chevron * 0.2F);
-        graphics.fill(RenderPipelines.GUI, x, postTop, x + 1, y + lens, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x, postTop, x + 1, y + lens, RETICLE_COLOR);
         int step = Math.max(4, Math.round(height * 0.04F));
         for (int mark = postTop + step; mark < y + lens * 0.7F; mark += step) {
-            graphics.fill(RenderPipelines.GUI, x - 2, mark, x + 3, mark + 1, RETICLE_COLOR);
+            graphics.fill(GuiPipeline.DEFAULT, x - 2, mark, x + 3, mark + 1, RETICLE_COLOR);
         }
         int inner = Math.round(lens * 0.35F);
-        graphics.fill(RenderPipelines.GUI, x - lens, y, x - inner, y + 1, RETICLE_COLOR);
-        graphics.fill(RenderPipelines.GUI, x + inner + 1, y, x + lens + 1, y + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x - lens, y, x - inner, y + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x + inner + 1, y, x + lens + 1, y + 1, RETICLE_COLOR);
     }
 
     // Draws a square texture centred on a pixel. Reticle textures are blurred (see their .mcmeta) so they
@@ -304,7 +303,7 @@ public final class WeaponAim {
     private static void blitCentered(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int size) {
         int left = x - size / 2;
         int top = y - size / 2;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, left, top, 0.0F, 0.0F, size, size, size, size);
+        graphics.blit(GuiPipeline.TEXTURED, texture, left, top, 0.0F, 0.0F, size, size, size, size);
     }
 
     // The scope view: black around a round lens. For the sniper, its mil-dot reticle and the zoom level.
@@ -318,11 +317,11 @@ public final class WeaponAim {
         int top = centerY - size / 2;
         int right = left + size;
         int bottom = top + size;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SCOPE_TEXTURE, left, top, 0.0F, 0.0F, size, size, size, size);
-        graphics.fill(RenderPipelines.GUI, 0, 0, width, top, 0xFF000000);
-        graphics.fill(RenderPipelines.GUI, 0, bottom, width, height, 0xFF000000);
-        graphics.fill(RenderPipelines.GUI, 0, top, left, bottom, 0xFF000000);
-        graphics.fill(RenderPipelines.GUI, right, top, width, bottom, 0xFF000000);
+        graphics.blit(GuiPipeline.TEXTURED, SCOPE_TEXTURE, left, top, 0.0F, 0.0F, size, size, size, size);
+        graphics.fill(GuiPipeline.DEFAULT, 0, 0, width, top, 0xFF000000);
+        graphics.fill(GuiPipeline.DEFAULT, 0, bottom, width, height, 0xFF000000);
+        graphics.fill(GuiPipeline.DEFAULT, 0, top, left, bottom, 0xFF000000);
+        graphics.fill(GuiPipeline.DEFAULT, right, top, width, bottom, 0xFF000000);
         if (overlay != Overlay.SCOPE) {
             return;
         }
@@ -342,11 +341,11 @@ public final class WeaponAim {
     private static void renderScopeReticle(GuiGraphicsExtractor graphics, int x, int y, int radius) {
         int postStart = Math.round(radius * POST_START);
         int postHalfWidth = Math.max(1, Math.round(radius / 70.0F));
-        graphics.fill(RenderPipelines.GUI, x - radius, y, x + radius + 1, y + 1, RETICLE_COLOR);
-        graphics.fill(RenderPipelines.GUI, x, y - radius, x + 1, y + radius + 1, RETICLE_COLOR);
-        graphics.fill(RenderPipelines.GUI, x - radius, y - postHalfWidth, x - postStart, y + postHalfWidth + 1, RETICLE_COLOR);
-        graphics.fill(RenderPipelines.GUI, x + postStart + 1, y - postHalfWidth, x + radius + 1, y + postHalfWidth + 1, RETICLE_COLOR);
-        graphics.fill(RenderPipelines.GUI, x - postHalfWidth, y + postStart + 1, x + postHalfWidth + 1, y + radius + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x - radius, y, x + radius + 1, y + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x, y - radius, x + 1, y + radius + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x - radius, y - postHalfWidth, x - postStart, y + postHalfWidth + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x + postStart + 1, y - postHalfWidth, x + radius + 1, y + postHalfWidth + 1, RETICLE_COLOR);
+        graphics.fill(GuiPipeline.DEFAULT, x - postHalfWidth, y + postStart + 1, x + postHalfWidth + 1, y + radius + 1, RETICLE_COLOR);
         for (int i = 1; i <= MIL_DOTS; i++) {
             int offset = Math.round(postStart * i / (MIL_DOTS + 1.0F));
             dot(graphics, x - offset, y, RETICLE_COLOR);
@@ -359,7 +358,7 @@ public final class WeaponAim {
 
     // A 3x3 dot centered on the given pixel.
     private static void dot(GuiGraphicsExtractor graphics, int x, int y, int color) {
-        graphics.fill(RenderPipelines.GUI, x - 1, y - 1, x + 2, y + 2, color);
+        graphics.fill(GuiPipeline.DEFAULT, x - 1, y - 1, x + 2, y + 2, color);
     }
 
     private WeaponAim() {

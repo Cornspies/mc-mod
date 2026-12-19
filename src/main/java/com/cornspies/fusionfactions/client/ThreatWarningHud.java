@@ -6,7 +6,6 @@ import java.util.Map;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.weapon.ThreatPayload;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -75,21 +74,21 @@ public final class ThreatWarningHud {
         }
         switch (worst) {
             case SEEKING -> {
-                LockOnHud.play(minecraft, ModSounds.WARNING_SEEKING.get(), 1.0F);
+                LockOnHud.play(minecraft, ModSounds.WARNING_SEEKING, 1.0F);
                 toneTimer = 14;
             }
             case LOCKED -> {
-                LockOnHud.play(minecraft, ModSounds.WARNING_LOCKED.get(), 1.0F);
+                LockOnHud.play(minecraft, ModSounds.WARNING_LOCKED, 1.0F);
                 toneTimer = 5;
             }
             case INCOMING -> {
-                LockOnHud.play(minecraft, ModSounds.WARNING_INCOMING.get(), 1.0F);
+                LockOnHud.play(minecraft, ModSounds.WARNING_INCOMING, 1.0F);
                 toneTimer = 2;
             }
         }
     }
 
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         ThreatPayload.Kind worst = worst();
@@ -106,9 +105,10 @@ public final class ThreatWarningHud {
             graphics.centeredText(minecraft.font, Component.translatable("hud.fusionfactions.warning." + worst.name().toLowerCase()), x, TEXT_Y, color);
         }
         // The arrow points towards the threat, seen from above: up is straight ahead.
-        Vec3 to = threat.from().subtract(player.getEyePosition(deltaTracker.getGameTimeDeltaPartialTick(true)));
+        float partialTick = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
+        Vec3 to = threat.from().subtract(player.getEyePosition(partialTick));
         float bearing = (float) Math.toDegrees(Mth.atan2(-to.x, to.z));
-        float relative = Mth.wrapDegrees(bearing - player.getViewYRot(deltaTracker.getGameTimeDeltaPartialTick(true)));
+        float relative = Mth.wrapDegrees(bearing - player.getViewYRot(partialTick));
         var pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(x, y);

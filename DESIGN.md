@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-12-11
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0 · **Last updated:** 2026-12-19
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -36,7 +36,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | ID | Decision | Notes |
 |---|---|---|
 | D1 | Purpose: faction / team-vs-team PvP server | Multiplayer and dedicated server first. |
-| D2 | **Minecraft Java 26.3** ("Wilderness Bound", released 2026-09-15) | Newest version; performance improvements; Mekanism is targeting it. |
+| D2 | **Minecraft Java 26.4** (updated from 26.3 on 2026-12-19) | Newest version with JEI support; performance improvements; Mekanism has moved to a `26.4` branch. |
 | D3 | **NeoForge** only | Mekanism is NeoForge-only. No Fabric or multi-loader setup. |
 | D4 | **Java 25** | Required by Minecraft 26.1 and newer. |
 | D5 | Fusion Warfare is **inspiration only** | No code copied. New textures and models in a similar style, not 1:1 copies. |
@@ -81,7 +81,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D44 | Heavy weapons (sniper, gatling) are a **chance in legendary crates**, not guaranteed | Owner, 2026-10-08. Default 50%. |
 | D45 | **No claims-mod integration** in v0.1.0 | Was OD-22. Revisit later (OPAC remains the candidate). |
 | D46 | **Raid windows**: missiles can only be launched during days and hours set in the config. An empty schedule means always | Was OD-23. Missiles already in the air still land; radars and interceptors always work. |
-| D47 | **Soft Mekanism integration**: standard FE and common `c:` tags, no dependency. Deeper optional compat once Mekanism 10.8.0 for 26.3 is out | Was OD-24. |
+| D47 | **Soft Mekanism integration**: standard FE and common `c:` tags, no dependency. Deeper optional compat once Mekanism 10.8.0 for 26.x is out | Was OD-24. |
 | D48 | **Four missile types**: explosive, breaching, EMP, incendiary, each in **tiers I / II / III** | Was OD-25. |
 | D49 | Targets are set with a **designator item** | Was OD-26. Someone has to scout the target. |
 | D50 | **Range by tier**, configurable (default 500 / 1000 / 2000 blocks) | Was OD-26. |
@@ -128,7 +128,8 @@ A NeoForge mod for a **faction server, where teams fight each other**:
   - Done in M0: pinned to **`26.3.0.52-beta`**, the newest build on 2026-10-06.
   - Bumped on 2026-10-17 (owner) to **`26.3.0.86`**, the newest build; NeoForge 26.3 left beta with `26.3.0.76`. Mekanism's `26.3` branch requires `[26.3.0.76,)`.
   - Bumped on 2026-11-06 (owner) to **`26.3.0.101`**, the newest build, together with JEI `31.17.0.109`.
-- **Pin the NeoForge version and only bump it on purpose.** NeoForge for 26.3 is still beta and breaking changes are still landing. Read the changelog when bumping.
+  - Updated on 2026-12-19 (owner) to **Minecraft 26.4**, NeoForge **`26.4.0.34-beta`** (<https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle>), ModDevGradle `2.0.151`, and JEI `32.5.0.14`. (NeoForge `26.4.1.3-beta` was published 2026-12-18, but JEI `32.5.0.14` pins Minecraft strictly to `[26.4]` and has no `26.4.1` build yet.)
+- **Pin the NeoForge version and only bump it on purpose.** NeoForge for 26.4 is still beta and breaking changes are still landing. Read the changelog when bumping.
 - IDE: IntelliJ IDEA **2025.3 or newer** (needed for full Java 25 support).
 - Gradle run tasks from the MDK: `runClient`, `runServer`, `runGameTestServer`, `runData`.
 
@@ -379,15 +380,12 @@ Decided in D46–D59. The numbers below are first defaults, *provisional* until 
 - Raid windows (D46); claim mods are respected through the explosion event (§6.6), without direct integration (D45).
 - Powered with FE (Mekanism-compatible), optional (D59).
 
-### 6.3 Mekanism status (as of 2026-10-06, checked again 2026-10-17)
+### 6.3 Mekanism status (as of 2026-10-06, checked again 2026-10-17 and 2026-12-19)
 
-- **Not yet released for 26.3.** The latest public release is 10.7.19 for 1.21.1. On 2026-10-17 there was still no 26.3 build anywhere: not on Modrinth, GitHub releases or their Maven (modmaven.dev), and their CI only publishes from `release/**` branches. The `26.3` branch now needs NeoForge `[26.3.0.76,)`.
-- Active development is on the `26.3` branch of <https://github.com/mekanism/Mekanism>:
-  - mod version `10.8.0`, NeoForge `26.3.0.52-beta`, Java 25
-  - about 130 commits in the last 30 days
-  - the build file lists 1.21.1 as the previous version
-- Their 26.1 and 26.2 branches stopped when the next drop came out, without a release. If a 26.4 drop comes out first, their target could move again.
-- License: **MIT**, so their source is a good reference for block entities, menus, energy and models on 26.3. Keep attribution if anything is adapted.
+- **Not yet released for 26.x.** The latest public release is 10.7.19 for 1.21.1. On 2026-10-17 there was still no 26.3 build anywhere: not on Modrinth, GitHub releases or their Maven (modmaven.dev), and their CI only publishes from `release/**` branches.
+- **Update (2026-12-19):** still no public 26.x release. Active development has moved to the `26.4` branch of <https://github.com/mekanism/Mekanism/tree/26.4>, targeting Minecraft `26.4.1`, NeoForge `26.4.1.3-beta`, Java 25, and JEI `32.4.0.8`.
+- Earlier active development was on the `26.3` branch (mod version `10.8.0`, NeoForge `26.3.0.52-beta` → `[26.3.0.76,)`). Their 26.1, 26.2 and 26.3 branches stopped when the next drop came out, without a release.
+- License: **MIT**, so their source is a good reference for block entities, menus, energy and models on 26.4. Keep attribution if anything is adapted.
 - **Plan:** no hard dependency until 10.8.0 is released. Use FE and `c:` tags until then.
 
 ### 6.4 Items and blocks
@@ -677,12 +675,12 @@ The supply crate comes first because it is self-contained and proves out the sha
 
 ## 9. Technical notes for Minecraft 26.x (for the coding agent)
 
-**Your training data may predate these versions. Do not write 1.20 / 1.21.1-era API calls from memory without checking them against the actual 26.3 sources in the dev environment.**
+**Your training data may predate these versions. Do not write 1.20 / 1.21.1-era API calls from memory without checking them against the actual 26.4 sources in the dev environment.**
 
 ### Versions
 
-- Version scheme is `YY.D.H`: year, drop, hotfix. `26.3` is the third drop of 2026. `1.21.11` was the last `1.x` version.
-- NeoForge versions follow it: `26.3.0.x(-beta)`.
+- Version scheme is `YY.D.H`: year, drop, hotfix. `26.4` is the fourth drop of 2026. `1.21.11` was the last `1.x` version.
+- NeoForge versions follow it: `26.4.0.x(-beta)`.
 
 ### Code and mappings
 
@@ -693,7 +691,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 ### Documentation
 
 - docs.neoforged.net currently only covers up to **26.1**.
-- For anything changed since then, read the **migration primers** (one per version, 1.21.2 through 26.3): <https://github.com/neoforged/.github/tree/main/primers>. They are written against vanilla using official names.
+- For anything changed since then, read the **migration primers** (one per version, 1.21.2 through 26.4): <https://github.com/neoforged/.github/tree/main/primers>. They are written against vanilla using official names.
 
 ### Primer highlights relevant to this project
 
@@ -835,11 +833,24 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Location-dependent blast resistance:** override `getExplosionResistance(state, level, pos, explosion)` (NeoForge's `IBlockExtension`).
 - **A client without a window:** `SDL_VIDEO_DRIVER=offscreen ALSOFT_DRIVERS=null ./gradlew runClient` renders off-screen on the GPU and is silent. With a temporary client tick hook that calls `Screenshot.grab`, and RCON for commands, the agent can look at the game without opening anything on the owner's desktop.
 
+### Learned while updating to Minecraft 26.4 (2026-12-19, verified against 26.4 sources)
+
+- **Block sounds:** `SoundType` is replaced by `BlockSoundSets` (`net.minecraft.world.level.block.sounds.BlockSoundSets`, e.g. `BlockSoundSets.METAL`, `BlockSoundSets.DEEPSLATE`).
+- **Math:** `Mth.clamp` is removed; use standard Java `Math.clamp`.
+- **Commands:** `Commands.LEVEL_GAMEMASTERS` moved to `CommandPermissionLevels.LEVEL_GAMEMASTERS`. Raw Brigadier argument types like `IntegerArgumentType` now fail at runtime inside `SerializableArgument.castOrThrow`; use Minecraft's wrapper (`net.minecraft.commands.arguments.IntegerArgument`).
+- **Block entities & menus:** `BlockEntity.getUpdateTag` now takes `HolderGetter.Provider` instead of `HolderLookup.Provider`. `IPlayerExtension.openMenu(MenuProvider, BlockPos)` is gone; override `IMenuProviderExtension.writeClientSideData(AbstractContainerMenu, RegistryFriendlyByteBuf)` on the `MenuProvider` and call plain `player.openMenu(provider)`. `Slot` constructors now require a `Slot.Section` (`INPUT`, `RESULT`, `CONTAINER`, etc.).
+- **Explosions:** `FluidState.getExplosionResistance()` takes no arguments. `ClientboundExplodePacket` dropped its `Optional<Vec3> playerKnockback` parameter (now 6 args with `Optional<ParticleOptions>` and `Optional<Holder<SoundEvent>>`); push players with `entity.isPushedByExplosions()` + `ClientboundAddEntityMotionPacket` to controlling `ServerPlayer`, matching vanilla `ServerExplosion`.
+- **Client registries:** `EntityRenderersEvent.RegisterRenderers`, `RegisterMenuScreensEvent`, and `RegisterRangeSelectItemModelPropertyEvent` are replaced by client registries (`ClientRegistries` / `DependentDeferredRegister.createEntityRenderers`, `createBlockEntityRenderers`, `createMenuScreens`, and `DeferredRegister.create(ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, MODID)`).
+- **HUD & screens:** `RegisterGuiLayersEvent` / `RenderGuiLayerEvent` / `VanillaGuiLayers` / `GuiLayer` are renamed to `RegisterHudLayersEvent` / `RenderHudLayerEvent` / `VanillaHudLayers` / `HudLayer`. `HudLayer.render(GuiGraphicsExtractor)` drops `DeltaTracker` (read `graphics.deltaTracker()`). `RenderPipelines.GUI` / `GUI_TEXTURED` became `GuiPipeline.DEFAULT` / `GuiPipeline.TEXTURED`. `Screen` / `AbstractContainerScreen` use single-arg `extractBackground(graphics)`, `extractLabels(graphics)`, and `extractRenderState(graphics)` (read `graphics.mouseX()`/`mouseY()`), `extractTooltip` is gone, and `hoveredSlot` is replaced by `getHoveredSlot()` returning a `SlotWidget` (`slotWidget.slot()`).
+- **Hand transforms & sounds:** `IClientItemExtensions.applyForgeHandTransform` was renamed to `applyCustomHandTransform`. `SimpleSoundInstance.forUI` requires `Holder<SoundEvent>`. `AbstractSoundInstance.getOrResolve` and `SoundManager.EMPTY_SOUND` were replaced by `resolveAndSelectSound(SoundManager)` returning `boolean`.
+- **Datagen:** `GatherDataEvent.createProvider` was renamed to `addProvider`, and `ModelProvider` now takes only `(PackOutput)`.
+- **JEI 32 on 26.4:** `jei-26.4-*` `32.5.0.14` required zero code changes to `client.compat.jei`, still initializes after `RecipesReceivedEvent`, and registers all 4 machine categories on a dedicated server.
+
 ### Reference code
 
-- **Mekanism `26.3` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.3>. Real-world code for block entities, menus and screens, energy, models and data generation on this exact version.
+- **Mekanism `26.4` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.4>. Real-world code for block entities, menus and screens, energy, models and data generation on 26.4.
 - **NeoForge and vanilla sources** in the dev environment, now with readable names.
-- **Fusion Warfare** (GPLv2): design ideas only. Its 1.7.10 code is useless on 26.3 anyway. Do not copy it.
+- **Fusion Warfare** (GPLv2): design ideas only. Its 1.7.10 code is useless on 26.4 anyway. Do not copy it.
 
 ### Ecosystem on 26.3 (as of 2026-10-06)
 
@@ -951,6 +962,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-11-07 | Gatling spin-down | Owner: the first wind-down sounded warped, with a high-pitched click when it stopped (its pitch dropped in steps of a tick, and it was cut off at a quarter of its volume). It is now a separate spin-down sound (`gatling_spin_down`, its pitch glide is in the audio), crossfaded in at the spin-up's pitch while the spin-up fades to silence before it stops. Checked by simulating releases at 0.2–1 s: no level jump, no step in pitch. | Owner / Agent |
 | 2026-12-11 | D78–D80 | Owner was unhappy with the interceptor and the silo ("don't work as intended or lack fun"). Checked on a test server: with nobody near, interceptors only worked within about a chunk of the target and radars hardly at all; an interceptor just outside the loaded area fired rockets that froze, which kept others from firing; interceptors under a roof said "Ready". One rocket always stopped tier I–II, one interceptor never tier III. The silo's only use was tier III missiles (one per about 40 crates), it fell to one tier I missile, its missile didn't fit the shaft and the menu hid the launch. The owner approved all three proposals: fix the bugs, silo salvos, interceptor turret. | Owner |
 | 2026-12-11 | M16 details | Numbers in §6.8 and §6.9: six missiles, 5 s countdown, one missile per second, 120 s cooldown after the last; interceptor rockets 50% to hit, 10 damage, a burst rocket every 6 ticks, 40 ticks per tube. The silo's shape stays, so silos from before keep working; only complete silos are blast-proof, so casing doesn't become a cheap obsidian wall. The interceptor config keys `cooldownTicks` and `damage` became `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks`, so existing servers get the new balance. Also fixed: the launcher's "not enough power" showed at most 32767 FE (menu numbers are shorts), now in kFE. *Provisional.* | Agent |
+| 2026-12-19 | Minecraft 26.4, NeoForge 26.4.0.34-beta, JEI 32.5.0.14 | Owner asked to check status and update to Minecraft 26.4. Verified 26.3 baseline clean (56/56 game tests), then migrated to MC 26.4, NeoForge `26.4.0.34-beta`, ModDevGradle `2.0.151`, and JEI `32.5.0.14` (holding off on `26.4.1` because JEI `32.5.0.14` requires `[26.4]` strictly). Updated 44 Java files for 26.4 API changes (§9); zero deprecation warnings, all 348 datagen files byte-identical, all 56/56 game tests passing, dedicated server + offscreen client + live multiplayer join with JEI verified. Builds after 0.3.0 now require Minecraft 26.4 and NeoForge `26.4.0.34-beta` or newer. | Owner |
 
 ---
 

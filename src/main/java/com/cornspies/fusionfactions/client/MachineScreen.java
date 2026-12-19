@@ -6,8 +6,8 @@ import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.power.MachineMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -52,9 +52,9 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, this.background, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, this.background, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
         int filled = Math.round((GAUGE_Y1 - GAUGE_Y0) * Math.clamp(this.energyPerMille(), 0, 1000) / 1000.0F);
         if (filled > 0) {
             int x0 = this.leftPos + GAUGE_X0;
@@ -66,7 +66,7 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, -12566464, false);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -12566464, false);
         if (!this.hasReadout()) {
@@ -82,11 +82,11 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
-        if (this.isHovering(GAUGE_X0, GAUGE_Y0, GAUGE_X1 - GAUGE_X0, GAUGE_Y1 - GAUGE_Y0, mouseX, mouseY)) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (this.isHovering(GAUGE_X0, GAUGE_Y0, GAUGE_X1 - GAUGE_X0, GAUGE_Y1 - GAUGE_Y0, graphics.mouseX(), graphics.mouseY())) {
             Component text = Component.translatable("fusionfactions.machine.energy_tooltip", this.energyPerMille() / 10, String.format("%,d", this.capacity()));
-            graphics.setTooltipForNextFrame(text, mouseX, mouseY);
+            graphics.setTooltipForNextFrame(text, graphics.mouseX(), graphics.mouseY());
         }
     }
 }

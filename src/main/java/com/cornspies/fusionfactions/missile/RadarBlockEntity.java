@@ -15,6 +15,7 @@ import com.cornspies.fusionfactions.util.Compass;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -86,7 +87,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             RadarBlockEntity radar = RadarBlockEntity.this;
             return switch (index) {
                 case 0 -> radar.status.ordinal();
-                case 1 -> radar.level == null ? 0 : (int) Mth.clamp((radar.disabledUntil - radar.level.getGameTime() + 19) / 20, 0, Short.MAX_VALUE);
+                case 1 -> radar.level == null ? 0 : Math.clamp((radar.disabledUntil - radar.level.getGameTime() + 19) / 20, 0, Short.MAX_VALUE);
                 case 2 -> (int) (1000L * radar.energy.getAmountAsLong() / ENERGY_CAPACITY);
                 case 3 -> radar.contacts.size();
                 default -> {
@@ -268,6 +269,11 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
         return new RadarMenu(containerId, this.data, ContainerLevelAccess.create(this.level, this.worldPosition), this.worldPosition);
+    }
+
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(this.worldPosition);
     }
 
     @Override

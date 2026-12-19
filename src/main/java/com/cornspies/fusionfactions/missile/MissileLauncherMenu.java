@@ -202,7 +202,7 @@ public class MissileLauncherMenu extends AbstractContainerMenu {
         private final Identifier icon;
 
         FilteredSlot(Container container, int slot, int x, int y, String icon) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Slot.Section.CONTAINER);
             this.icon = FusionFactions.id("container/missile_launcher/" + icon);
         }
 

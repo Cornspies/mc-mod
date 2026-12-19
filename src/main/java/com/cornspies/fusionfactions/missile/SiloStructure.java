@@ -139,7 +139,7 @@ public final class SiloStructure {
             if (controller == null) {
                 return InteractionResult.PASS;
             }
-            player.openMenu(controller, controller.menuPos());
+            player.openMenu(controller);
         }
         return InteractionResult.SUCCESS;
     }

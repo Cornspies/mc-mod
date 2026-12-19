@@ -5,11 +5,12 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.FusionFactions;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -28,23 +29,23 @@ public final class MissileCommands {
         LiteralArgumentBuilder<CommandSourceStack> launch = Commands.literal("launch");
         for (MissileType type : MissileType.values()) {
             launch.then(Commands.literal(type.getSerializedName())
-                    .then(Commands.argument("tier", IntegerArgumentType.integer(1, MissileType.MAX_TIER))
+                    .then(Commands.argument("tier", IntegerArgument.integer(1, MissileType.MAX_TIER))
                             .then(Commands.argument("target", ColumnPosArgument.columnPos())
-                                    .executes(context -> launch(context.getSource(), type, IntegerArgumentType.getInteger(context, "tier"),
+                                    .executes(context -> launch(context.getSource(), type, IntegerArgument.getInteger(context, "tier"),
                                             ColumnPosArgument.getColumnPos(context, "target"), null))
                                     .then(Commands.argument("from", ColumnPosArgument.columnPos())
-                                            .executes(context -> launch(context.getSource(), type, IntegerArgumentType.getInteger(context, "tier"),
+                                            .executes(context -> launch(context.getSource(), type, IntegerArgument.getInteger(context, "tier"),
                                                     ColumnPosArgument.getColumnPos(context, "target"), ColumnPosArgument.getColumnPos(context, "from")))))));
         }
 
         event.getDispatcher().register(Commands.literal(FusionFactions.MODID)
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("missile")
                         .then(launch)
                         .then(Commands.literal("list").executes(context -> list(context.getSource())))
                         .then(Commands.literal("clear").executes(context -> clear(context.getSource()))
-                                .then(Commands.argument("id", IntegerArgumentType.integer(1))
-                                        .executes(context -> cancel(context.getSource(), IntegerArgumentType.getInteger(context, "id")))))));
+                                .then(Commands.argument("id", IntegerArgument.integer(1))
+                                        .executes(context -> cancel(context.getSource(), IntegerArgument.getInteger(context, "id")))))));
     }
 
     // Ignores raid windows, range and power. Launches from the given column's surface, or from the source's position.

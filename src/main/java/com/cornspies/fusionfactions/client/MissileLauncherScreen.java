@@ -11,9 +11,9 @@ import com.cornspies.fusionfactions.missile.MissileFlight;
 import com.cornspies.fusionfactions.missile.MissileLauncherMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -82,9 +82,9 @@ public class MissileLauncherScreen extends AbstractContainerScreen<MissileLaunch
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, this.look.background, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, this.look.background, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
         if (MissileConfig.requirePower()) {
             int x = this.leftPos + BAR_X;
             int top = this.topPos + this.look.barY;
@@ -98,8 +98,8 @@ public class MissileLauncherScreen extends AbstractContainerScreen<MissileLaunch
     // Target, distance and status, one line after another, wrapped to the panel. The panel holds MAX_LINES lines;
     // if a long status needs the room, the distance goes first.
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        super.extractLabels(graphics);
         List<FormattedCharSequence> lines = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
         GlobalPos target = this.menu.target();

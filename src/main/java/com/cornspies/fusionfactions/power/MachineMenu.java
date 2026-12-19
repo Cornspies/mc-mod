@@ -39,7 +39,7 @@ public class MachineMenu extends AbstractContainerMenu {
         this.machineSlots = slots.size();
         for (int i = 0; i < slots.size(); i++) {
             SlotSpec spec = slots.get(i);
-            this.addSlot(new Slot(container, i, spec.x(), spec.y()) {
+            this.addSlot(new Slot(container, i, spec.x(), spec.y(), spec.input() ? Slot.Section.INPUT : Slot.Section.RESULT) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return spec.input() && this.container.canPlaceItem(this.getContainerSlot(), stack);

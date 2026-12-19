@@ -17,7 +17,7 @@ import com.cornspies.fusionfactions.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -311,7 +311,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Tubes", this.tubes);
         tag.putInt("Target", this.targetId);
@@ -326,7 +326,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         if (interceptor.online && interceptor.targetId >= 0 && level.getEntity(interceptor.targetId) instanceof MissileEntity missile) {
             Vec3 to = InterceptorRocketEntity.middle(missile).subtract(interceptor.pivot()).normalize();
             interceptor.yaw = Mth.approachDegrees(interceptor.yaw, (float) Math.toDegrees(Mth.atan2(to.x, to.z)), TURN_SPEED);
-            interceptor.tilt = Mth.approach(interceptor.tilt, (float) Math.toDegrees(Math.acos(Mth.clamp(to.y, -1.0, 1.0))), TILT_SPEED);
+            interceptor.tilt = Mth.approach(interceptor.tilt, (float) Math.toDegrees(Math.acos(Math.clamp(to.y, -1.0, 1.0))), TILT_SPEED);
         } else if (interceptor.online) {
             interceptor.yaw = Mth.wrapDegrees(interceptor.yaw + IDLE_TURN_SPEED);
             interceptor.tilt = Mth.approach(interceptor.tilt, IDLE_TILT, IDLE_TILT_SPEED);
@@ -395,7 +395,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.owner.load(input);
-        this.tubes = Mth.clamp(input.getIntOr("Tubes", 0), 0, TUBES);
+        this.tubes = Math.clamp(input.getIntOr("Tubes", 0), 0, TUBES);
         this.kills = input.getIntOr("Kills", 0);
         this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
         this.targetId = input.getIntOr("Target", this.targetId);

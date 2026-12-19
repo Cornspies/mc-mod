@@ -49,7 +49,7 @@ public class WeaponWorkbenchMenu extends AbstractContainerMenu {
     public WeaponWorkbenchMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
         super(ModMenuTypes.WEAPON_WORKBENCH.get(), containerId);
         this.access = access;
-        this.addSlot(new Slot(this.weaponContainer, 0, fieldX(4), fieldY(4)) {
+        this.addSlot(new Slot(this.weaponContainer, 0, fieldX(4), fieldY(4), Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof WeaponItem || stack.is(ModItems.TACTICAL_HELMET.get());
@@ -160,7 +160,7 @@ public class WeaponWorkbenchMenu extends AbstractContainerMenu {
         private final UpgradeType type;
 
         FieldSlot(UpgradeFields fields, UpgradeType type) {
-            super(fields, type.ordinal(), fieldX(type.field()), fieldY(type.field()));
+            super(fields, type.ordinal(), fieldX(type.field()), fieldY(type.field()), Slot.Section.CONTAINER);
             this.type = type;
         }
 
@@ -202,7 +202,7 @@ public class WeaponWorkbenchMenu extends AbstractContainerMenu {
     // The implant field (D63): open only while a tactical helmet is in the middle.
     public class ImplantSlot extends Slot {
         ImplantSlot(ImplantField field) {
-            super(field, 0, fieldX(UpgradeType.SIGHT.field()), fieldY(UpgradeType.SIGHT.field()));
+            super(field, 0, fieldX(UpgradeType.SIGHT.field()), fieldY(UpgradeType.SIGHT.field()), Slot.Section.CONTAINER);
         }
 
         @Override

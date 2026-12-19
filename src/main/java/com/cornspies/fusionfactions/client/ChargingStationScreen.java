@@ -23,8 +23,8 @@ public class ChargingStationScreen extends MachineScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int charge = this.menu.data(1);
         if (charge > 0) {
             int width = Math.round((BAR_X1 - BAR_X0) * charge / 1000.0F);

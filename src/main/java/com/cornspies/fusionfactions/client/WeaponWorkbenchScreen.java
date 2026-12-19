@@ -14,8 +14,9 @@ import com.cornspies.fusionfactions.workbench.WeaponWorkbenchMenu;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,26 +36,28 @@ public class WeaponWorkbenchScreen extends AbstractContainerScreen<WeaponWorkben
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
         for (Slot slot : this.menu.slots) {
             // With a helmet in, the implant field sits where the sight field is.
             boolean implantField = slot instanceof WeaponWorkbenchMenu.FieldSlot field && field.type() == UpgradeType.SIGHT && this.menu.hasHelmet();
             if (slot instanceof WeaponWorkbenchMenu.FieldSlot field && !field.isOpen() && !implantField) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCKED, this.leftPos + slot.x, this.topPos + slot.y, 16, 16);
+                graphics.blitSprite(GuiPipeline.TEXTURED, LOCKED, this.leftPos + slot.x, this.topPos + slot.y, 16, 16);
             }
         }
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
-        if (this.hoveredSlot == null || this.hoveredSlot.hasItem() || !this.menu.getCarried().isEmpty()) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        SlotWidget hovered = this.getHoveredSlot();
+        if (hovered == null || hovered.slot().hasItem() || !this.menu.getCarried().isEmpty()) {
             return;
         }
+        Slot hoveredSlot = hovered.slot();
         List<Component> lines = new ArrayList<>();
-        if (this.hoveredSlot instanceof WeaponWorkbenchMenu.FieldSlot field) {
+        if (hoveredSlot instanceof WeaponWorkbenchMenu.FieldSlot field) {
             UpgradeType type = field.type();
             lines.add(Component.translatable(type.translationKey()));
             if (field.isOpen()) {
@@ -66,14 +69,14 @@ public class WeaponWorkbenchScreen extends AbstractContainerScreen<WeaponWorkben
                 lines.add(Component.translatable(this.menu.weapon().isEmpty() ? "container.fusionfactions.weapon_workbench.no_weapon"
                         : "container.fusionfactions.weapon_workbench.locked").withStyle(ChatFormatting.GRAY));
             }
-        } else if (this.hoveredSlot instanceof WeaponWorkbenchMenu.ImplantSlot) {
+        } else if (hoveredSlot instanceof WeaponWorkbenchMenu.ImplantSlot) {
             lines.add(ModItems.THREAT_WARNING_IMPLANT.get().getName(ItemStack.EMPTY));
             lines.add(Component.translatable("container.fusionfactions.weapon_workbench.implant_slot").withStyle(ChatFormatting.GRAY));
-        } else if (this.hoveredSlot.index == 0) {
+        } else if (hoveredSlot.index == 0) {
             lines.add(Component.translatable("container.fusionfactions.weapon_workbench.weapon_slot").withStyle(ChatFormatting.GRAY));
         } else {
             return;
         }
-        graphics.setTooltipForNextFrame(this.font, lines, Optional.empty(), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(this.font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
     }
 }

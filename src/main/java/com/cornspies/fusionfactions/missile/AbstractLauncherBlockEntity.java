@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
@@ -314,6 +315,11 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
         return new MissileLauncherMenu(this.layout(), containerId, inventory, this, this.data,
                 ContainerLevelAccess.create(this.level, this.worldPosition), this.menuPos());
+    }
+
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(this.menuPos());
     }
 
     protected abstract MissileLauncherMenu.Layout layout();

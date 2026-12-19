@@ -1,6 +1,6 @@
 # Fusion Factions: server guide
 
-For server admins running Fusion Factions 0.3.0 on Minecraft 26.3 with NeoForge 26.3.0.86 or newer. Builds after 0.3.0 need NeoForge 26.3.0.101 or newer.
+For server admins running Fusion Factions 0.3.0 on Minecraft 26.3 with NeoForge 26.3.0.86 or newer. Builds after 0.3.0 need Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer.
 
 Install the mod jar on the server **and** on every client. It has no other mod dependencies.
 
@@ -8,7 +8,7 @@ Install the mod jar on the server **and** on every client. It has no other mod d
 
 ## Updating from 0.3.0
 
-- **Everyone needs the new version:** players with 0.3.0 can't join.
+- **Minecraft 26.4 and NeoForge 26.4.0.34-beta or newer** are needed on the server and on every client (0.3.0 ran on Minecraft 26.3 with NeoForge 26.3.0.86 or newer). Players with 0.3.0 can't join.
 - **Interceptors are turrets now:** they fire bursts of rockets that can miss. Their options `cooldownTicks` and `damage` are gone; `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks` are added with their defaults (see `[missiles]`). They need open sky above them: anything over them, glass included, keeps them from firing, and their menu says so.
 - **Silos fire salvos:** existing silos keep working. They hold up to six missiles, count down before a launch, and while they are complete only breaching missiles break them.
 - **Radars and interceptors work with nobody near:** missiles load the ones they concern. Ones placed before the update join in as soon as their chunk has been loaded once.

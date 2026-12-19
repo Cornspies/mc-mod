@@ -2,7 +2,6 @@ package com.cornspies.fusionfactions.client;
 
 import com.cornspies.fusionfactions.weapon.WeaponItem;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -17,7 +16,7 @@ public final class AmmoHud {
     private static final int OFFSET_X = 98;
     private static final int OFFSET_Y = 15;
 
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || minecraft.gui.hud.isHidden() || player.isSpectator()) {

@@ -8,6 +8,7 @@ import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
@@ -30,7 +31,7 @@ public final class SupplyDropCommands {
         }
 
         event.getDispatcher().register(Commands.literal(FusionFactions.MODID)
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("drop")
                         .then(now)
                         .then(Commands.literal("next").executes(context -> next(context.getSource())))

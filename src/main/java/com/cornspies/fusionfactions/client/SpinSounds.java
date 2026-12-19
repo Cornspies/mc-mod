@@ -14,7 +14,6 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -83,7 +82,7 @@ public final class SpinSounds {
     // says when it is released.
     private static void start(Player player, int spinUpTicks, BooleanSupplier held) {
         release(player.getId());
-        Spin spin = new Spin(player, Mth.clamp(SOUND_SPIN_UP_TICKS / spinUpTicks, 0.5F, 2.0F), held);
+        Spin spin = new Spin(player, Math.clamp(SOUND_SPIN_UP_TICKS / spinUpTicks, 0.5F, 2.0F), held);
         PLAYING.put(player.getId(), spin);
         Minecraft.getInstance().getSoundManager().play(spin);
     }
@@ -105,7 +104,7 @@ public final class SpinSounds {
     // where the spin-up's whine was, and quieter after a short spin. Nothing once the spin-up sound is over.
     private static void spinDown(Player player, int ticks, float pitch) {
         double seconds = ticks * TICK_SECONDS * pitch;
-        double tail = Mth.clamp((SPIN_SECONDS - seconds) / SPIN_TAIL_SECONDS, 0.0, 1.0);
+        double tail = Math.clamp((SPIN_SECONDS - seconds) / SPIN_TAIL_SECONDS, 0.0, 1.0);
         double whine = WHINE_FROM_HZ + WHINE_RISE_HZ * (1.0 - Math.exp(-seconds / WHINE_RISE_SECONDS));
         double speed = whine * pitch / SPIN_DOWN_HZ;
         if (tail <= 0.0 || speed < MIN_SPIN_DOWN_SPEED) {

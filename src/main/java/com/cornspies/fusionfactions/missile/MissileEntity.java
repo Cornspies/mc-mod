@@ -110,11 +110,11 @@ public class MissileEntity extends Projectile {
 
     public MissileType missileType() {
         MissileType[] values = MissileType.values();
-        return values[Mth.clamp(this.entityData.get(DATA_TYPE), 0, values.length - 1)];
+        return values[Math.clamp(this.entityData.get(DATA_TYPE), 0, values.length - 1)];
     }
 
     public int tier() {
-        return Mth.clamp(this.entityData.get(DATA_TIER), 1, MissileType.MAX_TIER);
+        return Math.clamp(this.entityData.get(DATA_TIER), 1, MissileType.MAX_TIER);
     }
 
     // How large the missile is drawn.

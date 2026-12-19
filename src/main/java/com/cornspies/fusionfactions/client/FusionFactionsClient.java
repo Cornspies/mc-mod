@@ -14,14 +14,13 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.common.NeoForge;
 
 // Client entry point. This class is not loaded on dedicated servers, so client-only code is safe here.
@@ -33,18 +32,18 @@ public class FusionFactionsClient {
 
         modEventBus.addListener(DataGenerators::gatherData);
         modEventBus.addListener(DataGenerators::gatherRegistries);
-        modEventBus.addListener(FusionFactionsClient::registerRenderers);
+        registerRenderers(modEventBus);
+        registerScreens(modEventBus);
+        UpgradeTierProperty.register(modEventBus);
         modEventBus.addListener(FusionFactionsClient::registerStandaloneModels);
         modEventBus.addListener(WeaponKeys::register);
-        modEventBus.addListener(FusionFactionsClient::registerGuiLayers);
+        modEventBus.addListener(FusionFactionsClient::registerHudLayers);
         modEventBus.addListener(WeaponItemExtensions::register);
         modEventBus.addListener(GunshotSounds::register);
         modEventBus.addListener(SpinSounds::register);
         modEventBus.addListener(LockOnHud::register);
         modEventBus.addListener(ThreatWarningHud::register);
-        modEventBus.addListener(UpgradeTierProperty::register);
         modEventBus.addListener(AimData::register);
-        modEventBus.addListener(FusionFactionsClient::registerScreens);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onRecipesReceived);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(WeaponKeys::onClientTick);
@@ -57,7 +56,7 @@ public class FusionFactionsClient {
         NeoForge.EVENT_BUS.addListener(WeaponAim::onMouseScroll);
         NeoForge.EVENT_BUS.addListener(WeaponAim::onComputeFov);
         NeoForge.EVENT_BUS.addListener(WeaponAim::onPlayerTurn);
-        NeoForge.EVENT_BUS.addListener(WeaponAim::onRenderGuiLayer);
+        NeoForge.EVENT_BUS.addListener(WeaponAim::onRenderHudLayer);
         NeoForge.EVENT_BUS.addListener(WeaponAim::onRenderHand);
         NeoForge.EVENT_BUS.addListener(LockOnHud::onClientTick);
         NeoForge.EVENT_BUS.addListener(LockOnHud::onLoggingOut);
@@ -67,17 +66,22 @@ public class FusionFactionsClient {
         NeoForge.EVENT_BUS.addListener(SiloGuide::onClientTick);
     }
 
-    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntityTypes.FALLING_CRATE.get(), FallingCrateRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.MISSILE.get(), MissileRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.INTERCEPTOR_ROCKET.get(), RocketRenderer::interceptor);
-        event.registerEntityRenderer(ModEntityTypes.GUIDED_ROCKET.get(), RocketRenderer::guided);
-        event.registerBlockEntityRenderer(ModBlockEntityTypes.RADAR.get(), RadarDishRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntityTypes.INTERCEPTOR.get(), InterceptorRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntityTypes.MISSILE_LAUNCHER.get(), MissileLauncherRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntityTypes.SILO_HATCH.get(), SiloRenderer::new);
+    private static void registerRenderers(IEventBus modEventBus) {
+        DependentDeferredRegister.EntityRenderers entities = DependentDeferredRegister.createEntityRenderers(FusionFactions.MODID);
+        entities.registerRenderer(ModEntityTypes.FALLING_CRATE, FallingCrateRenderer::new);
+        entities.registerRenderer(ModEntityTypes.MISSILE, MissileRenderer::new);
+        entities.registerRenderer(ModEntityTypes.INTERCEPTOR_ROCKET, RocketRenderer::interceptor);
+        entities.registerRenderer(ModEntityTypes.GUIDED_ROCKET, RocketRenderer::guided);
         // Bullets are small cyan pellets.
-        event.registerEntityRenderer(ModEntityTypes.BULLET.get(), BulletRenderer::new);
+        entities.registerRenderer(ModEntityTypes.BULLET, BulletRenderer::new);
+        entities.register(modEventBus);
+
+        DependentDeferredRegister.BlockEntityRenderers blockEntities = DependentDeferredRegister.createBlockEntityRenderers(FusionFactions.MODID);
+        blockEntities.registerRenderer(ModBlockEntityTypes.RADAR, RadarDishRenderer::new);
+        blockEntities.registerRenderer(ModBlockEntityTypes.INTERCEPTOR, InterceptorRenderer::new);
+        blockEntities.registerRenderer(ModBlockEntityTypes.MISSILE_LAUNCHER, MissileLauncherRenderer::new);
+        blockEntities.registerRenderer(ModBlockEntityTypes.SILO_HATCH, SiloRenderer::new);
+        blockEntities.register(modEventBus);
     }
 
     // Models drawn by renderers rather than as a block or item (tools/machine_models.py, tools/silo_textures.py).
@@ -91,24 +95,26 @@ public class FusionFactionsClient {
         event.register(RocketRenderer.GUIDED, SimpleUnbakedStandaloneModel.simpleModelWrapper(FusionFactions.id("entity/guided_rocket")));
     }
 
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenuTypes.WEAPON_WORKBENCH.get(), WeaponWorkbenchScreen::new);
-        event.register(ModMenuTypes.MISSILE_LAUNCHER.get(), MissileLauncherScreen::new);
-        event.register(ModMenuTypes.MISSILE_SILO.get(), MissileLauncherScreen::new);
-        event.register(ModMenuTypes.RADAR.get(), RadarScreen::new);
-        event.register(ModMenuTypes.COMBUSTION_GENERATOR.get(), CombustionGeneratorScreen::new);
-        event.register(ModMenuTypes.CHARGING_STATION.get(), ChargingStationScreen::new);
-        event.register(ModMenuTypes.INTERCEPTOR.get(), InterceptorScreen::new);
+    private static void registerScreens(IEventBus modEventBus) {
+        DependentDeferredRegister.MenuScreen screens = DependentDeferredRegister.createMenuScreens(FusionFactions.MODID);
+        screens.registerScreen(ModMenuTypes.WEAPON_WORKBENCH, WeaponWorkbenchScreen::new);
+        screens.registerScreen(ModMenuTypes.MISSILE_LAUNCHER, MissileLauncherScreen::new);
+        screens.registerScreen(ModMenuTypes.MISSILE_SILO, MissileLauncherScreen::new);
+        screens.registerScreen(ModMenuTypes.RADAR, RadarScreen::new);
+        screens.registerScreen(ModMenuTypes.COMBUSTION_GENERATOR, CombustionGeneratorScreen::new);
+        screens.registerScreen(ModMenuTypes.CHARGING_STATION, ChargingStationScreen::new);
+        screens.registerScreen(ModMenuTypes.INTERCEPTOR, InterceptorScreen::new);
         for (Machine machine : Machine.values()) {
-            event.register(ModMenuTypes.machine(machine),
+            screens.registerScreen(ModMenuTypes.machineHolder(machine),
                     (MachineMenu menu, Inventory inventory, Component title) -> new ProcessingMachineScreen(machine, menu, inventory, title));
         }
+        screens.register(modEventBus);
     }
 
-    private static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, FusionFactions.id("scope"), WeaponAim::renderOverlay);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, FusionFactions.id("ammo"), AmmoHud::render);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, FusionFactions.id("lock_on"), LockOnHud::render);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, FusionFactions.id("threat_warning"), ThreatWarningHud::render);
+    private static void registerHudLayers(RegisterHudLayersEvent event) {
+        event.registerAbove(VanillaHudLayers.CAMERA_OVERLAYS, FusionFactions.id("scope"), WeaponAim::renderOverlay);
+        event.registerAbove(VanillaHudLayers.HOTBAR, FusionFactions.id("ammo"), AmmoHud::render);
+        event.registerAbove(VanillaHudLayers.CROSSHAIR, FusionFactions.id("lock_on"), LockOnHud::render);
+        event.registerAbove(VanillaHudLayers.CROSSHAIR, FusionFactions.id("threat_warning"), ThreatWarningHud::render);
     }
 }

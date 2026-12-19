@@ -1,7 +1,5 @@
 package com.cornspies.fusionfactions.client;
 
-import org.jspecify.annotations.Nullable;
-
 import com.cornspies.fusionfactions.weapon.GunshotPayload;
 
 import net.minecraft.client.Minecraft;
@@ -9,7 +7,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -41,14 +38,16 @@ public final class GunshotSounds {
 
         // Same sound file, volume and pitch as in sounds.json; only the distance at which it fades out changes.
         @Override
-        public @Nullable WeighedSoundEvents getOrResolve(SoundManager soundManager) {
-            WeighedSoundEvents events = super.getOrResolve(soundManager);
+        public boolean resolveAndSelectSound(SoundManager soundManager) {
+            if (!super.resolveAndSelectSound(soundManager)) {
+                return false;
+            }
             Sound sound = this.sound;
-            if (sound != null && sound != SoundManager.EMPTY_SOUND && sound != SoundManager.INTENTIONALLY_EMPTY_SOUND) {
+            if (sound != null) {
                 this.sound = new Sound(sound.getLocation(), sound.getVolume(), sound.getPitch(), sound.getWeight(), sound.getType(),
                         sound.shouldStream(), sound.shouldPreload(), this.range);
             }
-            return events;
+            return true;
         }
     }
 

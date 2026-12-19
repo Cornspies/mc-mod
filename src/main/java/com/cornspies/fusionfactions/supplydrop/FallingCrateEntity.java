@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -46,7 +45,7 @@ public class FallingCrateEntity extends Entity {
 
     public CrateRarity getRarity() {
         CrateRarity[] values = CrateRarity.values();
-        return values[Mth.clamp(this.entityData.get(DATA_RARITY), 0, values.length - 1)];
+        return values[Math.clamp(this.entityData.get(DATA_RARITY), 0, values.length - 1)];
     }
 
     int dropId() {

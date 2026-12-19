@@ -137,7 +137,7 @@ public class GuidedRocketEntity extends Projectile {
 
     // The unit vector from towards to, turned by at most maxAngle radians.
     static Vec3 turn(Vec3 from, Vec3 to, double maxAngle) {
-        double angle = Math.acos(Mth.clamp(from.dot(to), -1.0, 1.0));
+        double angle = Math.acos(Math.clamp(from.dot(to), -1.0, 1.0));
         if (angle <= maxAngle) {
             return to;
         }
@@ -178,7 +178,7 @@ public class GuidedRocketEntity extends Projectile {
                 continue;
             }
             AABB box = entity.getBoundingBox();
-            Vec3 nearest = new Vec3(Mth.clamp(at.x, box.minX, box.maxX), Mth.clamp(at.y, box.minY, box.maxY), Mth.clamp(at.z, box.minZ, box.maxZ));
+            Vec3 nearest = new Vec3(Math.clamp(at.x, box.minX, box.maxX), Math.clamp(at.y, box.minY, box.maxY), Math.clamp(at.z, box.minZ, box.maxZ));
             double falloff = 1.0 - nearest.distanceTo(at) / radius;
             if (falloff <= 0.0) {
                 continue;

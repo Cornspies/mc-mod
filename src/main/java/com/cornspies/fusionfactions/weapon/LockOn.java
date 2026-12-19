@@ -7,7 +7,6 @@ import com.cornspies.fusionfactions.registry.ModAttachments;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -145,7 +144,7 @@ public final class LockOn {
         if (to.lengthSqr() < 1.0E-6) {
             return 0.0;
         }
-        return Math.acos(Mth.clamp(shooter.getLookAngle().dot(to.normalize()), -1.0, 1.0));
+        return Math.acos(Math.clamp(shooter.getLookAngle().dot(to.normalize()), -1.0, 1.0));
     }
 
     private static boolean canSee(Player shooter, Vec3 point) {

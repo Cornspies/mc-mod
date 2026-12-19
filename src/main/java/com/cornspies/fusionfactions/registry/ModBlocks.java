@@ -23,7 +23,7 @@ import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.DropExperienceBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
@@ -37,7 +37,7 @@ public final class ModBlocks {
     // No block item: crates only come from drops.
     public static final DeferredBlock<SupplyCrateBlock> SUPPLY_CRATE = BLOCKS.registerBlock("supply_crate", SupplyCrateBlock::new, properties -> properties
             .mapColor(MapColor.METAL)
-            .sound(SoundType.METAL)
+            .sound(BlockSoundSets.METAL)
             // Unbreakable and blast-proof like bedrock (D17).
             .strength(-1.0F, 3_600_000.0F)
             .noLootTable()
@@ -47,14 +47,14 @@ public final class ModBlocks {
     public static final DeferredBlock<WeaponWorkbenchBlock> WEAPON_WORKBENCH = BLOCKS.registerBlock("weapon_workbench", WeaponWorkbenchBlock::new,
             properties -> properties
                     .mapColor(MapColor.METAL)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .strength(3.0F, 6.0F));
 
     // Missile launcher (D55). As hard as an iron block; anyone can break it (D58).
     public static final DeferredBlock<MissileLauncherBlock> MISSILE_LAUNCHER = BLOCKS.registerBlock("missile_launcher", MissileLauncherBlock::new,
             properties -> properties
                     .mapColor(MapColor.METAL)
-                    .sound(SoundType.METAL)
+                    .sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops()
                     .strength(5.0F, 6.0F));
 
@@ -91,7 +91,7 @@ public final class ModBlocks {
     public static final DeferredBlock<SolarPanelBlock> SOLAR_PANEL = BLOCKS.registerBlock("solar_panel", SolarPanelBlock::new,
             properties -> siloProperties(properties).strength(2.0F, 6.0F).noOcclusion());
     public static final DeferredBlock<CableBlock> FE_CABLE = BLOCKS.registerBlock("fe_cable", CableBlock::new,
-            properties -> properties.mapColor(MapColor.COLOR_GRAY).sound(SoundType.METAL).strength(0.5F).noOcclusion());
+            properties -> properties.mapColor(MapColor.COLOR_GRAY).sound(BlockSoundSets.METAL).strength(0.5F).noOcclusion());
     public static final DeferredBlock<ChargingStationBlock> CHARGING_STATION = BLOCKS.registerBlock("charging_station", ChargingStationBlock::new,
             properties -> siloProperties(properties).strength(3.5F, 6.0F));
 
@@ -112,12 +112,12 @@ public final class ModBlocks {
     private static DeferredBlock<DropExperienceBlock> ore(String name, IntProvider experience, boolean deepslate) {
         return BLOCKS.registerBlock(name, properties -> new DropExperienceBlock(experience, properties), properties -> deepslate
                 ? properties.mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(4.5F, 3.0F)
-                        .sound(SoundType.DEEPSLATE)
+                        .sound(BlockSoundSets.DEEPSLATE)
                 : properties.mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(3.0F, 3.0F));
     }
 
     private static BlockBehaviour.Properties siloProperties(BlockBehaviour.Properties properties) {
-        return properties.mapColor(MapColor.METAL).sound(SoundType.METAL).requiresCorrectToolForDrops().strength(5.0F, 6.0F);
+        return properties.mapColor(MapColor.METAL).sound(BlockSoundSets.METAL).requiresCorrectToolForDrops().strength(5.0F, 6.0F);
     }
 
     private ModBlocks() {

@@ -8,7 +8,7 @@ import com.cornspies.fusionfactions.industry.ProcessingMachineBlockEntity;
 import com.cornspies.fusionfactions.power.MachineMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -31,25 +31,25 @@ public class ProcessingMachineScreen extends MachineScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int total = this.menu.data(1);
         int width = total <= 0 ? 0 : Math.round(ARROW_WIDTH * Math.clamp(this.menu.data(0) / (float) total, 0.0F, 1.0F));
         if (width > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, this.background, this.leftPos + this.machine.arrowX(), this.topPos + this.machine.arrowY(), 176.0F, 0.0F,
+            graphics.blit(GuiPipeline.TEXTURED, this.background, this.leftPos + this.machine.arrowX(), this.topPos + this.machine.arrowY(), 176.0F, 0.0F,
                     width, ARROW_HEIGHT, 256, 256);
         }
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
-        if (this.isHovering(this.machine.arrowX(), this.machine.arrowY(), ARROW_WIDTH, ARROW_HEIGHT, mouseX, mouseY)) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (this.isHovering(this.machine.arrowX(), this.machine.arrowY(), ARROW_WIDTH, ARROW_HEIGHT, graphics.mouseX(), graphics.mouseY())) {
             List<Component> text = new ArrayList<>();
             for (Line line : this.lines()) {
                 text.add(line.text());
             }
-            graphics.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(this.font, text, graphics.mouseX(), graphics.mouseY());
         }
     }
 

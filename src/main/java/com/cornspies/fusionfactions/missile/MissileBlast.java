@@ -1,10 +1,8 @@
 package com.cornspies.fusionfactions.missile;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -19,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +29,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -102,8 +100,8 @@ public final class MissileBlast {
         List<Entity> entities = level.getEntities(missile, AABB.ofSize(center, reach * 4.0, reach * 4.0, reach * 4.0));
         EventHooks.onExplosionDetonate(level, explosion, entities, blocks);
 
-        Map<Player, Vec3> knockback = hurtEntities(level, explosion, source, center, reach, entities);
-        effects(level, center, power, blocks.size(), knockback);
+        hurtEntities(level, explosion, source, center, reach, entities);
+        effects(level, center, power, blocks.size());
         return new Result(explosion, blocks, null);
     }
 
@@ -215,7 +213,7 @@ public final class MissileBlast {
                             if (state.is(ModTags.MISSILE_IMMUNE)) {
                                 break;
                             }
-                            float resistance = Math.max(state.getExplosionResistance(level, pos, explosion), fluid.getExplosionResistance(level, pos, explosion));
+                            float resistance = Math.max(state.getExplosionResistance(level, pos, explosion), fluid.getExplosionResistance());
                             if (resistance >= hard) {
                                 if (!breaching) {
                                     break;
@@ -237,9 +235,7 @@ public final class MissileBlast {
     }
 
     // Damage and knockback with vanilla's formulas, over twice the blast's reach.
-    private static Map<Player, Vec3> hurtEntities(ServerLevel level, ServerExplosion explosion, DamageSource source, Vec3 center, float reach,
-            List<Entity> entities) {
-        Map<Player, Vec3> playerKnockback = new HashMap<>();
+    private static void hurtEntities(ServerLevel level, ServerExplosion explosion, DamageSource source, Vec3 center, float reach, List<Entity> entities) {
         double diameter = reach * 2.0;
         for (Entity entity : entities) {
             if (entity.ignoreExplosion(explosion)) {
@@ -251,23 +247,28 @@ public final class MissileBlast {
             }
             double impact = (1.0 - distance) * ServerExplosion.getSeenPercent(center, entity);
             entity.hurtServer(level, source, (float) ((impact * impact + impact) / 2.0 * 7.0 * diameter + 1.0));
-            double resistance = entity instanceof LivingEntity living ? living.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE) : 0.0;
-            Vec3 push = entity.getEyePosition().subtract(center).normalize().scale(impact * (1.0 - resistance));
-            entity.pushFromExplosion(push);
-            if (entity instanceof Player player && !player.isSpectator() && !(player.isCreative() && player.getAbilities().flying)) {
-                playerKnockback.put(player, push);
+            if (entity.isPushedByExplosions()) {
+                double resistance = entity instanceof LivingEntity living ? living.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE) : 0.0;
+                Vec3 push = entity.getEyePosition().subtract(center).normalize().scale(impact * (1.0 - resistance));
+                if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.send(new ClientboundAddEntityMotionPacket(entity.getId(), push));
+                    if (entity.canSimulateMovement()) {
+                        entity.pushFromExplosion(push);
+                    }
+                } else {
+                    entity.pushFromExplosion(push);
+                }
             }
             entity.onExplosionHit(explosion.getDirectSourceEntity());
         }
-        return playerKnockback;
     }
 
-    private static void effects(ServerLevel level, Vec3 center, float power, int blockCount, Map<Player, Vec3> knockback) {
+    private static void effects(ServerLevel level, Vec3 center, float power, int blockCount) {
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(center) < EFFECT_DISTANCE * EFFECT_DISTANCE) {
-                // Vanilla's explosion packet: particles, the close-up bang, and the player's knockback.
-                player.connection.send(new ClientboundExplodePacket(center, power, blockCount, Optional.ofNullable(knockback.get(player)),
-                        ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, WeightedList.of(), true));
+                // Vanilla's explosion packet: particles and the close-up bang.
+                player.connection.send(new ClientboundExplodePacket(center, power, blockCount, Optional.of(ParticleTypes.EXPLOSION_EMITTER),
+                        Optional.of(SoundEvents.GENERIC_EXPLODE), WeightedList.of()));
             }
         }
         // The far rumble, heard much further away than vanilla explosions.

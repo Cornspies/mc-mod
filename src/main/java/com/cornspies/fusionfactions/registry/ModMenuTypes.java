@@ -59,6 +59,10 @@ public final class ModMenuTypes {
         return MACHINES.get(machine).get();
     }
 
+    public static DeferredHolder<MenuType<?>, MenuType<MachineMenu>> machineHolder(Machine machine) {
+        return MACHINES.get(machine);
+    }
+
     private ModMenuTypes() {
     }
 }

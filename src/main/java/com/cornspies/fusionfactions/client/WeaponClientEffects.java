@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -66,7 +65,7 @@ public final class WeaponClientEffects {
         // Recoil: a camera kick up and a little sideways (DESIGN.md §4.2). Zoomed in, it's scaled down so
         // it moves the scope picture as much as an unzoomed kick moves the normal view.
         float kick = stats.recoilDegrees() / WeaponAim.zoom();
-        player.setXRot(Mth.clamp(player.getXRot() - kick, -90.0F, 90.0F));
+        player.setXRot(Math.clamp(player.getXRot() - kick, -90.0F, 90.0F));
         player.setYRot(player.getYRot() + (player.getRandom().nextFloat() - 0.5F) * kick * 0.5F);
 
         WeaponAim.onShot();

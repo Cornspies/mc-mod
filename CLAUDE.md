@@ -35,10 +35,10 @@ The full design, including what is decided and what is still open, is in **@DESI
 
 ## Version pins (do not change without asking)
 
-- Minecraft **26.3**
-- NeoForge **26.3.0.101** (26.3 has been stable since 26.3.0.76), pinned in `gradle.properties`
+- Minecraft **26.4**
+- NeoForge **26.4.0.34-beta**, pinned in `gradle.properties`
 - Java **25**
-- ModDevGradle, from the NeoForge MDK: <https://github.com/NeoForgeMDKs/MDK-26.3-ModDevGradle>
+- ModDevGradle (`2.0.151`), from the NeoForge MDK: <https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle>
 
 Don't bump NeoForge or add dependencies without the owner's OK.
 
@@ -65,7 +65,7 @@ On Windows use `gradlew.bat` instead of `./gradlew`.
 - To run commands on the dev server without a client, temporarily set `enable-rcon=true` and an `rcon.password` in `run-server/server.properties`, and talk to port 25575. Also set `pause-when-empty-seconds=0`, or an empty server stops ticking after 60 s. Undo all three afterwards.
 - Spawn chunks aren't kept loaded in 26.x. Use `/forceload add` before `/setblock` or `/data` near spawn on an empty server.
 
-### Reading the 26.3 sources (rule 2)
+### Reading the 26.4 sources (rule 2)
 
 After a build, the sources are here:
 
@@ -80,9 +80,9 @@ Unzip them into `build/sources/` (gitignored) and search there.
    - If one blocks your current task, stop and ask.
    - Otherwise, implement the listed recommendation as a default (behind a constant or config option) and add a row marked *provisional* to the decision log in DESIGN.md §10.
 2. **Don't trust your memory of the APIs.** Your training data may predate Minecraft 26.x.
-   - Before using a class or method, verify it against the actual 26.3 sources in the dev environment (the game is unobfuscated, so names are readable).
-   - Other references: the Mekanism `26.3` branch and the NeoForge migration primers (DESIGN.md §9).
-   - Prefer searching the sources over guessing. Known traps: `ResourceLocation` is now `Identifier`; 26.3 uses SDL key codes; the loot table JSON format changed in 26.3.
+   - Before using a class or method, verify it against the actual 26.4 sources in the dev environment (the game is unobfuscated, so names are readable).
+   - Other references: the Mekanism `26.4` branch and the NeoForge migration primers (DESIGN.md §9).
+   - Prefer searching the sources over guessing. Known traps: `ResourceLocation` is now `Identifier`; 26.3+ uses SDL key codes; the loot table JSON format changed in 26.3; 26.4 moved client renderers/screens/properties to `ClientRegistries` / `DependentDeferredRegister`, replaced `SoundType` with `BlockSoundSets`, `Mth.clamp` with `Math.clamp`, `RenderPipelines.GUI*` with `GuiPipeline`, `GuiLayer` with `HudLayer`, requires `Slot.Section` on `Slot`, and rejects raw Brigadier `IntegerArgumentType` in favor of `IntegerArgument`.
 3. **The server is authoritative** (DESIGN.md §3.2).
    - Client→server packets carry intent only.
    - The server re-validates held item, ammo, cooldowns, distances and ownership.

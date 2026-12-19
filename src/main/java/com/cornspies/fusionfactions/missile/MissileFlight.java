@@ -160,7 +160,7 @@ public final class MissileFlight {
     public Vec3 horizontalPosition(long time) {
         long cruiseStart = this.launchTime + LAUNCH_TICKS;
         long cruiseEnd = this.descentStart();
-        double progress = cruiseEnd <= cruiseStart ? 1.0 : Mth.clamp((double) (time - cruiseStart) / (cruiseEnd - cruiseStart), 0.0, 1.0);
+        double progress = cruiseEnd <= cruiseStart ? 1.0 : Math.clamp((double) (time - cruiseStart) / (cruiseEnd - cruiseStart), 0.0, 1.0);
         return Vec3.atBottomCenterOf(this.launchPos).lerp(Vec3.atBottomCenterOf(this.target), progress);
     }
 

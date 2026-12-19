@@ -9,7 +9,7 @@ import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 // Lives in the client package because the data run is a client run and ModelProvider is client-only.
 public final class DataGenerators {
     public static void gatherData(GatherDataEvent.Client event) {
-        event.createProvider(ModModelProvider::new);
+        event.addProvider(ModModelProvider::new);
     }
 
     // Loot tables, recipes (with their unlock advancements) and ore generation (features, their placement and the

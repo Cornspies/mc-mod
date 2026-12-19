@@ -6,7 +6,7 @@ import com.cornspies.fusionfactions.power.CombustionGeneratorBlockEntity;
 import com.cornspies.fusionfactions.power.MachineMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -23,12 +23,12 @@ public class CombustionGeneratorScreen extends MachineScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int height = (int) Math.ceil(FLAME_SIZE * CombustionGeneratorBlockEntity.burnProgress(this.menu));
         if (height > 0) {
             int skip = FLAME_SIZE - height;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, this.background, this.leftPos + FLAME_X, this.topPos + FLAME_Y + skip, 176.0F, skip, FLAME_SIZE,
+            graphics.blit(GuiPipeline.TEXTURED, this.background, this.leftPos + FLAME_X, this.topPos + FLAME_Y + skip, 176.0F, skip, FLAME_SIZE,
                     height, 256, 256);
         }
     }
