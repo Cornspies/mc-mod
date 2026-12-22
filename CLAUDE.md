@@ -35,10 +35,10 @@ The full design, including what is decided and what is still open, is in **@DESI
 
 ## Version pins (do not change without asking)
 
-- Minecraft **26.4**
-- NeoForge **26.4.0.34-beta**, pinned in `gradle.properties`
+- Minecraft **26.4.1**
+- NeoForge **26.4.1.5-beta**, pinned in `gradle.properties`
 - Java **25**
-- ModDevGradle (`2.0.151`), from the NeoForge MDK: <https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle>
+- ModDevGradle (`2.0.151`), from the NeoForge MDK: <https://github.com/NeoForgeMDKs/MDK-26.4.1-ModDevGradle>; Gradle **9.9.4** (wrapper, newer than the MDK's 9.2.1)
 
 Don't bump NeoForge or add dependencies without the owner's OK.
 

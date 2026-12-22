@@ -6,6 +6,12 @@ Install the mod jar on the server **and** on every client. It has no other mod d
 
 **JEI** is optional. With it, players see the machine recipes (crushing, mixing, fabricating, assembling) in JEI, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server too.
 
+## Updating from 0.3.1
+
+For the version after 0.3.1, which isn't released yet:
+
+- **Minecraft 26.4.1 and NeoForge 26.4.1.5-beta or newer** are needed on the server and on every client (0.3.1 ran on Minecraft 26.4). Players with 0.3.1 can't join.
+
 ## Updating from 0.3.0
 
 - **Minecraft 26.4 and NeoForge 26.4.0.34-beta or newer** are needed on the server and on every client (0.3.0 ran on Minecraft 26.3 with NeoForge 26.3.0.86 or newer). Players with 0.3.0 can't join.

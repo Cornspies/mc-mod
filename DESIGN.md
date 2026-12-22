@@ -36,7 +36,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | ID | Decision | Notes |
 |---|---|---|
 | D1 | Purpose: faction / team-vs-team PvP server | Multiplayer and dedicated server first. |
-| D2 | **Minecraft Java 26.4** (updated from 26.3 on 2026-12-19) | Newest version with JEI support; performance improvements; Mekanism has moved to a `26.4` branch. |
+| D2 | **Minecraft Java 26.4.1** (updated from 26.3 on 2026-12-19 and from 26.4 on 2026-12-22) | Newest version with JEI support; performance improvements; Mekanism has moved to a `26.4` branch. |
 | D3 | **NeoForge** only | Mekanism is NeoForge-only. No Fabric or multi-loader setup. |
 | D4 | **Java 25** | Required by Minecraft 26.1 and newer. |
 | D5 | Fusion Warfare is **inspiration only** | No code copied. New textures and models in a similar style, not 1:1 copies. |
@@ -129,6 +129,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
   - Bumped on 2026-10-17 (owner) to **`26.3.0.86`**, the newest build; NeoForge 26.3 left beta with `26.3.0.76`. Mekanism's `26.3` branch requires `[26.3.0.76,)`.
   - Bumped on 2026-11-06 (owner) to **`26.3.0.101`**, the newest build, together with JEI `31.17.0.109`.
   - Updated on 2026-12-19 (owner) to **Minecraft 26.4**, NeoForge **`26.4.0.34-beta`** (<https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle>), ModDevGradle `2.0.151`, and JEI `32.5.0.14`. (NeoForge `26.4.1.3-beta` was published 2026-12-18, but JEI `32.5.0.14` pins Minecraft strictly to `[26.4]` and has no `26.4.1` build yet.)
+  - Updated on 2026-12-22 (owner) to **Minecraft 26.4.1**, NeoForge **`26.4.1.5-beta`**, JEI `32.5.0.18` (the first builds for 26.4.1 came out on 2026-12-20) and Gradle `9.9.4`; ModDevGradle `2.0.151` is still the newest. No code had to change.
 - **Pin the NeoForge version and only bump it on purpose.** NeoForge for 26.4 is still beta and breaking changes are still landing. Read the changelog when bumping.
 - IDE: IntelliJ IDEA **2025.3 or newer** (needed for full Java 25 support).
 - Gradle run tasks from the MDK: `runClient`, `runServer`, `runGameTestServer`, `runData`.
@@ -680,7 +681,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 ### Versions
 
 - Version scheme is `YY.D.H`: year, drop, hotfix. `26.4` is the fourth drop of 2026. `1.21.11` was the last `1.x` version.
-- NeoForge versions follow it: `26.4.0.x(-beta)`.
+- NeoForge versions follow it: `26.4.1.x(-beta)`.
 
 ### Code and mappings
 
@@ -964,6 +965,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-11 | M16 details | Numbers in §6.8 and §6.9: six missiles, 5 s countdown, one missile per second, 120 s cooldown after the last; interceptor rockets 50% to hit, 10 damage, a burst rocket every 6 ticks, 40 ticks per tube. The silo's shape stays, so silos from before keep working; only complete silos are blast-proof, so casing doesn't become a cheap obsidian wall. The interceptor config keys `cooldownTicks` and `damage` became `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks`, so existing servers get the new balance. Also fixed: the launcher's "not enough power" showed at most 32767 FE (menu numbers are shorts), now in kFE. *Provisional.* | Agent |
 | 2026-12-19 | Minecraft 26.4, NeoForge 26.4.0.34-beta, JEI 32.5.0.14 | Owner asked to check status and update to Minecraft 26.4. Verified 26.3 baseline clean (56/56 game tests), then migrated to MC 26.4, NeoForge `26.4.0.34-beta`, ModDevGradle `2.0.151`, and JEI `32.5.0.14` (holding off on `26.4.1` because JEI `32.5.0.14` requires `[26.4]` strictly). Updated 44 Java files for 26.4 API changes (§9); zero deprecation warnings, all 348 datagen files byte-identical, all 56/56 game tests passing, dedicated server + offscreen client + live multiplayer join with JEI verified. Builds from 0.3.1 onward require Minecraft 26.4 and NeoForge `26.4.0.34-beta` or newer. | Owner |
 | 2026-12-19 | v0.3.1 | Merged `m16-silo-air-defense` and the Minecraft 26.4 migration into `main`, bumped version to `0.3.1`, and tagged `v0.3.1` (M16 silo salvos and air defense D78–D80, weapon config/pellets/sounds D75–D77, Minecraft 26.4). | Owner |
+| 2026-12-22 | Minecraft 26.4.1, NeoForge 26.4.1.5-beta, JEI 32.5.0.18, Gradle 9.9.4 | Owner asked to update everything. 26.4.1 is a hotfix: the code compiles unchanged without warnings, the generated data is identical and all 56 game tests pass. Builds from now on need Minecraft 26.4.1 and NeoForge `26.4.1.5-beta` or newer; the released 0.3.1 stays on 26.4. The CI uses the newest actions, with the Gradle action's open source cache (`cache-provider: basic`) instead of its closed-source default. | Owner |
 
 ---
 

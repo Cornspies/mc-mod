@@ -1,6 +1,6 @@
 # Fusion Factions
 
-A NeoForge mod for Minecraft 26.4 that adds sci-fi weapons, weapon upgrades, falling supply crates, missiles and the industry to build them for faction PvP servers.
+A NeoForge mod for Minecraft 26.4.1 that adds sci-fi weapons, weapon upgrades, falling supply crates, missiles and the industry to build them for faction PvP servers.
 
 ## Features
 
@@ -27,7 +27,7 @@ Keys can be changed under Controls → Fusion Factions; firing and aiming follow
 
 ## For server admins
 
-Install the jar on the server and on every client (0.3.1 needs Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer; 0.3.0 runs on Minecraft 26.3 with NeoForge 26.3.0.86 or newer). Config options, crate loot, recipes and admin commands are described in [docs/SERVER.md](docs/SERVER.md).
+Install the jar on the server and on every client (the version in development needs Minecraft 26.4.1 with NeoForge 26.4.1.5-beta or newer; 0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer, 0.3.0 on Minecraft 26.3 with NeoForge 26.3.0.86 or newer). Config options, crate loot, recipes and admin commands are described in [docs/SERVER.md](docs/SERVER.md).
 
 ## Development
 
