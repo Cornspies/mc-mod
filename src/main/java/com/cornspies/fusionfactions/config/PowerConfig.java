@@ -13,16 +13,17 @@ public final class PowerConfig {
     static void define(ModConfigSpec.Builder builder) {
         builder.comment("Generators, cables and the charging station (Phase 3).").push("power");
         generatorOutput = builder
-                .comment("FE per tick a combustion generator makes while it burns fuel.")
+                .comment("FE per tick a combustion generator makes while it burns fuel. Above 2000 also raise cableThroughput;",
+                        "our machines take at most 2000 FE per tick each, missile blocks 10,000.")
                 .defineInRange("generatorOutput", 40, 1, 100_000);
         solarOutput = builder
                 .comment("FE per tick a solar panel makes under open sky by day. Half in rain, nothing at night.")
-                .defineInRange("solarOutput", 8, 0, 100_000);
+                .defineInRange("solarOutput", 8, 0, 10_000);
         cableThroughput = builder
                 .comment("FE per tick one network of connected cables carries in total.")
                 .defineInRange("cableThroughput", 2000, 1, 1_000_000);
         chargingRate = builder
-                .comment("FE per tick the charging station puts into the item in its slot.")
+                .comment("FE per tick the charging station puts into the item in its slot. The station itself takes at most 2000 FE per tick.")
                 .defineInRange("chargingRate", 500, 1, 1_000_000);
         builder.pop();
     }

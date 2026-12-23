@@ -29,7 +29,7 @@ public enum Machine {
         this.id = id;
         this.recipeName = recipeName;
         this.inputs = inputs;
-        this.output = new MachineMenu.SlotSpec(output.x(), output.y(), false);
+        this.output = MachineMenu.SlotSpec.output(output.x(), output.y());
         this.arrowX = arrowX;
         this.arrowY = arrowY;
         this.readout = readout;
@@ -38,7 +38,7 @@ public enum Machine {
     }
 
     private static MachineMenu.SlotSpec slot(int x, int y) {
-        return new MachineMenu.SlotSpec(x, y, true);
+        return MachineMenu.SlotSpec.input(x, y, stack -> true);
     }
 
     private static List<MachineMenu.SlotSpec> grid(int x, int y) {

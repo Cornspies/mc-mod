@@ -111,8 +111,11 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
         }
         MachineRecipe recipe = holder.get().value();
         if (!holder.get().id().equals(this.current)) {
+            // Right after loading, the recipe isn't known yet and the saved progress belongs to this one.
+            if (this.current != null) {
+                this.progress = 0;
+            }
             this.current = holder.get().id();
-            this.progress = 0;
         }
         this.total = recipe.ticks();
         this.energyPerTick = recipe.energyPerTick();
@@ -138,8 +141,11 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     }
 
     private void stop(Status status) {
-        this.status = status;
         this.setLit(false);
+        // With too little power it works every few ticks: that is still working, only slowly.
+        if (status != Status.NO_POWER || !this.isWorking()) {
+            this.status = status;
+        }
     }
 
     private boolean fits(ItemStack result) {

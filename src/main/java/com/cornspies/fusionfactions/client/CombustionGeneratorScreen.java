@@ -47,7 +47,7 @@ public class CombustionGeneratorScreen extends MachineScreen {
     protected List<Line> lines() {
         int output = this.menu.data(3);
         Line status = output > 0 ? new Line(Component.translatable("fusionfactions.generator.burning"), TEXT)
-                : this.menu.data(0) > 0 ? new Line(Component.translatable("fusionfactions.generator.full"), WARNING)
+                : this.menu.data(4) > 0 ? new Line(Component.translatable("fusionfactions.generator.full"), WARNING)
                 : new Line(Component.translatable("fusionfactions.generator.no_fuel"), DIM);
         return List.of(status, new Line(Component.translatable("fusionfactions.machine.rate", output), output > 0 ? TEXT : DIM));
     }

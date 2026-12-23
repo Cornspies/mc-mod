@@ -6,6 +6,8 @@ import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,7 +22,7 @@ public class SolarPanelBlockEntity extends BlockEntity {
     private static final int CAPACITY = 10_000;
     private static final int MAX_PUSH = 2_000;
 
-    private final SimpleEnergyHandler energy = new SimpleEnergyHandler(CAPACITY, 0, MAX_PUSH) {
+    private final SimpleEnergyHandler energy = new SimpleEnergyHandler(CAPACITY, 0, CAPACITY) {
         @Override
         protected void onEnergyChanged(int previousAmount) {
             SolarPanelBlockEntity.this.setChanged();
@@ -42,17 +44,23 @@ public class SolarPanelBlockEntity extends BlockEntity {
             if (output > 0) {
                 panel.energy.set((int) Math.min(CAPACITY, panel.energy.getAmountAsLong() + output));
             }
-            panel.neighbors.push(serverLevel, pos, panel.energy, MAX_PUSH);
+            panel.neighbors.push(serverLevel, pos, panel.energy, Math.max(MAX_PUSH, output));
         }
     }
 
     // FE per tick right now.
     public static int output(Level level, BlockPos pos) {
-        if (!level.dimensionType().hasSkyLight() || !level.isBrightOutside() || !level.canSeeSky(pos.above())) {
+        if (!level.dimensionType().hasSkyLight() || !isDay(level) || !level.canSeeSky(pos.above())) {
             return 0;
         }
         int output = PowerConfig.solarOutput();
         return level.isRainingAt(pos.above()) || level.isThundering() ? output / 2 : output;
+    }
+
+    // isBrightOutside is false in a thunderstorm, even at noon.
+    private static boolean isDay(Level level) {
+        return level.isBrightOutside() || level.isThundering()
+                && Mth.cos(level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) * Mth.DEG_TO_RAD) > 0.0F;
     }
 
     public Component status() {

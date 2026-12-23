@@ -2,9 +2,11 @@ package com.cornspies.fusionfactions.power;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+
+import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.PowerConfig;
+import com.cornspies.fusionfactions.registry.ModAttachments;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,25 +14,42 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-// The cable networks of each level, built when FE first flows through a cable and dropped whenever a cable or a block
-// next to one changes. Server thread only.
+// The cable networks of one level (an attachment on the level, not saved). A network is built when FE first flows through
+// one of its cables, and dropped when one of its cables or connections changes. Server thread only.
 public final class CableNetworks {
-    private static final Map<ServerLevel, Map<BlockPos, CableNetwork>> NETWORKS = new WeakHashMap<>();
+    private final Map<BlockPos, CableNetwork> networks = new HashMap<>();
 
-    public static void invalidate(ServerLevel level) {
-        NETWORKS.remove(level);
+    // Something about the cable at pos changed: drops its network and those next to it.
+    static void invalidate(ServerLevel level, BlockPos pos) {
+        CableNetworks networks = level.getExistingDataOrNull(ModAttachments.CABLE_NETWORKS);
+        if (networks != null) {
+            networks.drop(networks.networks.get(pos));
+            for (Direction side : Direction.values()) {
+                networks.drop(networks.networks.get(pos.relative(side)));
+            }
+        }
     }
 
-    public static CableNetwork get(ServerLevel level, BlockPos cable) {
-        Map<BlockPos, CableNetwork> networks = NETWORKS.computeIfAbsent(level, l -> new HashMap<>());
-        CableNetwork network = networks.get(cable);
-        if (network == null) {
+    private static CableNetwork get(ServerLevel level, BlockPos cable) {
+        CableNetworks networks = level.getData(ModAttachments.CABLE_NETWORKS);
+        CableNetwork network = networks.networks.get(cable);
+        if (network == null || !network.isUpToDate()) {
+            networks.drop(network);
             network = CableNetwork.build(level, cable);
             for (BlockPos pos : network.cables()) {
-                networks.put(pos, network);
+                networks.networks.put(pos, network);
             }
         }
         return network;
+    }
+
+    private void drop(@Nullable CableNetwork network) {
+        if (network != null) {
+            network.invalidate();
+            for (BlockPos pos : network.cables()) {
+                this.networks.remove(pos, network);
+            }
+        }
     }
 
     // The FE handler a cable shows on one side: whatever is pushed in goes to the network, never back to the block
@@ -58,8 +77,5 @@ public final class CableNetworks {
                 return 0;
             }
         };
-    }
-
-    private CableNetworks() {
     }
 }

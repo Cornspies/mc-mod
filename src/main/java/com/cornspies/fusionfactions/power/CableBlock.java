@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
 // FE cable (D67, DESIGN.md §6b.3). Connects to the cables next to it and to any block that takes or gives FE.
@@ -45,23 +46,33 @@ public class CableBlock extends PipeBlock {
     @Override
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour,
             BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-        // A block next to the network changed, so the network's list of consumers may have too.
-        if (level instanceof ServerLevel serverLevel) {
-            CableNetworks.invalidate(serverLevel);
+        BooleanProperty property = PROPERTY_BY_DIRECTION.get(directionToNeighbour);
+        boolean connected = connects(level, neighbourPos, neighbourState, directionToNeighbour);
+        // A machine that only lights up changes nothing for the network. Blocks that could take FE but don't yet (a closed
+        // side) are on its list too, so it has to hear of them.
+        if (level instanceof ServerLevel serverLevel && (connected != state.getValue(property) || !connected && neighbourState.hasBlockEntity())) {
+            CableNetworks.invalidate(serverLevel, pos);
         }
-        return state.setValue(PROPERTY_BY_DIRECTION.get(directionToNeighbour), connects(level, neighbourPos, neighbourState, directionToNeighbour));
+        return state.setValue(property, connected);
     }
 
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-        if (level instanceof ServerLevel serverLevel) {
-            CableNetworks.invalidate(serverLevel);
+        if (level instanceof ServerLevel serverLevel && !oldState.is(this)) {
+            changed(serverLevel, pos);
         }
     }
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-        CableNetworks.invalidate(level);
+        changed(level, pos);
+    }
+
+    // Generators remember what is next to them. A cable has no block entity, so NeoForge doesn't notice when one comes or
+    // goes and has to be told.
+    private static void changed(ServerLevel level, BlockPos pos) {
+        CableNetworks.invalidate(level, pos);
+        level.invalidateCapabilities(pos);
     }
 
     private static boolean connects(LevelReader level, BlockPos neighbor, BlockState neighborState, Direction side) {

@@ -33,6 +33,8 @@ public final class PowerGameTests {
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("generator_burns_fuel", () -> PowerGameTests::generatorBurnsFuel),
             TEST_FUNCTIONS.register("cables_share_energy", () -> PowerGameTests::cablesShareEnergy),
+            TEST_FUNCTIONS.register("cables_notice_changes", () -> PowerGameTests::cablesNoticeChanges),
+            TEST_FUNCTIONS.register("cables_share_several_sources", () -> PowerGameTests::cablesShareSeveralSources),
             TEST_FUNCTIONS.register("solar_panel_needs_daylight", () -> PowerGameTests::solarPanelNeedsDaylight));
 
     // A generator with coal lights up, burns it and pushes its FE into the charging station next to it.
@@ -91,6 +93,54 @@ public final class PowerGameTests {
                     helper.assertValueEqual(insert(fromStation, 1000), 1000, "FE carried the next tick");
                     helper.assertValueEqual(helper.getBlockEntity(stationPos, ChargingStationBlockEntity.class).energy().getAmountAsLong(), station,
                             "FE sent back to the block it came from");
+                })
+                .thenSucceed();
+    }
+
+    // A cable placed next to a running generator carries its FE at once, and cutting the cable stops it.
+    private static void cablesNoticeChanges(GameTestHelper helper) {
+        BlockPos generatorPos = new BlockPos(1, 1, 3);
+        BlockPos stationPos = new BlockPos(4, 1, 3);
+        helper.setBlock(generatorPos, ModBlocks.COMBUSTION_GENERATOR.get());
+        helper.setBlock(stationPos, ModBlocks.CHARGING_STATION.get());
+        helper.getBlockEntity(generatorPos, CombustionGeneratorBlockEntity.class).setItem(CombustionGeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL, 4));
+        ChargingStationBlockEntity station = helper.getBlockEntity(stationPos, ChargingStationBlockEntity.class);
+        long[] before = new long[1];
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    helper.setBlock(generatorPos.east(1), ModBlocks.FE_CABLE.get());
+                    helper.setBlock(generatorPos.east(2), ModBlocks.FE_CABLE.get());
+                })
+                .thenExecuteAfter(25, () -> {
+                    helper.assertTrue(station.energy().getAmountAsLong() > 0, "the new cable should carry the generator's FE");
+                    helper.setBlock(generatorPos.east(1), Blocks.AIR);
+                    before[0] = station.energy().getAmountAsLong();
+                })
+                .thenExecuteAfter(25, () -> helper.assertValueEqual(station.energy().getAmountAsLong(), before[0], "FE after the cable was cut"))
+                .thenSucceed();
+    }
+
+    // Two blocks that take FE get the same, however many generators feed the line.
+    private static void cablesShareSeveralSources(GameTestHelper helper) {
+        for (int x = 1; x <= 6; x++) {
+            helper.setBlock(new BlockPos(x, 1, 3), ModBlocks.FE_CABLE.get());
+        }
+        BlockPos[] launchers = { new BlockPos(1, 1, 2), new BlockPos(6, 1, 4) };
+        for (BlockPos pos : launchers) {
+            helper.setBlock(pos, ModBlocks.MISSILE_LAUNCHER.get());
+        }
+        for (int x = 2; x <= 5; x++) {
+            BlockPos pos = new BlockPos(x, 1, 4);
+            helper.setBlock(pos, ModBlocks.COMBUSTION_GENERATOR.get());
+            helper.getBlockEntity(pos, CombustionGeneratorBlockEntity.class).setItem(CombustionGeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL, 4));
+        }
+        // The last generator also touches the second launcher; take it away so that everything goes through the cables.
+        helper.setBlock(new BlockPos(5, 1, 4), Blocks.AIR);
+        helper.startSequence()
+                .thenExecuteAfter(60, () -> {
+                    long first = helper.getBlockEntity(launchers[0], MissileLauncherBlockEntity.class).energy().getAmountAsLong();
+                    long second = helper.getBlockEntity(launchers[1], MissileLauncherBlockEntity.class).energy().getAmountAsLong();
+                    helper.assertTrue(first > 2000 && Math.abs(first - second) <= first / 20, "both launchers should get the same, not " + first + " and " + second);
                 })
                 .thenSucceed();
     }

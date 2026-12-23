@@ -3,16 +3,24 @@ package com.cornspies.fusionfactions.power;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.PowerConfig;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
@@ -24,54 +32,106 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 public final class CableNetwork {
     // A larger network is cut off here; FE only reaches the part found first.
     private static final int MAX_CABLES = 4096;
+    private static final int LOOK_AGAIN_TICKS = 20;
 
-    private record Endpoint(BlockPos pos, BlockCapabilityCache<EnergyHandler, @Nullable Direction> handler) {
+    // A block next to the network that may take FE, with every side a cable touches. It is on the list even if it takes
+    // none right now: other mods' machines can open a side later without a block change.
+    private record Endpoint(BlockPos pos, List<BlockCapabilityCache<EnergyHandler, @Nullable Direction>> sides) {
+        boolean takesEnergy() {
+            for (BlockCapabilityCache<EnergyHandler, @Nullable Direction> side : this.sides) {
+                if (side.getCapability() != null) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        int insert(int amount, TransactionContext transaction) {
+            int inserted = 0;
+            for (int i = 0; i < this.sides.size() && inserted < amount; i++) {
+                EnergyHandler handler = this.sides.get(i).getCapability();
+                if (handler != null) {
+                    inserted += handler.insert(amount - inserted, transaction);
+                }
+            }
+            return inserted;
+        }
     }
 
     private final ServerLevel level;
-    private final Set<BlockPos> cables;
-    private final List<Endpoint> endpoints;
+    private final Set<BlockPos> cables = new HashSet<>();
+    private final List<Endpoint> endpoints = new ArrayList<>();
+    // Chunks the network runs into that aren't loaded. Once one of them is, the network is out of date.
+    private final LongSet openEnds = new LongOpenHashSet();
+    private long lookAgainAt;
     private final Throughput throughput = new Throughput();
+    private boolean valid = true;
     private int rotation;
     private boolean inserting;
 
-    private CableNetwork(ServerLevel level, Set<BlockPos> cables, List<Endpoint> endpoints) {
+    private CableNetwork(ServerLevel level) {
         this.level = level;
-        this.cables = cables;
-        this.endpoints = endpoints;
     }
 
     static CableNetwork build(ServerLevel level, BlockPos start) {
-        Set<BlockPos> cables = new HashSet<>();
-        List<Endpoint> endpoints = new ArrayList<>();
-        Set<BlockPos> seenEndpoints = new HashSet<>();
+        CableNetwork network = new CableNetwork(level);
+        // Somebody may still hold the handler of a cable that is gone.
+        if (!(level.getBlockState(start).getBlock() instanceof CableBlock)) {
+            return network;
+        }
+        Map<BlockPos, Endpoint> endpoints = new LinkedHashMap<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        cables.add(start);
+        network.cables.add(start);
         queue.add(start);
         while (!queue.isEmpty()) {
             BlockPos cable = queue.poll();
             for (Direction side : Direction.values()) {
                 BlockPos neighbor = cable.relative(side);
-                if (!level.isLoaded(neighbor) || cables.contains(neighbor)) {
+                if (network.cables.contains(neighbor)) {
                     continue;
                 }
-                if (level.getBlockState(neighbor).getBlock() instanceof CableBlock) {
-                    if (cables.size() < MAX_CABLES) {
-                        cables.add(neighbor);
+                if (!isLoaded(level, SectionPos.blockToSectionCoord(neighbor.getX()), SectionPos.blockToSectionCoord(neighbor.getZ()))) {
+                    network.openEnds.add(ChunkPos.pack(neighbor));
+                    continue;
+                }
+                BlockState state = level.getBlockState(neighbor);
+                if (state.getBlock() instanceof CableBlock) {
+                    if (network.cables.size() < MAX_CABLES) {
+                        network.cables.add(neighbor);
                         queue.add(neighbor);
                     }
-                } else if (level.getCapability(Capabilities.Energy.BLOCK, neighbor, side.getOpposite()) != null
-                        && seenEndpoints.add(neighbor.immutable())) {
-                    endpoints.add(new Endpoint(neighbor.immutable(),
-                            BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, neighbor, side.getOpposite())));
+                } else if (state.hasBlockEntity() || level.getCapability(Capabilities.Energy.BLOCK, neighbor, side.getOpposite()) != null) {
+                    endpoints.computeIfAbsent(neighbor, pos -> new Endpoint(pos, new ArrayList<>(1))).sides()
+                            .add(BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, neighbor, side.getOpposite()));
                 }
             }
         }
-        return new CableNetwork(level, cables, endpoints);
+        network.endpoints.addAll(endpoints.values());
+        network.lookAgainAt = level.getGameTime() + LOOK_AGAIN_TICKS;
+        return network;
+    }
+
+    // Level.isLoaded is already true for a chunk that is still being read, and looking at a block in it would make the
+    // whole server wait.
+    private static boolean isLoaded(ServerLevel level, int chunkX, int chunkZ) {
+        return level.getChunkSource().getChunkNow(chunkX, chunkZ) != null;
     }
 
     Set<BlockPos> cables() {
         return this.cables;
+    }
+
+    boolean isUpToDate() {
+        long now = this.level.getGameTime();
+        if (this.valid && !this.openEnds.isEmpty() && now >= this.lookAgainAt) {
+            this.lookAgainAt = now + LOOK_AGAIN_TICKS;
+            this.valid = this.openEnds.longStream().noneMatch(chunk -> isLoaded(this.level, ChunkPos.getX(chunk), ChunkPos.getZ(chunk)));
+        }
+        return this.valid;
+    }
+
+    void invalidate() {
+        this.valid = false;
     }
 
     // Pushes FE from the block at source into the other blocks on the network, an even share each, and the rest to
@@ -91,23 +151,29 @@ public final class CableNetwork {
         if (allowed <= 0) {
             return 0;
         }
-        List<EnergyHandler> targets = new ArrayList<>();
+        List<Endpoint> targets = new ArrayList<>();
         for (int i = 0; i < this.endpoints.size(); i++) {
             Endpoint endpoint = this.endpoints.get(Math.floorMod(this.rotation + i, this.endpoints.size()));
-            EnergyHandler handler = endpoint.pos().equals(source) ? null : endpoint.handler().getCapability();
-            if (handler != null) {
-                targets.add(handler);
+            if (!endpoint.pos().equals(source) && endpoint.takesEnergy()) {
+                targets.add(endpoint);
             }
         }
         int remaining = allowed;
         this.inserting = true;
         try {
-            for (int i = 0; i < targets.size() && remaining > 0; i++) {
-                int share = (remaining + targets.size() - i - 1) / (targets.size() - i);
-                remaining -= targets.get(i).insert(share, transaction);
-            }
-            for (int i = 0; i < targets.size() && remaining > 0; i++) {
-                remaining -= targets.get(i).insert(remaining, transaction);
+            // Everyone gets the same share; whoever takes less (full, or a generator) is left out of the next round.
+            while (remaining > 0 && !targets.isEmpty()) {
+                int share = Math.max(1, remaining / targets.size());
+                for (int i = 0; i < targets.size() && remaining > 0;) {
+                    int offered = Math.min(share, remaining);
+                    int taken = targets.get(i).insert(offered, transaction);
+                    remaining -= taken;
+                    if (taken < offered) {
+                        targets.remove(i);
+                    } else {
+                        i++;
+                    }
+                }
             }
         } finally {
             this.inserting = false;

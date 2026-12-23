@@ -14,6 +14,7 @@ import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModRecipes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -26,9 +27,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 // Machines and the material chain (D70-D74, DESIGN.md §6b.4, §6b.5). Registered by WeaponGameTests.
 public final class MachineGameTests {
@@ -43,12 +48,15 @@ public final class MachineGameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MACHINE_SLOTS =
             TEST_FUNCTIONS.register("machine_slots", () -> MachineGameTests::machineSlots);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PIPES_REACH_SLOTS =
+            TEST_FUNCTIONS.register("pipes_reach_slots", () -> MachineGameTests::pipesReachSlots);
+
     // The assembler takes 200 ticks for a missile.
     private static final int MAX_TICKS = 400;
     private static final int PADDING = 8;
 
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        for (var function : List.of(CRUSHER_GRINDS_BAUXITE, ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS)) {
+        for (var function : List.of(CRUSHER_GRINDS_BAUXITE, ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS, PIPES_REACH_SLOTS)) {
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment, Level.OVERWORLD, Identifier.withDefaultNamespace("empty"),
                     MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, PADDING);
             event.registerTest(function.getId(), new FunctionGameTestInstance(function.key(), data));
@@ -151,6 +159,48 @@ public final class MachineGameTests {
         helper.assertTrue(mixer.canPlaceItem(1, new ItemStack(Items.SLIME_BALL)), "another item should fit in another slot");
         helper.assertFalse(mixer.canPlaceItem(Machine.CHEMICAL_MIXER.inputCount(), new ItemStack(ModItems.ROCKET_FUEL.get())), "nothing goes into the output");
         helper.succeed();
+    }
+
+    // Other mods' pipes reach the slots of our blocks, by the same rules as hoppers.
+    private static void pipesReachSlots(GameTestHelper helper) {
+        ProcessingMachineBlockEntity crusher = place(helper, Machine.CRUSHER, new BlockPos(1, 1, 1));
+        int output = Machine.CRUSHER.inputCount();
+        crusher.setItem(output, new ItemStack(ModItems.ALUMINUM_DUST.get(), 3));
+        helper.assertValueEqual(insert(helper, new BlockPos(1, 1, 1), Direction.UP, ModItems.RAW_BAUXITE.get(), 5), 5, "raw bauxite put into the crusher");
+        helper.assertValueEqual(extract(helper, new BlockPos(1, 1, 1), Direction.DOWN, ModItems.RAW_BAUXITE.get(), 5), 0, "raw bauxite taken out of its input");
+        helper.assertValueEqual(extract(helper, new BlockPos(1, 1, 1), Direction.DOWN, ModItems.ALUMINUM_DUST.get(), 3), 3, "dust taken out of the crusher");
+
+        helper.setBlock(new BlockPos(3, 1, 1), ModBlocks.MISSILE_LAUNCHER.get());
+        Item missile = ModItems.missile(MissileType.EXPLOSIVE, 1).get();
+        helper.assertValueEqual(insert(helper, new BlockPos(3, 1, 1), Direction.NORTH, missile, 2), 2, "missiles put into the launcher");
+        helper.assertValueEqual(insert(helper, new BlockPos(3, 1, 1), Direction.NORTH, Items.DIRT, 1), 0, "dirt put into the launcher");
+
+        helper.setBlock(new BlockPos(5, 1, 1), ModBlocks.INTERCEPTOR.get());
+        helper.assertValueEqual(insert(helper, new BlockPos(5, 1, 1), Direction.NORTH, ModItems.INTERCEPTOR_ROCKET.get(), 4), 4, "rockets put into the interceptor");
+        helper.assertValueEqual(extract(helper, new BlockPos(5, 1, 1), Direction.DOWN, ModItems.INTERCEPTOR_ROCKET.get(), 4), 0, "rockets taken out of it");
+        helper.succeed();
+    }
+
+    private static int insert(GameTestHelper helper, BlockPos pos, Direction side, Item item, int count) {
+        try (Transaction transaction = Transaction.openRoot()) {
+            int inserted = items(helper, pos, side).insert(ItemResource.of(item), count, transaction);
+            transaction.commit();
+            return inserted;
+        }
+    }
+
+    private static int extract(GameTestHelper helper, BlockPos pos, Direction side, Item item, int count) {
+        try (Transaction transaction = Transaction.openRoot()) {
+            int extracted = items(helper, pos, side).extract(ItemResource.of(item), count, transaction);
+            transaction.commit();
+            return extracted;
+        }
+    }
+
+    private static ResourceHandler<ItemResource> items(GameTestHelper helper, BlockPos pos, Direction side) {
+        ResourceHandler<ItemResource> handler = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(pos), side);
+        helper.assertTrue(handler != null, "pipes should reach " + helper.getBlockState(pos));
+        return handler;
     }
 
     private MachineGameTests() {

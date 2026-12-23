@@ -73,7 +73,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     // Client: how far the head tilts from straight up while it waits, and while it is off, in degrees.
     private static final float IDLE_TILT = 35.0F;
     private static final float OFF_TILT = 88.0F;
-    public static final List<MachineMenu.SlotSpec> SLOTS = List.of(new MachineMenu.SlotSpec(89, 35, true));
+    public static final List<MachineMenu.SlotSpec> SLOTS = List.of(MachineMenu.SlotSpec.input(89, 35, stack -> stack.is(ModItems.INTERCEPTOR_ROCKET.get())));
     // Data slots: energy per mille, rockets in the slot, status, seconds left of an EMP shutdown, loaded tubes, missiles
     // shot down.
     public static final int DATA_COUNT = 6;

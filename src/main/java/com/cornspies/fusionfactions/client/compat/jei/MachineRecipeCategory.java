@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 // arrow and the output, with the recipe's power and time below. The inputs fill the first input slots in order, as
 // JEI's transfer button puts them into the machine.
 public class MachineRecipeCategory extends AbstractRecipeCategory<RecipeHolder<MachineRecipe>> {
-    private static final int MIN_WIDTH = 120;
+    private static final int MIN_WIDTH = 130;
     private static final int TEXT_HEIGHT = 10;
     private static final int TEXT_COLOR = 0xFF404040;
 

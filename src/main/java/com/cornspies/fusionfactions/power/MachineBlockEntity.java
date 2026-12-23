@@ -1,5 +1,7 @@
 package com.cornspies.fusionfactions.power;
 
+import com.cornspies.fusionfactions.missile.EmpTarget;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -17,10 +19,14 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 // What every machine has: its slots (which hoppers can reach, see WorldlyContainer), an FE buffer that other
 // blocks and cables reach from any side, and a server tick.
-public abstract class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+public abstract class MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, EmpTarget {
+    private static final int LIGHT_OUT_TICKS = 20;
+
     protected NonNullList<ItemStack> items;
     protected final SimpleEnergyHandler energy;
     private final int[] allSlots;
+    // Starts as if it had been idle for long.
+    private int idleTicks = LIGHT_OUT_TICKS;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots, int capacity, int maxInsert, int maxExtract) {
         super(type, pos, state);
@@ -41,6 +47,12 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         return this.energy;
     }
 
+    // An EMP drains it (D48). Machines carry on as soon as they have power again.
+    @Override
+    public void empHit(long disabledUntil) {
+        this.energy.set(0);
+    }
+
     // Stored energy in per mille, for the menu's gauge.
     protected int energyPerMille() {
         return (int) (1000L * this.energy.getAmountAsLong() / Math.max(1, this.energy.getCapacityAsLong()));
@@ -48,12 +60,20 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
 
     public abstract void serverTick(ServerLevel level);
 
-    // Lights the machine's front while it works.
+    // Lights the machine's front while it works. Called every tick. The light goes out a second after the last work, or a
+    // machine that gets too little power would flicker, and every change is a block update.
     protected void setLit(boolean lit) {
+        this.idleTicks = lit ? 0 : Math.min(this.idleTicks + 1, LIGHT_OUT_TICKS);
         BlockState state = this.getBlockState();
-        if (this.level != null && state.hasProperty(MachineBlock.LIT) && state.getValue(MachineBlock.LIT) != lit) {
+        if (this.level != null && state.hasProperty(MachineBlock.LIT) && state.getValue(MachineBlock.LIT) != lit
+                && (lit || this.idleTicks >= LIGHT_OUT_TICKS)) {
             this.level.setBlock(this.worldPosition, state.setValue(MachineBlock.LIT, lit), 3);
         }
+    }
+
+    // Whether it has worked within the last second.
+    protected boolean isWorking() {
+        return this.idleTicks < LIGHT_OUT_TICKS;
     }
 
     @Override

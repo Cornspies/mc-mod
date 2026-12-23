@@ -1,6 +1,7 @@
 package com.cornspies.fusionfactions.power;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,8 +19,16 @@ import net.minecraft.world.level.block.Block;
 public class MachineMenu extends AbstractContainerMenu {
     public static final int INVENTORY_Y = 84;
 
-    // A slot's position in the screen and whether players can put items into it.
-    public record SlotSpec(int x, int y, boolean input) {
+    // A slot's position in the screen and what players can put into it. Checked on both sides, so it can't depend on the
+    // machine itself; what hoppers may do is up to the machine (Container.canPlaceItem).
+    public record SlotSpec(int x, int y, Predicate<ItemStack> accepts, boolean input) {
+        public static SlotSpec input(int x, int y, Predicate<ItemStack> accepts) {
+            return new SlotSpec(x, y, accepts, true);
+        }
+
+        public static SlotSpec output(int x, int y) {
+            return new SlotSpec(x, y, stack -> false, false);
+        }
     }
 
     private final Container container;
@@ -42,7 +51,7 @@ public class MachineMenu extends AbstractContainerMenu {
             this.addSlot(new Slot(container, i, spec.x(), spec.y(), spec.input() ? Slot.Section.INPUT : Slot.Section.RESULT) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return spec.input() && this.container.canPlaceItem(this.getContainerSlot(), stack);
+                    return spec.accepts().test(stack);
                 }
             });
         }
@@ -68,13 +77,7 @@ public class MachineMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else {
-            boolean moved = false;
-            for (int i = 0; i < this.machineSlots && !moved; i++) {
-                if (this.slots.get(i).mayPlace(stack)) {
-                    moved = this.moveItemStackTo(stack, i, i + 1, false);
-                }
-            }
-            if (!moved) {
+            if (!this.moveToMachine(stack)) {
                 int hotbarStart = inventoryEnd - 9;
                 boolean inHotbar = slotIndex >= hotbarStart;
                 if (!this.moveItemStackTo(stack, inHotbar ? this.machineSlots : hotbarStart, inHotbar ? hotbarStart : inventoryEnd, false)) {
@@ -92,6 +95,25 @@ public class MachineMenu extends AbstractContainerMenu {
         }
         slot.onTake(player, stack);
         return original;
+    }
+
+    // To the slot that holds this item already, otherwise into the first free one: like hoppers, a shift-click doesn't
+    // fill several slots with the same thing.
+    private boolean moveToMachine(ItemStack stack) {
+        int free = -1;
+        for (int i = 0; i < this.machineSlots; i++) {
+            Slot slot = this.slots.get(i);
+            if (!slot.mayPlace(stack)) {
+                continue;
+            }
+            if (ItemStack.isSameItemSameComponents(slot.getItem(), stack)) {
+                return this.moveItemStackTo(stack, i, i + 1, false);
+            }
+            if (free < 0 && !slot.hasItem()) {
+                free = i;
+            }
+        }
+        return free >= 0 && this.moveItemStackTo(stack, free, free + 1, false);
     }
 
     @Override

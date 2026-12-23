@@ -3,6 +3,7 @@ package com.cornspies.fusionfactions.registry;
 import java.util.function.Supplier;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.power.CableNetworks;
 import com.cornspies.fusionfactions.weapon.LockOn;
 import com.cornspies.fusionfactions.weapon.Trigger;
 
@@ -20,6 +21,14 @@ public final class ModAttachments {
     // A rocket launcher's lock-on (LockOn). Not saved.
     public static final Supplier<AttachmentType<LockOn.State>> LOCK_ON = ATTACHMENT_TYPES.register("lock_on",
             () -> AttachmentType.builder(LockOn.State::new).build());
+
+    // Ticks a player has held a charged handheld radar since its last payment (HandheldRadarItem). Not saved.
+    public static final Supplier<AttachmentType<Integer>> RADAR_TICKS = ATTACHMENT_TYPES.register("radar_ticks",
+            () -> AttachmentType.builder(() -> 0).build());
+
+    // The FE cable networks of a level (CableNetworks). Not saved.
+    public static final Supplier<AttachmentType<CableNetworks>> CABLE_NETWORKS = ATTACHMENT_TYPES.register("cable_networks",
+            () -> AttachmentType.builder(CableNetworks::new).build());
 
     private ModAttachments() {
     }

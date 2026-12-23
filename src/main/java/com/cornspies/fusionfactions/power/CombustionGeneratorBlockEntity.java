@@ -35,13 +35,15 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
     public static final int FUEL_SLOT = 0;
     private static final int CAPACITY = 100_000;
     private static final int MAX_PUSH = 2_000;
-    public static final List<MachineMenu.SlotSpec> SLOTS = List.of(new MachineMenu.SlotSpec(89, 53, true));
-    // Data slots: ticks of burning left, total ticks of the current fuel, energy per mille, FE per tick right now.
-    public static final int DATA_COUNT = 4;
+    public static final List<MachineMenu.SlotSpec> SLOTS = List.of(MachineMenu.SlotSpec.input(89, 53, CombustionGeneratorBlockEntity::isFuel));
+    // Data slots: ticks of burning left, total ticks of the current fuel, energy per mille, FE per tick right now, 1 if the
+    // buffer is full.
+    public static final int DATA_COUNT = 5;
 
     private int burnTime;
     private int burnDuration;
     private int output;
+    private boolean full;
     private final NeighborEnergy neighbors = new NeighborEnergy();
 
     private final ContainerData data = new ContainerData() {
@@ -52,7 +54,8 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
                 case 0 -> Math.min(generator.burnTime, Short.MAX_VALUE);
                 case 1 -> Math.min(generator.burnDuration, Short.MAX_VALUE);
                 case 2 -> generator.energyPerMille();
-                default -> generator.output;
+                case 3 -> Math.min(generator.output, Short.MAX_VALUE);
+                default -> generator.full ? 1 : 0;
             };
         }
 
@@ -67,13 +70,14 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
     };
 
     public CombustionGeneratorBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntityTypes.COMBUSTION_GENERATOR.get(), pos, state, 1, CAPACITY, 0, MAX_PUSH);
+        super(ModBlockEntityTypes.COMBUSTION_GENERATOR.get(), pos, state, 1, CAPACITY, 0, CAPACITY);
     }
 
     @Override
     public void serverTick(ServerLevel level) {
         int perTick = PowerConfig.generatorOutput();
         boolean room = this.energy.getAmountAsLong() + perTick <= this.energy.getCapacityAsLong();
+        this.full = !room;
         if (this.burnTime <= 0 && room) {
             ItemStack fuel = this.items.get(FUEL_SLOT);
             int duration = this.burnDuration(level, fuel);
@@ -93,7 +97,7 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
             this.energy.set(this.energy.getAmountAsInt() + perTick);
             this.output = perTick;
         }
-        this.neighbors.push(level, this.worldPosition, this.energy, MAX_PUSH);
+        this.neighbors.push(level, this.worldPosition, this.energy, Math.max(MAX_PUSH, perTick));
         this.setLit(this.burnTime > 0);
     }
 
@@ -104,15 +108,19 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
         return ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime, this.getLootContext(level, fuel), 0);
     }
 
+    private static boolean isFuel(ItemStack stack) {
+        return stack.has(DataComponents.COOKING_FUEL);
+    }
+
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return stack.has(DataComponents.COOKING_FUEL);
+        return isFuel(stack);
     }
 
     // Hoppers only take out what isn't fuel, like the empty bucket a lava bucket leaves.
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return !stack.has(DataComponents.COOKING_FUEL);
+        return !isFuel(stack);
     }
 
     @Override
