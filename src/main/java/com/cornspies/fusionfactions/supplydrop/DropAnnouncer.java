@@ -38,6 +38,10 @@ final class DropAnnouncer {
         playToAll(server, SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst(), 0.8F);
     }
 
+    static void secured(ServerLevel level, CrateRarity rarity, BlockPos pos, Component holder) {
+        broadcast(level.getServer(), Component.translatable("fusionfactions.drop.secured", holder, rarity.displayName(), location(level, pos)));
+    }
+
     static void looted(MinecraftServer server, ServerLevel level, ActiveDrop drop) {
         broadcast(server, Component.translatable("fusionfactions.drop.looted", drop.rarity().displayName(), location(level, drop.position())));
     }

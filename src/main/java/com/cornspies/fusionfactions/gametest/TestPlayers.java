@@ -41,7 +41,7 @@ final class TestPlayers {
         }
 
         @Override
-        public void sendSystemMessage(Component message) {
+        public void sendSystemMessage(Component message, boolean overlay) {
             this.messages.add(message.getString());
         }
 
@@ -68,6 +68,8 @@ final class TestPlayers {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        // Joining gave it the abilities of the server's game mode.
+        player.type.updatePlayerAbilities(player.getAbilities());
         Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(pos));
         player.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         player.messages.clear();

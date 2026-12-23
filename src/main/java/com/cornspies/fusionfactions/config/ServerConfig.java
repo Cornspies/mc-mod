@@ -33,6 +33,8 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue WEIGHT_LEGENDARY;
     public static final ModConfigSpec.IntValue COUNTDOWN_SECONDS;
     public static final ModConfigSpec.IntValue DESPAWN_MINUTES;
+    public static final ModConfigSpec.IntValue HOLD_SECONDS;
+    public static final ModConfigSpec.IntValue HOLD_RADIUS;
     public static final ModConfigSpec.EnumValue<AnnouncePrecision> ANNOUNCE_PRECISION;
     public static final ModConfigSpec.ConfigValue<String> DIMENSION;
 
@@ -79,6 +81,13 @@ public final class ServerConfig {
         DESPAWN_MINUTES = builder
                 .comment("Minutes a landed crate stays before it despawns, if nobody empties it.")
                 .defineInRange("despawnMinutes", 30, 1, 24 * 60);
+        HOLD_SECONDS = builder
+                .comment("Seconds a team, or a player without one, has to stay near a landed crate before it opens. Enemies nearby stop the",
+                        "clock. Then anyone can open it. 0: crates open at once.")
+                .defineInRange("holdSeconds", 30, 0, 3600);
+        HOLD_RADIUS = builder
+                .comment("How near they have to stay, in blocks.")
+                .defineInRange("holdRadius", 5, 1, 32);
         ANNOUNCE_PRECISION = builder
                 .comment("How precisely announcements give the crate's location.",
                         "EXACT: exact X and Z.",

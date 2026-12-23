@@ -1,12 +1,15 @@
 package com.cornspies.fusionfactions.gametest;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.ServerConfig;
+import com.cornspies.fusionfactions.gametest.TestPlayers.TestPlayer;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.supplydrop.ActiveDrop;
+import com.cornspies.fusionfactions.supplydrop.CrateHold;
 import com.cornspies.fusionfactions.supplydrop.CrateRarity;
 import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlock;
 import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlockEntity;
@@ -39,7 +42,9 @@ public final class SupplyDropGameTests {
 
     private static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("supply_drop_cycle", () -> SupplyDropGameTests::dropCycle),
-            TEST_FUNCTIONS.register("crate_closed_to_hoppers", () -> SupplyDropGameTests::crateClosedToHoppers));
+            TEST_FUNCTIONS.register("crate_closed_to_hoppers", () -> SupplyDropGameTests::crateClosedToHoppers),
+            TEST_FUNCTIONS.register("crate_hold_clock", () -> SupplyDropGameTests::holdClock),
+            TEST_FUNCTIONS.register("crate_has_to_be_held", () -> SupplyDropGameTests::crateHasToBeHeld));
 
     // The crate alone falls for 500 ticks.
     private static final int MAX_TICKS = 900;
@@ -107,6 +112,45 @@ public final class SupplyDropGameTests {
             helper.assertFalse(crate.isOpened(), "a hopper shouldn't open the crate");
             helper.assertTrue(helper.getBlockEntity(pos.below(), HopperBlockEntity.class).isEmpty(), "the hopper below should stay empty");
             helper.assertFalse(above.isEmpty(), "the hopper above should keep its item");
+            helper.succeed();
+        });
+    }
+
+    // One side alone runs the clock, an enemy stops it, nobody lets it run back, and another side starts anew (D99).
+    private static void holdClock(GameTestHelper helper) {
+        CrateHold hold = new CrateHold();
+        helper.assertFalse(hold.tick(Set.of("red"), 50, 100), "half the time isn't enough");
+        helper.assertFalse(hold.tick(Set.of("red", "blue"), 50, 100), "an enemy stops the clock");
+        helper.assertValueEqual(hold.ticks(), 50, "ticks after an enemy came");
+        helper.assertValueEqual(hold.state(), CrateHold.State.CONTESTED, "state with two sides");
+        hold.tick(Set.of(), 20, 100);
+        helper.assertValueEqual(hold.ticks(), 30, "ticks after everybody left");
+        hold.tick(Set.of("red"), 10, 100);
+        helper.assertValueEqual(hold.ticks(), 40, "ticks after the same side is back");
+        hold.tick(Set.of("blue"), 10, 100);
+        helper.assertValueEqual(hold.ticks(), 10, "ticks after another side took over");
+        helper.assertTrue(hold.tick(Set.of("blue"), 90, 100), "the whole time should be enough");
+        helper.succeed();
+    }
+
+    // A landed crate stays closed until a player has stood next to it for long enough.
+    private static void crateHasToBeHeld(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, SupplyCrateBlock.stateFor(CrateRarity.COMMON));
+        SupplyCrateBlockEntity crate = helper.getBlockEntity(pos, SupplyCrateBlockEntity.class);
+        crate.fill(CrateRarity.COMMON, 1L, helper.getLevel().getGameTime() + 10_000);
+        TestPlayer player = TestPlayers.joined(helper, "hold_player", new BlockPos(2, 1, 0));
+        player.setNoGravity(true);
+        helper.useBlock(pos, player);
+        helper.assertFalse(crate.isOpened() || crate.canOpen(player), "the crate shouldn't open at once");
+        int ticks = ServerConfig.HOLD_SECONDS.getAsInt() * 20;
+        helper.runAfterDelay(ticks / 2, () -> helper.assertFalse(crate.canOpen(player), "the crate shouldn't open after half the time"));
+        helper.runAfterDelay(ticks + 20, () -> {
+            boolean open = crate.canOpen(player);
+            boolean told = player.wasTold("hold_player");
+            player.leave();
+            helper.assertTrue(open, "the crate should open once it was held");
+            helper.assertTrue(told, "everyone should be told who holds the crate");
             helper.succeed();
         });
     }

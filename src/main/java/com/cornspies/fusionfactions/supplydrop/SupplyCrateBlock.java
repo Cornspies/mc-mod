@@ -2,10 +2,12 @@ package com.cornspies.fusionfactions.supplydrop;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -45,8 +47,12 @@ public class SupplyCrateBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        // D13: anyone can open a crate as soon as it has landed.
+        // Anyone can open it, once somebody has held the area around it (D13, D99).
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SupplyCrateBlockEntity crate) {
+            if (crate.isHoldRequired() && !crate.canOpen(player)) {
+                player.sendOverlayMessage(Component.translatable("fusionfactions.drop.hold.locked", ServerConfig.HOLD_SECONDS.getAsInt()));
+                return InteractionResult.SUCCESS;
+            }
             player.openMenu(crate);
         }
         return InteractionResult.SUCCESS;
