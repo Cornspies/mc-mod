@@ -17,7 +17,7 @@ For the version after 0.3.1, which isn't released yet:
 - **Minecraft 26.4 and NeoForge 26.4.0.34-beta or newer** are needed on the server and on every client (0.3.0 ran on Minecraft 26.3 with NeoForge 26.3.0.86 or newer). Players with 0.3.0 can't join.
 - **Interceptors are turrets now:** they fire bursts of rockets that can miss. Their options `cooldownTicks` and `damage` are gone; `hitChancePercent`, `rocketDamage`, `burstTicks` and `reloadTicks` are added with their defaults (see `[missiles]`). They need open sky above them: anything over them, glass included, keeps them from firing, and their menu says so.
 - **Silos fire salvos:** existing silos keep working. They hold up to six missiles, count down before a launch, and while they are complete only breaching missiles break them.
-- **Radars and interceptors work with nobody near:** missiles load the ones they concern. Ones placed before the update join in as soon as their chunk has been loaded once.
+- **Radars and interceptors work with nobody near:** missiles load the ones they concern. Ones placed before the update join in as soon as their chunk has been loaded once. Interceptors placed before 0.3.1 don't know who placed them: break and place them again to get their kill reports.
 
 ## Updating from 0.2.0
 
@@ -32,8 +32,8 @@ For the version after 0.3.1, which isn't released yet:
 
 | File | What's in it | When changes apply |
 |---|---|---|
-| `config/fusionfactions-synced.toml` | Supply crates, weapon stats, weapon upgrades, missiles, power and the rocket launcher | Restart the server. Clients receive the values when they join. |
-| `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | Restart the server. |
+| `config/fusionfactions-synced.toml` | Supply crates, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
+| `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | At once when you save the file. |
 | `config/fusionfactions-startup.toml` | Heavy weapon recipes | Restart the server. Also applies to the whole server, not per world. |
 
 Every option is commented in the file itself. Delete a file (or a section) to get the defaults back.
@@ -159,7 +159,7 @@ Tier III missiles only come from legendary supply crates and need a **missile si
 
 A silo holds six missiles of any tier and fires all of them one after another, in the order of its slots, after a countdown that the launch button can also stop. A finished silo's blocks stand up to explosions like obsidian; only breaching missiles (and pickaxes) break them.
 
-**Counterplay.** A radar alerts the team of the player who placed it (their vanilla `/team`, or just them without one) about every missile that enters its range, with a launch area that contains the launch spot. It gives a redstone signal while it sees missiles. Interceptors turn towards missiles coming down near them and fire rockets that may miss, so a single missile rarely gets past one, but a silo's salvo takes several. They report their kills to the team of the player who placed them. Players can shoot missiles down with weapons, too.
+**Counterplay.** A radar alerts the team of the player who placed it (their vanilla `/team`, or just them without one) about every missile that enters its range, with a launch area that contains the launch spot. It gives a redstone signal while it sees missiles. Interceptors turn towards missiles coming down near them and fire rockets that may miss, so a tier I or II missile rarely gets past one, but a tier III missile and a silo's salvo take several. They report their kills to the team of the player who placed them. Players can shoot missiles down with weapons, too.
 
 Missiles in flight are saved with the world and keep flying after a restart. Their launch and target areas are kept loaded, and so are the radars and interceptors they concern, so all of it works with nobody nearby.
 

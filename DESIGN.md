@@ -223,7 +223,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 | Auto pistol | 4 | 1 | 20 | 3 | yes | 3 | 1 | ±2.5° | 4 | 40 | 0.25 | 30% |
 | SMG | 3.5 | 1 | 30 | 2 | yes | 3 | 1 | ±3° | 4 | 30 | 0.15 | 30% |
 | Shotgun | 2.5 | 8 | 6 | 16 | no | 10 | 2 | ±6° | 3.5 | 12 | 0.2 | 30% |
-| Sniper rifle | 18 | 1 | 5 | 30 | no | 20 | 2 | 0° | 8 | 40 | 0.8 | 50% |
+| Sniper rifle | 18 | 1 | 5 | 30 | no | 20 | 2 | ±4° (0° scoped) | 8 | 40 | 0.8 | 50% |
 | Gatling gun | 2.5 | 1 | 120 | 1 (after 20 ticks spin-up) | yes | 1 | 1 | ±3.5° | 4 | 40 | 0.05 | 30% |
 
 Body-shot hits to kill a full-health player at the fastest fire rate. Time to kill is in brackets: from the first hit, without the gatling's spin-up. Armor sets are full sets without enchantments. Shotgun numbers assume all 8 pellets hit.
@@ -239,12 +239,8 @@ Body-shot hits to kill a full-health player at the fastest fire rate. Time to ki
 
 A sniper headshot kills an unarmored or iron-armored player in one hit.
 
-**Recipes** *(D27)*. Three parts are made from vanilla items, and the weapons from the parts:
+**Recipes** *(D27)*. Weapons are built from three parts (barrel, fusion core, grip). Up to v0.2.0 the parts were crafted from vanilla items; since Phase 3 they come out of the assembler, and ammo takes niter instead of gunpowder (§6b.5):
 
-- Barrel: `iron, copper, iron` in a row.
-- Fusion core: amethyst shard in the middle, redstone on the sides, gold nuggets in the corners.
-- Grip: two leather in a column, iron next to the top one.
-- Ammo (8): copper ingot, gunpowder and redstone, shapeless.
 - Weapons are shapeless. Pistol = barrel + core + grip. Auto pistol = pistol + core. SMG = auto pistol + barrel + grip. Shotgun = 2 barrels + core + grip.
 - Sniper rifle = 2 barrels + 2 cores + grip + spyglass, and gatling gun = 4 barrels + 2 cores + grip + iron block. These two only load when `heavyWeaponRecipes = true` in `config/fusionfactions-startup.toml` *(D26)*. It's a startup config, so changing it needs a server restart.
 
@@ -556,7 +552,7 @@ A recipe is shapeless: its inputs (with counts) can be in any input slots, and *
 | Silicon wafer | circuit fabricator | chips |
 | Basic chip | fabricator: wafer + copper ingot + 2 redstone | tier I missiles, interceptor rockets, guided rockets, fusion core, designator |
 | Advanced chip | fabricator: basic chip + wafer + gold ingot + rare earth dust | tier II missiles, radar, launcher, handheld radar, implant |
-| Military chip | fabricator: advanced chip + 2 rare earth dust + diamond + lithium dust | tier III missiles (crafted ones too now: see below), silo controller |
+| Military chip | fabricator: advanced chip + 2 rare earth dust + diamond + lithium dust | silo controller (tier III missiles stay crate-only, D57) |
 | Battery | assembler: lithium ingot + copper ingot + redstone | handheld radar, guided rockets |
 | Airframe | assembler: 4 aluminum ingots + iron ingot | missiles (one per tier level), rockets |
 
