@@ -54,7 +54,7 @@ In the folder `config/Mekanism`:
 ## Updating from 0.4.0
 
 - **Every player can have a home of their own** besides their team's, with `/ff sethome` and `/ff home` (see [Homes of single players](#homes-of-single-players-playerhomes)). `[playerHomes] maxHomes = 0` turns them off.
-- **`/ff home` now goes to the player's own home.** In 0.4.0 it went to the team's, which is `/ff team home`. Tell your players; whoever has no home of their own yet is reminded by the command. Homes that teams have set stay where they are.
+- **`/ff home` now goes to the player's own home.** In 0.4.0 it went to the team's, which is `/ff team home`, or `/ff t home` for short. Tell your players; whoever has no home of their own yet is reminded by the command. Homes that teams have set stay where they are.
 - The new section `[playerHomes]` is added to your config file with its defaults. The options in `[teams]` stay as you set them and only count for the teams' homes.
 
 ## Updating from 0.3.1
@@ -389,7 +389,7 @@ Weapons in crates come loaded.
 
 ## Commands for players
 
-Every command also works with `/fusionfactions` instead of `/ff`.
+Every command also works with `/fusionfactions` instead of `/ff`, and `team` can be shortened to `t`: `/ff t home`.
 
 | Command | What it does |
 |---|---|

@@ -680,7 +680,7 @@ Decided in D93–D100, D106 and D107. The numbers are first defaults, *provision
 
 ### 6c.1 Teams (D93)
 
-- `/ff team create <name> [<color>]`, `invite <player>`, `join <team>`, `leave`, `info`, `list`; for the leader also `kick`, `leader`, `color` and `disband`. `/ff` is short for `/fusionfactions`.
+- `/ff team create <name> [<color>]`, `invite <player>`, `join <team>`, `leave`, `info`, `list`; for the leader also `kick`, `leader`, `color` and `disband`. `/ff` is short for `/fusionfactions` and `t` for `team`, so `/ff t home` works, too.
 - They are vanilla teams, so everything that goes by teams keeps working, and so do `/team` and `/tm`. We only store who leads them (`team.TeamData`).
 - New teams have friendly fire off. Founding one is announced to everyone.
 - Only the leader invites. An invitation lasts 5 minutes and is a message to click on. If the leader leaves, another member takes their place; the last member's leaving ends the team.
@@ -1139,6 +1139,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-23 | v0.4.0 | The owner had M17, M18 and the team home merged into `main` and released as 0.4.0 as they are, without a playtest first. What is *provisional* in them stays provisional. | Owner |
 | 2026-12-23 | D107 | Every player gets a home of their own besides the team's, adjustable too. | Owner |
 | 2026-12-23 | D107 details | `/ff home`, `sethome` and `delhome` are for a player's own home now, the team's keep `/ff team …`. The same rules as for D106, without needing a team. One home each, 5 s and 60 s, with settings of their own in `[playerHomes]` and a separate waiting time. Saved with the player, kept after a death, unseen by others. *Provisional.* | Agent |
+| 2026-12-23 | `/ff t` | Short for `/ff team`, with all its commands. | Owner |
 
 ---
 

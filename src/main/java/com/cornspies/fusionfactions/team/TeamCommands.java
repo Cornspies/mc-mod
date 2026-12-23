@@ -33,7 +33,7 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.TeamColor;
 
-// For every player (D93):
+// Behind /ff team and, shorter, /ff t. For every player (D93):
 //   /ff team create <name> [<color>] | invite <player> | join <team> | leave
 //   /ff team kick <member> | leader <player> | color <color> | disband     (the team's leader)
 //   /ff team home [<name>] (D106, HomeCommands)
@@ -47,8 +47,8 @@ public final class TeamCommands {
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_MEMBERS = SuggestionProviders.serverOnly((server, context, builder) ->
             SuggestionContext.suggest(context.getSource().entity() instanceof ServerPlayer player ? members(player) : List.of(), builder));
 
-    public static LiteralArgumentBuilder<CommandSourceStack> build() {
-        return HomeCommands.addTo(Commands.literal("team"), TeamHomes::new)
+    public static LiteralArgumentBuilder<CommandSourceStack> build(String name) {
+        return HomeCommands.addTo(Commands.literal(name), TeamHomes::new)
                 .executes(context -> info(context.getSource(), null))
                 .then(Commands.literal("create").then(word("name")
                         .executes(context -> create(context.getSource(), StringArgument.getString(context, "name"), null))

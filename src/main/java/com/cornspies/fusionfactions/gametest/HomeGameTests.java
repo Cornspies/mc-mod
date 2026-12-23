@@ -319,7 +319,7 @@ public final class HomeGameTests {
         helper.succeed();
     }
 
-    // /ff home is a player's own, /ff team home their team's.
+    // /ff home is a player's own, /ff team home or /ff t home their team's.
     private static void commands(GameTestHelper helper) {
         BlockPos pos = new BlockPos(6000, 1, 1800);
         TestPlayer player = TestPlayers.offline(helper, "typing");
@@ -338,8 +338,10 @@ public final class HomeGameTests {
         helper.assertTrue(new PlayerHomes(player).all().isEmpty() && !new TeamHomes(player).all().isEmpty(), "only their own home should be gone");
         run(player, "ff home");
         helper.assertTrue(player.wasTold("You have no home of your own yet"), "they should be told: " + player.messages);
-        run(player, "ff team delhome");
+        run(player, "ff t delhome");
         helper.assertTrue(new TeamHomes(player).all().isEmpty(), "the team's home should be gone, too");
+        run(player, "ff t home");
+        helper.assertTrue(player.wasTold("Your team has no home yet"), "they should be told: " + player.messages);
         Teams.disband(player);
         helper.succeed();
     }

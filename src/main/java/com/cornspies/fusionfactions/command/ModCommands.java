@@ -28,7 +28,8 @@ public final class ModCommands {
 
     public static LiteralArgumentBuilder<CommandSourceStack> tree(String name) {
         return HomeCommands.addTo(Commands.literal(name), PlayerHomes::new)
-                .then(TeamCommands.build())
+                .then(TeamCommands.build("team"))
+                .then(TeamCommands.build("t"))
                 .then(StatusCommand.build())
                 .then(SupplyDropCommands.build())
                 .then(MissileCommands.build())
