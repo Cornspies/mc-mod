@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#fusionfactions:missile_blocks",
+    "fusionfactions:supply_crate",
+    "fusionfactions:weapon_workbench",
+    "fusionfactions:combustion_generator",
+    "fusionfactions:solar_panel",
+    "fusionfactions:fe_cable",
+    "fusionfactions:charging_station",
+    "fusionfactions:crusher",
+    "fusionfactions:chemical_mixer",
+    "fusionfactions:circuit_fabricator",
+    "fusionfactions:assembler",
+    "#c:obsidians",
+    "#c:storage_blocks/refined_obsidian",
+    "#c:chests",
+    "#c:barrels",
+    "#minecraft:shulker_boxes"
+  ]
+}

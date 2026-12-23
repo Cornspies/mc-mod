@@ -1,0 +1,13 @@
+{
+  "values": {
+    "fusionfactions:bullet": {
+      "absorption": 0.75
+    },
+    "fusionfactions:rocket": {
+      "absorption": 0.5
+    },
+    "fusionfactions:missile": {
+      "absorption": 0.15
+    }
+  }
+}

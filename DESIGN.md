@@ -116,6 +116,8 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D79 | **The missile silo fires salvos**: up to six missiles of any tier, one after another, after a countdown with an alarm and opening doors. A complete silo's walls **only break to breaching missiles** | Owner, 2026-12-11. Gives the silo a purpose besides tier III (D57 stays): a salvo gets through air defense that would stop single missiles. |
 | D80 | **The interceptor is a turret**: it turns towards missiles and fires bursts of rockets, which **can miss**, and it reports its kills | Owner, 2026-12-11. One turret stops a single missile, several stop a salvo. |
 | D81 | **Mekanism is a required dependency.** Until it is published for Minecraft 26.x we build it from source, from one pinned commit, and our mod accepts exactly that build. Its optional modules (Generators, Additions, Tools) stay optional | Owner, 2026-12-23. Replaces D47. |
+| D90 | **A charged MekaSuit is very good armor, not immunity:** it absorbs 75% of what a bullet does after armor, 50% of a rocket and 15% of a missile, whose direct hit still kills | Owner, 2026-12-23. A data map (`data/mekanism/data_maps/damage_type/mekasuit_absorption.json`), so a datapack can change it. |
+| D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks but ores, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. |
 
 ---
 

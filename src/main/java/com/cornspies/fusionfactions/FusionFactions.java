@@ -7,6 +7,7 @@ import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
 import com.cornspies.fusionfactions.gametest.ImpactGameTests;
 import com.cornspies.fusionfactions.gametest.MachineGameTests;
+import com.cornspies.fusionfactions.gametest.MekanismGameTests;
 import com.cornspies.fusionfactions.gametest.MissileGameTests;
 import com.cornspies.fusionfactions.gametest.PowerGameTests;
 import com.cornspies.fusionfactions.gametest.ResourceGameTests;
@@ -86,6 +87,7 @@ public class FusionFactions {
         PowerGameTests.TEST_FUNCTIONS.register(modEventBus);
         MachineGameTests.TEST_FUNCTIONS.register(modEventBus);
         RocketGameTests.TEST_FUNCTIONS.register(modEventBus);
+        MekanismGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);
