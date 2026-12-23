@@ -2,14 +2,14 @@ package com.cornspies.fusionfactions.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-// What Mekanism's teleporters can't be used for (D100, compat.mekanism.TeleportLock), part of the synced server config.
+// When nobody can teleport (D100, util.TeleportLock), part of the synced server config.
 public final class CombatConfig {
     private static ModConfigSpec.IntValue teleportLockSeconds;
     private static ModConfigSpec.IntValue crateTeleportRadius;
 
     static void define(ModConfigSpec.Builder builder) {
-        builder.comment("Fights and Mekanism's teleporters: the block, the portable one and the Meka-Tool's Teleportation Unit.",
-                "Ender pearls and commands aren't affected.").push("combat");
+        builder.comment("When nobody can teleport, neither with Mekanism (the teleporter, the portable one and the Meka-Tool's Teleportation Unit) nor",
+                "home with /ff team home. Ender pearls and other commands aren't affected.").push("combat");
         teleportLockSeconds = builder
                 .comment("How long players can't teleport after they hurt another player or were hurt by one. 0 turns it off.")
                 .defineInRange("teleportLockSeconds", 15, 0, 300);

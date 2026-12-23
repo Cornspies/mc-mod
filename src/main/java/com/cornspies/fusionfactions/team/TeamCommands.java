@@ -2,9 +2,11 @@ package com.cornspies.fusionfactions.team;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.BiFunction;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.command.GotoCommand;
 import com.cornspies.fusionfactions.command.Moderation;
 import com.cornspies.fusionfactions.config.TeamConfig;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -34,6 +36,8 @@ import net.minecraft.world.scores.TeamColor;
 // For every player (D93):
 //   /ff team create <name> [<color>] | invite <player> | join <team> | leave
 //   /ff team kick <member> | leader <player> | color <color> | disband     (the team's leader)
+//   /ff team home [<name>], or just /ff home (D106)
+//   /ff team sethome [<name>] | delhome [<name>]                            (the team's leader)
 //   /ff team info [<team>] | list
 // For moderators:
 //   /ff team appoint <team> <player>
@@ -42,6 +46,8 @@ public final class TeamCommands {
             SuggestionContext.suggest(context.getSource().entity() instanceof ServerPlayer player ? Teams.invitations(player) : List.of(), builder));
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_MEMBERS = SuggestionProviders.serverOnly((server, context, builder) ->
             SuggestionContext.suggest(context.getSource().entity() instanceof ServerPlayer player ? members(player) : List.of(), builder));
+    private static final SuggestionProvider<CommandSourceStack> SUGGEST_HOMES = SuggestionProviders.serverOnly((server, context, builder) ->
+            SuggestionContext.suggest(context.getSource().entity() instanceof ServerPlayer player ? TeamHomes.names(player) : List.of(), builder));
 
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("team")
@@ -65,6 +71,9 @@ public final class TeamCommands {
                 .then(Commands.literal("color").then(Commands.argument("color", TeamColorArgument.teamColor())
                         .executes(context -> color(context.getSource(), TeamColorArgument.getTeamColor(context, "color")))))
                 .then(Commands.literal("disband").executes(context -> disband(context.getSource())))
+                .then(home())
+                .then(homeCommand("sethome", TeamHomes::set))
+                .then(homeCommand("delhome", TeamHomes::remove))
                 .then(Commands.literal("info").executes(context -> info(context.getSource(), null))
                         .then(Commands.argument("team", TeamArgument.team())
                                 .executes(context -> info(context.getSource(), TeamArgument.getTeam(context, "team")))))
@@ -73,6 +82,19 @@ public final class TeamCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(context -> appoint(context.getSource(), TeamArgument.getTeam(context, "team"),
                                         EntityArgument.getPlayer(context, "player"))))));
+    }
+
+    // Members type this one often, so it is there as /ff home, too.
+    public static LiteralArgumentBuilder<CommandSourceStack> home() {
+        return homeCommand("home", TeamHomes::go);
+    }
+
+    // The name only matters if a team can have more than one home.
+    private static LiteralArgumentBuilder<CommandSourceStack> homeCommand(String command, BiFunction<ServerPlayer, @Nullable String, @Nullable Component> action) {
+        return Commands.literal(command)
+                .executes(context -> failed(context.getSource(), action.apply(context.getSource().getPlayerOrException(), null)) ? 0 : 1)
+                .then(word("name").suggests(SUGGEST_HOMES).executes(context -> failed(context.getSource(),
+                        action.apply(context.getSource().getPlayerOrException(), StringArgument.getString(context, "name"))) ? 0 : 1));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> word(String name) {
@@ -213,6 +235,12 @@ public final class TeamCommands {
         source.sendSuccess(() -> Component.translatable("commands.fusionfactions.team.info", team.getFormattedDisplayName(), team.getPlayers().size(), members), false);
         source.sendSuccess(() -> leader == null ? Component.translatable("commands.fusionfactions.team.info.no_leader")
                 : Component.translatable("commands.fusionfactions.team.info.leader", leader.name()), false);
+        // Where a team lives is nobody else's business.
+        boolean moderator = Moderation.isModerator(source);
+        if (moderator || source.getEntity() instanceof ServerPlayer player && Teams.of(player) == team) {
+            TeamData.get(server).homes(team).forEach((name, home) -> source.sendSuccess(() -> Component.translatable("commands.fusionfactions.team.info.home", name,
+                    moderator ? GotoCommand.position(home.place().dimension(), home.place().pos()) : home.position(), home.dimension()), false));
+        }
         return team.getPlayers().size();
     }
 

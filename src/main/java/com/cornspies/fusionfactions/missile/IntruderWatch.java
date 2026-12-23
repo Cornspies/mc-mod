@@ -23,7 +23,7 @@ import net.minecraft.sounds.SoundSource;
 
 // A radar also notices players who aren't on its owner's team (D98) and tells the team where they are, but not who. Once for
 // each of them until they have been gone for a minute, and at most every 30 seconds. Invisible players stay unnoticed.
-final class IntruderWatch {
+public final class IntruderWatch {
     private static final int FORGET_TICKS = 60 * 20;
     private static final int PAUSE_TICKS = 30 * 20;
 
@@ -71,6 +71,17 @@ final class IntruderWatch {
                         0.6F, 0.6F, player.getRandom().nextLong()));
             }
         }
+    }
+
+    // Whether another team has a radar this close to a player. Its power doesn't matter here: it is their base, anyway.
+    public static boolean isIntruder(ServerPlayer player) {
+        ServerLevel level = player.level();
+        int range = MissileConfig.intruderRange();
+        return range > 0 && AirDefenseData.get(level.getServer()).radars(level).stream()
+                .filter(pos -> MissileFlight.horizontalDistance(pos, player.blockPosition()) <= range)
+                .map(level::getBlockEntity).filter(RadarBlockEntity.class::isInstance)
+                .map(radar -> ((RadarBlockEntity) radar).owner().names(level.getServer()))
+                .anyMatch(team -> !team.isEmpty() && !team.contains(player.getScoreboardName()));
     }
 
     // Where the first one is, and how many there are.

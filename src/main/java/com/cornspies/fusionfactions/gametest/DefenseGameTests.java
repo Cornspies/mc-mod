@@ -111,7 +111,7 @@ public final class DefenseGameTests {
                 .thenSucceed();
     }
 
-    private static void place(GameTestHelper helper, BlockPos pos, Block block, Player player) {
+    static void place(GameTestHelper helper, BlockPos pos, Block block, Player player) {
         helper.setBlock(pos, block);
         // As in creative mode, without the start-up time (D86).
         player.getAbilities().instabuild = true;

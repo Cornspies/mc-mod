@@ -1,13 +1,10 @@
-package com.cornspies.fusionfactions.compat.mekanism;
+package com.cornspies.fusionfactions.util;
 
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.CombatConfig;
 import com.cornspies.fusionfactions.registry.ModAttachments;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropData;
-import com.cornspies.fusionfactions.util.Durations;
-
-import mekanism.api.event.MekanismTeleportEvent;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -17,8 +14,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
-// Nobody leaves a fight through one of Mekanism's teleporters, and nobody comes to or leaves a supply crate that way (D100):
-// crates are there to be fought over on foot. Not for players in creative mode.
+// Nobody teleports out of a fight, and nobody comes to or leaves a supply crate that way (D100): crates are there to be fought
+// over on foot. Counts for Mekanism's teleporters (compat.mekanism.MekanismTeleports) and for going to the team's home
+// (team.TeamHomes), not for players in creative mode.
 public final class TeleportLock {
     // Game time until which a player is in a fight. Not saved, and gone after a death.
     public static final class Fight {
@@ -34,31 +32,17 @@ public final class TeleportLock {
         }
     }
 
-    // A teleporter also takes along whoever rides on the entity, without an event of their own.
-    public static void onTeleport(MekanismTeleportEvent event) {
-        Entity entity = event.getEntity();
-        if (entity instanceof ServerPlayer player && player.hasInfiniteMaterials()) {
-            return;
+    // Why an entity, with whoever rides on it, can't teleport there, or null if it can.
+    public static @Nullable Component reason(Entity entity, ServerLevel to, Vec3 target) {
+        if (!(entity.level() instanceof ServerLevel from) || entity instanceof ServerPlayer player && player.hasInfiniteMaterials()) {
+            return null;
         }
-        Component reason = entity.level() instanceof ServerLevel from ? reason(entity, from, event.getTargetLevel(), event.getTarget()) : null;
-        if (reason != null) {
-            event.setCanceled(true);
-            entity.getSelfAndPassengers().forEach(rider -> {
-                if (rider instanceof ServerPlayer player) {
-                    player.sendOverlayMessage(reason);
-                }
-            });
-        }
-    }
-
-    // Why this teleport isn't possible, or null if it is.
-    private static @Nullable Component reason(Entity entity, ServerLevel from, ServerLevel to, Vec3 target) {
         long fight = entity.getSelfAndPassengers().filter(ServerPlayer.class::isInstance)
                 .mapToLong(rider -> rider.getData(ModAttachments.FIGHT).until - now(rider)).max().orElse(0);
         // The setting may have become shorter since the last hit.
         long left = Math.min(fight, CombatConfig.teleportLockTicks());
         if (left > 0) {
-            return Component.translatable("fusionfactions.teleport.fight", Durations.ofTicks(left)).withStyle(ChatFormatting.RED);
+            return Component.translatable("fusionfactions.teleport.fight", Durations.ofSeconds(Math.ceilDiv(left, 20))).withStyle(ChatFormatting.RED);
         }
         if (nearDrop(from, entity.position()) || nearDrop(to, target)) {
             return Component.translatable("fusionfactions.teleport.crate").withStyle(ChatFormatting.RED);

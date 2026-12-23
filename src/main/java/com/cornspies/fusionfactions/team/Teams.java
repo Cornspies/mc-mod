@@ -39,7 +39,7 @@ public final class Teams {
         return leader != null && team.getPlayers().contains(PlayerNames.current(server, leader.id(), leader.name())) ? leader : null;
     }
 
-    private static boolean isLeader(ServerPlayer player, PlayerTeam team) {
+    static boolean isLeader(ServerPlayer player, PlayerTeam team) {
         NameAndId leader = leader(player.level().getServer(), team);
         return leader != null && leader.id().equals(player.getUUID());
     }
@@ -71,9 +71,9 @@ public final class Teams {
         team.setColor(Optional.of(color != null ? color : freeColor(player, scoreboard)));
         scoreboard.addPlayerToTeam(player.getScoreboardName(), team);
         TeamData data = TeamData.get(server);
+        // Whatever an older team of the same name has left, for example because somebody deleted the scoreboard's file.
+        data.forget(team);
         data.setLeader(team, player.nameAndId());
-        // From an older team of the same name.
-        data.invitations.values().forEach(invitations -> invitations.remove(name));
         return null;
     }
 
@@ -220,7 +220,6 @@ public final class Teams {
         if (!isLeader(player, team)) {
             return error("not_leader");
         }
-        TeamData.get(server).setLeader(team, null);
         server.getScoreboard().removePlayerTeam(team);
         return null;
     }
@@ -230,11 +229,11 @@ public final class Teams {
         return max > 0 && team.getPlayers().size() >= max;
     }
 
-    private static long now(ServerPlayer player) {
+    static long now(ServerPlayer player) {
         return player.level().getServer().overworld().getGameTime();
     }
 
-    private static Component error(String key, Object... arguments) {
+    static Component error(String key, Object... arguments) {
         return Component.translatable("commands.fusionfactions.team.error." + key, arguments);
     }
 

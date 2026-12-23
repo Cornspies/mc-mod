@@ -14,7 +14,7 @@ import net.minecraft.commands.Commands;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 // All commands of the mod, under /fusionfactions and, shorter, /ff. The root is open to everyone; every part checks for itself
-// who may use it: team and status are for players, the rest for moderators (Moderation).
+// who may use it: team, home and status are for players, the rest for moderators (Moderation).
 public final class ModCommands {
     private static final List<String> NAMES = List.of(FusionFactions.MODID, "ff");
 
@@ -27,6 +27,7 @@ public final class ModCommands {
     public static LiteralArgumentBuilder<CommandSourceStack> tree(String name) {
         return Commands.literal(name)
                 .then(TeamCommands.build())
+                .then(TeamCommands.home())
                 .then(StatusCommand.build())
                 .then(SupplyDropCommands.build())
                 .then(MissileCommands.build())
