@@ -3,7 +3,7 @@
   "cookingtime": 100,
   "experience": 1.0,
   "group": "lithium_ingot",
-  "ingredient": "fusionfactions:lithium_dust",
+  "ingredient": "#c:dusts/lithium",
   "result": {
     "id": "fusionfactions:lithium_ingot"
   }

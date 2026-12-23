@@ -10,6 +10,7 @@ import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModTags;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -41,10 +42,12 @@ public class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes() {
         // Resources (DESIGN.md §6b.2): ores, raw items and dusts smelt into ingots, faster in a blast furnace. Rare earth
         // and niter are used as they are (rare earth is ground in the crusher).
-        this.smeltAndBlast(List.of(ModItems.RAW_BAUXITE.get(), ModItems.BAUXITE_ORE.get(), ModItems.DEEPSLATE_BAUXITE_ORE.get(),
-                ModItems.ALUMINUM_DUST.get()), ModItems.ALUMINUM_INGOT.get(), 0.7F);
-        this.smeltAndBlast(List.of(ModItems.RAW_LITHIUM.get(), ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get(),
-                ModItems.LITHIUM_DUST.get()), ModItems.LITHIUM_INGOT.get(), 1.0F);
+        this.smeltAndBlast(List.of(ModItems.RAW_BAUXITE.get(), ModItems.BAUXITE_ORE.get(), ModItems.DEEPSLATE_BAUXITE_ORE.get()),
+                ModItems.ALUMINUM_INGOT.get(), 0.7F);
+        this.smeltAndBlastDust("aluminum", ModItems.ALUMINUM_DUST.get(), ModItems.ALUMINUM_INGOT.get(), 0.7F);
+        this.smeltAndBlast(List.of(ModItems.RAW_LITHIUM.get(), ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get()),
+                ModItems.LITHIUM_INGOT.get(), 1.0F);
+        this.smeltAndBlastDust("lithium", ModItems.LITHIUM_DUST.get(), ModItems.LITHIUM_INGOT.get(), 1.0F);
 
         // Power (D67, DESIGN.md §6b.3): crafted, because the machines need power before they can make anything.
         this.shaped(RecipeCategory.REDSTONE, ModItems.COMBUSTION_GENERATOR.get())
@@ -86,7 +89,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModItems.ALUMINUM_INGOT.get()), this.has(ModTags.INGOTS_ALUMINUM))
                 .save(this.output);
 
-        this.smeltAndBlast(List.of(ModItems.SILICON_DUST.get()), ModItems.SILICON.get(), 0.3F);
+        this.smeltAndBlastDust("silicon", ModItems.SILICON_DUST.get(), ModItems.SILICON.get(), 0.3F);
         this.machines();
         this.crushing();
         this.mixing();
@@ -204,15 +207,15 @@ public class ModRecipeProvider extends RecipeProvider {
 
     // Crusher: ores and raw materials into two dusts, quartz and sand into silicon dust.
     private void crushing() {
-        this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(ModItems.RAW_BAUXITE.get()).save(this.output, "aluminum_dust_from_raw_bauxite");
+        this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("raw_materials/aluminum")), 1).save(this.output, "aluminum_dust_from_raw_bauxite");
         this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("ores/aluminum")), 1).save(this.output, "aluminum_dust_from_ore");
         this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 1).input(this.tag(ModTags.INGOTS_ALUMINUM), 1).save(this.output,
                 "aluminum_dust_from_ingot");
-        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(ModItems.RAW_RARE_EARTH.get()).save(this.output,
+        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(this.tag(c("raw_materials/rare_earth")), 1).save(this.output,
                 "rare_earth_dust_from_raw_rare_earth");
         this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(this.tag(c("ores/rare_earth")), 1).save(this.output,
                 "rare_earth_dust_from_ore");
-        this.machine(Machine.CRUSHER, ModItems.LITHIUM_DUST.get(), 2).input(ModItems.RAW_LITHIUM.get()).save(this.output, "lithium_dust_from_raw_lithium");
+        this.machine(Machine.CRUSHER, ModItems.LITHIUM_DUST.get(), 2).input(this.tag(c("raw_materials/lithium")), 1).save(this.output, "lithium_dust_from_raw_lithium");
         this.machine(Machine.CRUSHER, ModItems.LITHIUM_DUST.get(), 2).input(this.tag(c("ores/lithium")), 1).save(this.output, "lithium_dust_from_ore");
         this.machine(Machine.CRUSHER, ModItems.NITER.get(), 5).input(this.tag(c("ores/niter")), 1).save(this.output, "niter_from_ore");
         this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 2).input(this.tag(Tags.Items.GEMS_QUARTZ), 1).save(this.output, "silicon_dust_from_quartz");
@@ -420,17 +423,27 @@ public class ModRecipeProvider extends RecipeProvider {
     }
 
     private void smeltAndBlast(List<ItemLike> inputs, ItemLike result, float experience) {
-        String resultName = getItemName(result);
         for (ItemLike input : inputs) {
-            String suffix = "_" + getItemName(input);
-            SimpleCookingRecipeBuilder.smelting(Ingredient.of(input), RecipeCategory.MISC, CookingBookCategory.MISC, result, experience, 200)
-                    .group(resultName)
-                    .unlockedBy(getHasName(input), this.has(input))
-                    .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id(resultName + "_from_smelting" + suffix)));
-            SimpleCookingRecipeBuilder.blasting(Ingredient.of(input), RecipeCategory.MISC, CookingBookCategory.MISC, result, experience, 100)
-                    .group(resultName)
-                    .unlockedBy(getHasName(input), this.has(input))
-                    .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id(resultName + "_from_blasting" + suffix)));
+            this.smeltAndBlast(Ingredient.of(input), this.has(input), input, result, experience);
         }
+    }
+
+    // Any mod's dust of the material, not just ours.
+    private void smeltAndBlastDust(String material, ItemLike ours, ItemLike result, float experience) {
+        this.smeltAndBlast(this.tag(c("dusts/" + material)), this.has(c("dusts/" + material)), ours, result, experience);
+    }
+
+    // The recipes are named after the given input.
+    private void smeltAndBlast(Ingredient ingredient, Criterion<?> unlock, ItemLike input, ItemLike result, float experience) {
+        String resultName = getItemName(result);
+        String suffix = "_" + getItemName(input);
+        SimpleCookingRecipeBuilder.smelting(ingredient, RecipeCategory.MISC, CookingBookCategory.MISC, result, experience, 200)
+                .group(resultName)
+                .unlockedBy(getHasName(input), unlock)
+                .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id(resultName + "_from_smelting" + suffix)));
+        SimpleCookingRecipeBuilder.blasting(ingredient, RecipeCategory.MISC, CookingBookCategory.MISC, result, experience, 100)
+                .group(resultName)
+                .unlockedBy(getHasName(input), unlock)
+                .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id(resultName + "_from_blasting" + suffix)));
     }
 }

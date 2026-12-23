@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fusionfactions:aluminum_dust"
+            "items": "#c:dusts/aluminum"
           }
         ]
       },

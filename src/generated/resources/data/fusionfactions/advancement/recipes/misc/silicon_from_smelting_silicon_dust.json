@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fusionfactions:silicon_dust"
+            "items": "#c:dusts/silicon"
           }
         ]
       },

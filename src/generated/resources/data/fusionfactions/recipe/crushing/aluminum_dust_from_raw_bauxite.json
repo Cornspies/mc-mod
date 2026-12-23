@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 1,
-      "ingredient": "fusionfactions:raw_bauxite"
+      "ingredient": "#c:raw_materials/aluminum"
     }
   ],
   "result": {

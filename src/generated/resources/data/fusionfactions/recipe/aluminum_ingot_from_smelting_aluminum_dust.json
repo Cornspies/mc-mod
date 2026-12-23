@@ -3,7 +3,7 @@
   "cookingtime": 200,
   "experience": 0.7,
   "group": "aluminum_ingot",
-  "ingredient": "fusionfactions:aluminum_dust",
+  "ingredient": "#c:dusts/aluminum",
   "result": {
     "id": "fusionfactions:aluminum_ingot"
   }

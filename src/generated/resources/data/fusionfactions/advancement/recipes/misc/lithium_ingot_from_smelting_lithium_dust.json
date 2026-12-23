@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fusionfactions:lithium_dust"
+            "items": "#c:dusts/lithium"
           }
         ]
       },

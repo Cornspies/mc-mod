@@ -3,7 +3,7 @@
   "cookingtime": 100,
   "experience": 0.3,
   "group": "silicon",
-  "ingredient": "fusionfactions:silicon_dust",
+  "ingredient": "#c:dusts/silicon",
   "result": {
     "id": "fusionfactions:silicon"
   }
