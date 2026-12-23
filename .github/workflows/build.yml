@@ -28,6 +28,21 @@ jobs:
           # The open source cache. The default ("enhanced") is closed source and has its own terms of use.
           cache-provider: basic
 
+      # Mekanism has no published build for Minecraft 26.x yet (DESIGN.md D81), so we build the commit that
+      # gradle.properties pins. That takes a few minutes, but only when the pin changes: the result is cached.
+      - name: Read which Mekanism we need
+        id: mekanism
+        run: echo "key=$(grep -E '^(minecraft_version|mekanism_version|mekanism_commit)=' gradle.properties | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Mekanism
+        uses: actions/cache@v6
+        with:
+          path: .mekanism/maven
+          key: mekanism-${{ steps.mekanism.outputs.key }}-${{ hashFiles('tools/build_mekanism.py') }}
+
+      - name: Build Mekanism
+        run: python3 tools/build_mekanism.py
+
       - name: Build with Gradle
         run: ./gradlew build
 

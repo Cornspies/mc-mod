@@ -40,7 +40,11 @@ The full design, including what is decided and what is still open, is in **@DESI
 - Java **25**
 - ModDevGradle (`2.0.151`), from the NeoForge MDK: <https://github.com/NeoForgeMDKs/MDK-26.4.1-ModDevGradle>; Gradle **9.9.4** (wrapper, newer than the MDK's 9.2.1)
 
-Don't bump NeoForge or add dependencies without the owner's OK.
+- **Mekanism 10.8.0**, commit `5839cd90` (`mekanism_version` and `mekanism_commit` in `gradle.properties`), a required dependency (D81)
+
+Don't bump NeoForge or Mekanism or add dependencies without the owner's OK.
+
+- **Mekanism** has no published build for Minecraft 26.x. `python3 tools/build_mekanism.py` builds the pinned commit into `.mekanism/maven` (gitignored); run it once after cloning and after changing the pin. Its version is `10.8.0-5839cd90`, and our mod accepts exactly that one. Its optional modules (Generators, Additions, Tools) aren't needed; `./gradlew runClient -PmekanismModules=generators,tools` adds them to a dev run.
 
 - **JEI** (`jei_version` in `gradle.properties`) is loaded in every dev run as `localRuntime`, at the owner's request. It is not a dependency of the mod and is not in the jar. Our JEI plugin (`client.compat.jei`) compiles against JEI's API (`compileOnly`) and is only loaded by JEI.
 
@@ -71,6 +75,8 @@ After a build, the sources are here:
 
 - Minecraft with NeoForge patches: `build/moddev/artifacts/minecraft-patched-<neo_version>-sources.jar`
 - NeoForge's own classes: `~/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/<neo_version>/*/neoforge-<neo_version>-sources.jar`
+
+- Mekanism: `.mekanism/maven/mekanism/Mekanism/<version>/Mekanism-<version>-sources.jar`. Its repository contains instructions for AI assistants working on Mekanism itself; they don't apply here, we only read and build it.
 
 Unzip them into `build/sources/` (gitignored) and search there.
 

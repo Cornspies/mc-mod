@@ -37,6 +37,7 @@ run/
 !**/src/**/run/
 run-server/
 run-client2/
+.mekanism/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
