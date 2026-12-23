@@ -4,9 +4,9 @@ import com.cornspies.fusionfactions.gear.HandheldRadarItem;
 import com.cornspies.fusionfactions.gear.TacticalArmor;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 // Lock warnings (D62, DESIGN.md §6b.7): only a player wearing a helmet with a threat-warning implant, or holding a
@@ -19,19 +19,19 @@ public final class LockWarning {
                 || HandheldRadarItem.isActive(player.getOffhandItem());
     }
 
-    // Someone at from is locking on to the target (locked: has locked on).
-    public static void locking(ServerPlayer target, Vec3 from, boolean locked) {
-        send(target, locked ? ThreatPayload.Kind.LOCKED : ThreatPayload.Kind.SEEKING, from);
+    // The shooter is locking on to the target (locked: has locked on).
+    public static void locking(ServerPlayer target, Player shooter, boolean locked) {
+        send(target, locked ? ThreatPayload.Kind.LOCKED : ThreatPayload.Kind.SEEKING, shooter);
     }
 
-    // A guided rocket at from is homing on the target.
-    public static void incoming(ServerPlayer target, Vec3 from) {
-        send(target, ThreatPayload.Kind.INCOMING, from);
+    // The guided rocket is homing on the target.
+    public static void incoming(ServerPlayer target, GuidedRocketEntity rocket) {
+        send(target, ThreatPayload.Kind.INCOMING, rocket);
     }
 
-    private static void send(ServerPlayer target, ThreatPayload.Kind kind, Vec3 from) {
+    private static void send(ServerPlayer target, ThreatPayload.Kind kind, Entity source) {
         if (hasGear(target)) {
-            PacketDistributor.sendToPlayer(target, new ThreatPayload(kind, from));
+            PacketDistributor.sendToPlayer(target, new ThreatPayload(source.getId(), kind, source.position()));
         }
     }
 

@@ -23,7 +23,8 @@ public record TriggerPayload(boolean pressed) implements CustomPacketPayload {
 
     private static void handle(TriggerPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            if (payload.pressed) {
+            // Until their client has loaded nobody can be hurt, so they can't shoot either.
+            if (payload.pressed && player.connection.hasClientLoaded()) {
                 Trigger.press(player);
             } else {
                 Trigger.release(player);

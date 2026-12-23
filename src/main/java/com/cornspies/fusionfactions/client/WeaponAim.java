@@ -36,9 +36,6 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 // The client side of aiming is only visual; the server knows from the item use who aims (spread, speed).
 public final class WeaponAim {
     private static final int[] SCOPE_LEVELS = { 3, 6 };
-    // Ticks to raise the weapon to the eye.
-    private static final int AIM_TICKS = 4;
-
     // Black with a transparent round lens, from tools/scope_overlay.py.
     private static final Identifier SCOPE_TEXTURE = FusionFactions.id("textures/gui/sniper_scope.png");
     // Size of the scope texture as a share of the screen height (or width, if that is smaller).
@@ -101,7 +98,7 @@ public final class WeaponAim {
     public static void onClientTick(ClientTickEvent.Post event) {
         ItemStack weapon = aimedWeapon();
         previousProgress = progress;
-        progress = Math.clamp(progress + (weapon != null ? 1.0F : -1.0F) / AIM_TICKS, 0.0F, 1.0F);
+        progress = Math.clamp(progress + (weapon != null ? 1.0F : -1.0F) / WeaponItem.AIM_TICKS, 0.0F, 1.0F);
         previousKick = kick;
         kick *= 0.5F;
 
@@ -207,7 +204,8 @@ public final class WeaponAim {
         if (zoom != 1.0F) {
             double base = event.getMouseSensitivity() * 0.6 + 0.2;
             double scaled = base / Math.cbrt(zoom);
-            event.setMouseSensitivity(Math.max(0.0, (scaled - 0.2) / 0.6));
+            // Below 0 for players with a low setting, which is fine: the turn speed stays above 0.
+            event.setMouseSensitivity((scaled - 0.2) / 0.6);
         }
     }
 

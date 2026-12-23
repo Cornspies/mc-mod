@@ -1,6 +1,7 @@
 package com.cornspies.fusionfactions.client;
 
-import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import com.cornspies.fusionfactions.registry.ModSounds;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlers
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 // The lock warning (D62, DESIGN.md §6b.7) for a player with warning gear, from the server's ThreatPayloads: a warning
-// at the top of the screen, an arrow around the crosshair pointing towards the threat, and a tone that gets faster
+// at the top of the screen, an arrow around the crosshair pointing towards each threat, and a tone that gets faster
 // from "seeking" to "locked" to "rocket incoming". A threat the server stops reporting fades after a moment.
 public final class ThreatWarningHud {
     // The server repeats a threat every 4 ticks; one missing for this long is over.
@@ -28,10 +29,11 @@ public final class ThreatWarningHud {
     private static final int DANGER_COLOR = 0xFFFF3030;
     private static final int TEXT_Y = 40;
 
-    private record Threat(Vec3 from, long expires) {
+    private record Threat(ThreatPayload.Kind kind, Vec3 from, long expires) {
     }
 
-    private static final Map<ThreatPayload.Kind, Threat> THREATS = new EnumMap<>(ThreatPayload.Kind.class);
+    // By the entity id of the shooter or rocket.
+    private static final Map<Integer, Threat> THREATS = new HashMap<>();
     private static long ticks;
     private static int toneTimer;
 
@@ -41,7 +43,7 @@ public final class ThreatWarningHud {
 
     private static void handle(ThreatPayload payload, IPayloadContext context) {
         boolean worse = worst() == null || worst().ordinal() < payload.kind().ordinal();
-        THREATS.put(payload.kind(), new Threat(payload.from(), ticks + EXPIRE_TICKS));
+        THREATS.put(payload.source(), new Threat(payload.kind(), payload.from(), ticks + EXPIRE_TICKS));
         if (worse) {
             toneTimer = 0;
         }
@@ -53,9 +55,9 @@ public final class ThreatWarningHud {
 
     private static ThreatPayload.Kind worst() {
         ThreatPayload.Kind worst = null;
-        for (ThreatPayload.Kind kind : THREATS.keySet()) {
-            if (worst == null || kind.ordinal() > worst.ordinal()) {
-                worst = kind;
+        for (Threat threat : THREATS.values()) {
+            if (worst == null || threat.kind().ordinal() > worst.ordinal()) {
+                worst = threat.kind();
             }
         }
         return worst;
@@ -95,23 +97,31 @@ public final class ThreatWarningHud {
         if (player == null || worst == null || minecraft.gui.hud.isHidden()) {
             return;
         }
-        Threat threat = THREATS.get(worst);
-        int color = worst == ThreatPayload.Kind.SEEKING ? SEEKING_COLOR : DANGER_COLOR;
         // Incoming rockets flash.
         boolean visible = worst != ThreatPayload.Kind.INCOMING || (ticks / 3) % 2 == 0;
-        int x = graphics.guiWidth() / 2;
-        int y = graphics.guiHeight() / 2;
         if (visible) {
-            graphics.centeredText(minecraft.font, Component.translatable("hud.fusionfactions.warning." + worst.name().toLowerCase()), x, TEXT_Y, color);
+            graphics.centeredText(minecraft.font, Component.translatable("hud.fusionfactions.warning." + worst.name().toLowerCase(Locale.ROOT)),
+                    graphics.guiWidth() / 2, TEXT_Y, color(worst));
         }
-        // The arrow points towards the threat, seen from above: up is straight ahead.
         float partialTick = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
+        for (Threat threat : THREATS.values()) {
+            drawArrow(graphics, player, threat, partialTick);
+        }
+    }
+
+    private static int color(ThreatPayload.Kind kind) {
+        return kind == ThreatPayload.Kind.SEEKING ? SEEKING_COLOR : DANGER_COLOR;
+    }
+
+    // The arrow points towards the threat, seen from above: up is straight ahead.
+    private static void drawArrow(GuiGraphicsExtractor graphics, Player player, Threat threat, float partialTick) {
+        int color = color(threat.kind());
         Vec3 to = threat.from().subtract(player.getEyePosition(partialTick));
         float bearing = (float) Math.toDegrees(Mth.atan2(-to.x, to.z));
         float relative = Mth.wrapDegrees(bearing - player.getViewYRot(partialTick));
         var pose = graphics.pose();
         pose.pushMatrix();
-        pose.translate(x, y);
+        pose.translate(graphics.guiWidth() / 2, graphics.guiHeight() / 2);
         pose.rotate((float) Math.toRadians(relative));
         pose.translate(0.0F, -ARROW_RADIUS);
         // A triangle pointing outwards, from rows of shrinking width.

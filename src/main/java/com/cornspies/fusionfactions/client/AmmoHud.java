@@ -1,10 +1,14 @@
 package com.cornspies.fusionfactions.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.cornspies.fusionfactions.weapon.WeaponItem;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,9 +16,11 @@ import net.minecraft.world.item.ItemStack;
 public final class AmmoHud {
     private static final int COLOR = 0xFFFFFFFF;
     private static final int COLOR_EMPTY = 0xFFFF5555;
-    // Just right of the hotbar, which is 182 pixels wide and centered.
+    // Just beside the hotbar, which is 182 pixels wide and centered.
     private static final int OFFSET_X = 98;
     private static final int OFFSET_Y = 15;
+    private static final int LINE_HEIGHT = 10;
+    private static final int GAP = 6;
 
     public static void render(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -27,17 +33,33 @@ public final class AmmoHud {
             return;
         }
         int ammo = WeaponItem.getAmmo(stack);
-        int magazine = weapon.stats(stack).magazineSize();
-        Component text;
+        List<Component> parts = new ArrayList<>();
+        parts.add(Component.translatable("hud.fusionfactions.ammo", ammo, weapon.stats(stack).magazineSize()));
         if (WeaponItem.isReloading(stack)) {
-            text = Component.translatable("hud.fusionfactions.reloading", ammo, magazine);
-        } else if (player.hasInfiniteMaterials()) {
-            text = Component.translatable("hud.fusionfactions.ammo.infinite", ammo, magazine);
-        } else {
-            text = Component.translatable("hud.fusionfactions.ammo", ammo, magazine, weapon.countAmmo(player));
+            parts.add(Component.translatable("hud.fusionfactions.reloading"));
+        } else if (!player.hasInfiniteMaterials()) {
+            parts.add(Component.translatable("hud.fusionfactions.ammo.spare", weapon.countAmmo(player)));
         }
-        graphics.text(minecraft.font, text, graphics.guiWidth() / 2 + OFFSET_X, graphics.guiHeight() - OFFSET_Y,
-                ammo > 0 ? COLOR : COLOR_EMPTY, true);
+        int color = ammo > 0 ? COLOR : COLOR_EMPTY;
+        int middle = graphics.guiWidth() / 2;
+        int y = graphics.guiHeight() - OFFSET_Y;
+        // Right of the hotbar, or left of it if a left-handed player's off-hand slot is on the right.
+        boolean left = player.getMainArm() == HumanoidArm.LEFT && !player.getOffhandItem().isEmpty();
+        int width = parts.stream().mapToInt(minecraft.font::width).sum() + GAP * (parts.size() - 1);
+        if (width <= middle - OFFSET_X) {
+            int x = left ? middle - OFFSET_X - width : middle + OFFSET_X;
+            for (Component part : parts) {
+                graphics.text(minecraft.font, part, x, y, color, true);
+                x += minecraft.font.width(part) + GAP;
+            }
+            return;
+        }
+        // Too little room in a small window: one above the other.
+        y -= LINE_HEIGHT * (parts.size() - 1) / 2;
+        for (Component part : parts) {
+            graphics.text(minecraft.font, part, left ? middle - OFFSET_X - minecraft.font.width(part) : middle + OFFSET_X, y, color, true);
+            y += LINE_HEIGHT;
+        }
     }
 
     private AmmoHud() {

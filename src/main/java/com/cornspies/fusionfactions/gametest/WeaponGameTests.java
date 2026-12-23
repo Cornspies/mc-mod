@@ -116,6 +116,7 @@ public final class WeaponGameTests {
     // Underwater, a pig 13.5 blocks away is out of range.
     private static void pistolRangeUnderwater(GameTestHelper helper) {
         Shot shot = shootAtPig(helper, 14, true);
+        helper.assertValueEqual(WeaponItem.getAmmo(shot.player().getMainHandItem()), ModItems.PISTOL.get().baseStats().magazineSize() - 1, "rounds left");
         helper.runAfterDelay(40, () -> {
             helper.assertTrue(shot.pig().getHealth() >= shot.pig().getMaxHealth(), "the pig should be out of range underwater");
             helper.succeed();

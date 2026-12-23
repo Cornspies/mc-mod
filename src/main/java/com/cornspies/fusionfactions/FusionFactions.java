@@ -16,6 +16,7 @@ import com.cornspies.fusionfactions.gametest.TriggerGameTests;
 import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponGameTests;
+import com.cornspies.fusionfactions.gear.TacticalHelmetItem;
 import com.cornspies.fusionfactions.missile.MissileCommands;
 import com.cornspies.fusionfactions.missile.MissileManager;
 import com.cornspies.fusionfactions.missile.RaidWindows;
@@ -105,6 +106,8 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(MissileManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(MissileCommands::register);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(BulletEntity::onShieldBlock);
+        NeoForge.EVENT_BUS.addListener(TacticalHelmetItem::onAnvilUpdate);
         NeoForge.EVENT_BUS.addListener(Trigger::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(LockOn::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ModRecipes::sendToClients);

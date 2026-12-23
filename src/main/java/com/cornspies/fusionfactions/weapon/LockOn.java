@@ -84,12 +84,12 @@ public final class LockOn {
             state.sentTargetId = state.targetId;
             state.sentProgress = progress;
             if (newlyLocked && player.level().getEntity(state.targetId) instanceof ServerPlayer target) {
-                LockWarning.locking(target, player.position(), true);
+                LockWarning.locking(target, player, true);
                 return;
             }
         }
         if (state.targetId >= 0 && state.age % WARNING_INTERVAL == 0 && player.level().getEntity(state.targetId) instanceof ServerPlayer target) {
-            LockWarning.locking(target, player.position(), locked);
+            LockWarning.locking(target, player, locked);
         }
     }
 
@@ -120,7 +120,7 @@ public final class LockOn {
 
     // In range, near the crosshair and in sight (eyes or middle of the body).
     public static boolean isAimedAt(Player shooter, Player target, double range) {
-        if (target == shooter || !target.isAlive() || target.isSpectator()) {
+        if (target == shooter || !target.isAlive() || target.isSpectator() || !isEnemy(shooter, target)) {
             return false;
         }
         Vec3 eye = shooter.getEyePosition();
@@ -132,6 +132,12 @@ public final class LockOn {
         Vec3 head = target.getEyePosition();
         boolean nearCrosshair = angle(shooter, middle) <= cone || angle(shooter, head) <= cone;
         return nearCrosshair && (canSee(shooter, middle) || canSee(shooter, head));
+    }
+
+    // Team mates, players the shooter can't hurt anyway and invisible ones can't be locked on to: with a mate next to the
+    // enemy, or in the way, the nearest player to the crosshair is often the wrong one.
+    private static boolean isEnemy(Player shooter, Player target) {
+        return !shooter.isAlliedTo(target) && shooter.canHarmPlayer(target) && !target.getAbilities().invulnerable && !target.isInvisible();
     }
 
     private static Vec3 center(Player player) {

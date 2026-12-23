@@ -118,7 +118,7 @@ public final class ModItems {
 
     // Lock warning gear (D62, D63, DESIGN.md §6b.7).
     public static final DeferredItem<TacticalHelmetItem> TACTICAL_HELMET = ITEMS.registerItem("tactical_helmet", TacticalHelmetItem::new,
-            properties -> properties.humanoidArmor(TacticalArmor.MATERIAL, ArmorType.HELMET));
+            properties -> properties.humanoidArmor(TacticalArmor.MATERIAL, ArmorType.HELMET).setNoCombineRepair());
     public static final DeferredItem<Item> THREAT_WARNING_IMPLANT = ITEMS.registerSimpleItem("threat_warning_implant", properties -> properties.stacksTo(16));
     public static final DeferredItem<HandheldRadarItem> HANDHELD_RADAR = ITEMS.registerItem("handheld_radar", HandheldRadarItem::new,
             properties -> properties.stacksTo(1));

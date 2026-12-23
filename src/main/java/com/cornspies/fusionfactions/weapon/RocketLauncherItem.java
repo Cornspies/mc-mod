@@ -21,7 +21,7 @@ public class RocketLauncherItem extends WeaponItem {
     }
 
     @Override
-    protected void shoot(ServerLevel level, Player player, ItemStack stack, WeaponStats stats) {
-        level.addFreshEntity(new GuidedRocketEntity(level, player, stats, LockOn.lockedTarget(player)));
+    protected void shoot(ServerLevel level, Player player, ItemStack stack, WeaponStats stats, Trigger.Aim aim) {
+        level.addFreshEntity(new GuidedRocketEntity(level, player, stats, aim, LockOn.lockedTarget(player)));
     }
 }

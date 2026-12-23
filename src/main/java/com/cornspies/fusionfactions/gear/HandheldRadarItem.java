@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.RocketConfig;
+import com.cornspies.fusionfactions.registry.ModAttachments;
 import com.cornspies.fusionfactions.registry.ModDataComponents;
 
 import net.minecraft.ChatFormatting;
@@ -25,7 +26,7 @@ public class HandheldRadarItem extends Item {
     public static final int CAPACITY = 100_000;
     // FE per tick a charger may put in.
     public static final int MAX_INSERT = 2_000;
-    // The charge is taken once a second, so the stack isn't resent to the client every tick.
+    // The charge is taken after every second it was held, so the stack isn't resent to the client every tick.
     private static final int DRAIN_INTERVAL = 20;
     private static final int BAR_COLOR = 0x55FFFF;
 
@@ -45,12 +46,14 @@ public class HandheldRadarItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
         boolean held = slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND;
-        if (!held || !(owner instanceof Player player) || player.hasInfiniteMaterials() || level.getGameTime() % DRAIN_INTERVAL != 0) {
+        if (!held || !isActive(stack) || !(owner instanceof Player player) || player.hasInfiniteMaterials() || !level.tickRateManager().runsNormally()) {
             return;
         }
-        int energy = energy(stack);
-        if (energy > 0) {
-            stack.set(ModDataComponents.ENERGY.get(), Math.max(0, energy - RocketConfig.radarDrain() * DRAIN_INTERVAL));
+        // Counted per player: with a fixed tick, putting the radar away for just that tick would save the whole second.
+        int ticks = player.getData(ModAttachments.RADAR_TICKS) + 1;
+        player.setData(ModAttachments.RADAR_TICKS, ticks % DRAIN_INTERVAL);
+        if (ticks >= DRAIN_INTERVAL) {
+            stack.set(ModDataComponents.ENERGY.get(), Math.max(0, energy(stack) - RocketConfig.radarDrain() * DRAIN_INTERVAL));
         }
     }
 

@@ -9,7 +9,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -27,11 +29,32 @@ public final class WeaponKeys {
     private static boolean triggerHeld;
     private static boolean triggerPulled;
     private static int triggerHeldTicks;
+    // The weapon the trigger is held on; another one spins up from the start, as on the server (Trigger).
+    private static Item triggerItem;
+    // The attack button was clicked since the last tick, however briefly.
+    private static boolean clicked;
+    // The attack button is held down for something else (mining with a pickaxe): a gun that comes into the hand
+    // meanwhile doesn't fire until the button is pressed again.
+    private static boolean buttonTaken;
+    // The hotbar slot at the end of the last tick.
+    private static int lastSlot;
 
     public static void register(RegisterKeyMappingsEvent event) {
         event.registerCategory(CATEGORY);
         event.register(RELOAD);
         event.register(WeaponAim.ZOOM);
+    }
+
+    // Before vanilla looks at the attack button: it throws clicks away while the player aims. With a gun in hand a click
+    // means nothing else.
+    public static void beforeClientTick(ClientTickEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        clicked = false;
+        if (minecraft.gui.screen() == null && holdsWeapon(minecraft.player)) {
+            while (minecraft.options.keyAttack.consumeClick()) {
+                clicked = true;
+            }
+        }
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -48,16 +71,33 @@ public final class WeaponKeys {
             triggerPulled = false;
             return;
         }
+        Item item = player.getMainHandItem().getItem();
+        boolean button = minecraft.options.keyAttack.isDown();
+        buttonTaken = button && !clicked && (buttonTaken || !holdsWeapon(player));
+        boolean ready = minecraft.gui.screen() == null && holdsWeapon(player) && !player.isSpectator();
+        boolean down = ready && button && !buttonTaken;
+        // With the "toggle" setting for the attack button, the click that switches an automatic gun off is no new pull.
+        boolean switchedOff = triggerHeld && !down && item instanceof WeaponItem weapon && weapon.baseStats().automatic();
+        triggerPulled = down && !triggerHeld || ready && clicked && !switchedOff;
         // Tell the server only about changes; it fires on its own ticks while the trigger is held.
-        boolean down = minecraft.gui.screen() == null && minecraft.options.keyAttack.isDown() && holdsWeapon(player) && !player.isSpectator();
-        triggerPulled = down && !triggerHeld;
-        if (down != triggerHeld) {
-            ClientPacketDistributor.sendToServer(new TriggerPayload(down));
-            triggerHeldTicks = 0;
-        } else if (down) {
-            triggerHeldTicks++;
+        if (triggerPulled) {
+            if (triggerHeld) {
+                ClientPacketDistributor.sendToServer(new TriggerPayload(false));
+            }
+            int slot = player.getInventory().getSelectedSlot();
+            if (slot != lastSlot) {
+                // Vanilla tells the server about a hotbar key one tick later, and the last gun would fire.
+                player.connection.send(new ServerboundSetCarriedItemPacket(slot));
+            }
+            ClientPacketDistributor.sendToServer(new TriggerPayload(true));
         }
+        if (!down && (triggerHeld || triggerPulled)) {
+            ClientPacketDistributor.sendToServer(new TriggerPayload(false));
+        }
+        triggerHeldTicks = triggerPulled || item != triggerItem ? 0 : triggerHeldTicks + 1;
         triggerHeld = down;
+        triggerItem = item;
+        lastSlot = player.getInventory().getSelectedSlot();
     }
 
     // With a weapon in hand, the attack button doesn't hit, mine or swing.
@@ -65,6 +105,8 @@ public final class WeaponKeys {
         if (event.isAttack() && holdsWeapon(Minecraft.getInstance().player)) {
             event.setCanceled(true);
             event.setSwingHand(false);
+            // Switching from a pickaxe while mining: vanilla would think it still mines and not let the player aim.
+            Minecraft.getInstance().gameMode.stopDestroyBlock();
         }
     }
 
@@ -76,7 +118,7 @@ public final class WeaponKeys {
         return triggerHeld;
     }
 
-    // The trigger was pulled this tick.
+    // The trigger was pulled this tick. It can be released again already.
     public static boolean triggerPulled() {
         return triggerPulled;
     }

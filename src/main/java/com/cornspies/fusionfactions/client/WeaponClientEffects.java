@@ -1,5 +1,8 @@
 package com.cornspies.fusionfactions.client;
 
+import org.jspecify.annotations.Nullable;
+
+import com.cornspies.fusionfactions.weapon.Trigger;
 import com.cornspies.fusionfactions.weapon.WeaponItem;
 import com.cornspies.fusionfactions.weapon.WeaponStats;
 
@@ -7,8 +10,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 // Cosmetic shot feedback on the shooter's own client (D22): recoil and the fire sound, shown right away instead of
@@ -16,29 +21,73 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 // actually fired and hit. Guns have no muzzle flash or tracer: their pellets are the only thing to see (owner,
 // 2026-11-07, client.BulletRenderer). A rocket launcher leaves a back blast; underwater the muzzle puffs bubbles.
 public final class WeaponClientEffects {
-    private static int cooldown;
+    // After this many ticks without a shot, the server's count of rounds has arrived.
+    private static final int COUNT_SETTLES_TICKS = 20;
+
+    // Ticks this client has run.
+    private static long clock;
+    private static Trigger.Cooldowns cooldowns = new Trigger.Cooldowns();
+    // Ticks for which the last pull still counts, and the weapon it was made with, as on the server (Trigger).
+    private static int pullTicks;
+    private static @Nullable Item pulledWeapon;
+    // Rounds left in the weapon in hand. The server's count comes a moment late, so the last shots of a fast gun would
+    // be shown twice; this one goes down with every shot shown.
+    private static int rounds;
+    private static int serverRounds;
+    private static int countedSlot = -1;
+    private static @Nullable Item countedWeapon;
+    private static long lastShot;
 
     public static void onClientTick(ClientTickEvent.Post event) {
-        if (cooldown > 0) {
-            cooldown--;
-        }
+        clock++;
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.level == null || !WeaponKeys.triggerHeld()
-                || !(player.getMainHandItem().getItem() instanceof WeaponItem weapon)) {
+        if (player == null || minecraft.level == null || !(player.getMainHandItem().getItem() instanceof WeaponItem weapon)) {
+            pullTicks = 0;
+            countedSlot = -1;
             return;
         }
         ItemStack stack = player.getMainHandItem();
         WeaponStats stats = weapon.stats(stack);
-        // Same rules as WeaponItem.tryFire: holding only repeats on automatic weapons and never interrupts a reload.
-        if (!WeaponKeys.triggerPulled() && (!stats.automatic() || WeaponItem.isReloading(stack))) {
+        countRounds(player, stack);
+        if (WeaponKeys.triggerPulled()) {
+            pullTicks = Trigger.PULL_TICKS;
+            pulledWeapon = weapon;
+        } else if (weapon != pulledWeapon) {
+            pullTicks = 0;
+        }
+        boolean pulled = pullTicks > 0;
+        // Same rules as WeaponItem.triggerTick and tryFire.
+        boolean wantsShot = (pulled || WeaponKeys.triggerHeld()) && !WeaponItem.isOffHandBusy(player)
+                && WeaponItem.wantsShot(stats, pulled, WeaponKeys.triggerHeldTicks());
+        if (wantsShot && cooldowns.isWaiting(weapon, clock)) {
+            pullTicks = Math.max(0, pullTicks - 1);
             return;
         }
-        if (cooldown > 0 || WeaponItem.getAmmo(stack) <= 0 || WeaponKeys.triggerHeldTicks() < stats.spinUpTicks()) {
+        pullTicks = 0;
+        if (!wantsShot || WeaponItem.isReloading(stack) && !pulled || WeaponKeys.triggerHeldTicks() < stats.spinUpTicks() || rounds <= 0) {
             return;
         }
-        cooldown = stats.fireIntervalTicks();
+        cooldowns.fired(weapon, clock, stats.fireIntervalTicks());
+        rounds--;
+        lastShot = clock;
         shotEffects(minecraft.level, player, stats);
+    }
+
+    private static void countRounds(LocalPlayer player, ItemStack stack) {
+        int synced = WeaponItem.getAmmo(stack);
+        int slot = player.getInventory().getSelectedSlot();
+        boolean settled = clock - lastShot > COUNT_SETTLES_TICKS;
+        if (slot != countedSlot || stack.getItem() != countedWeapon || synced > serverRounds || synced < rounds || settled) {
+            rounds = synced;
+        }
+        serverRounds = synced;
+        countedSlot = slot;
+        countedWeapon = stack.getItem();
+    }
+
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        cooldowns = new Trigger.Cooldowns();
     }
 
     private static void shotEffects(ClientLevel level, LocalPlayer player, WeaponStats stats) {

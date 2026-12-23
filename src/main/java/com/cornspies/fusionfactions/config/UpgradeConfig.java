@@ -34,6 +34,8 @@ public final class UpgradeConfig {
                 UpgradeType.RELOAD, UpgradeType.RANGE));
         DEFAULT_FIELDS.put("gatling_gun", Set.of(UpgradeType.PENETRATION, UpgradeType.MAGAZINE, UpgradeType.RECOIL, UpgradeType.RELOAD,
                 UpgradeType.ACCURACY, UpgradeType.SIGHT));
+        // Range raises its lock range (DESIGN.md §6b.6).
+        DEFAULT_FIELDS.put("rocket_launcher", Set.of(UpgradeType.RELOAD, UpgradeType.RANGE, UpgradeType.SIGHT));
     }
 
     private static final Map<UpgradeType, String> VALUE_COMMENTS = Map.of(
@@ -78,7 +80,8 @@ public final class UpgradeConfig {
     // Effect of one tier, as configured. Before the config is loaded (e.g. in the main menu) the defaults apply.
     public static double value(UpgradeType type, int tier) {
         List<? extends Number> values = get(VALUES.get(type));
-        return values.get(tier - 1).doubleValue();
+        // NeoForge doesn't check the length of a list it reads from the file.
+        return tier <= values.size() ? values.get(tier - 1).doubleValue() : type.defaultValue(tier);
     }
 
     // Whether a weapon (by item name) accepts an upgrade type.

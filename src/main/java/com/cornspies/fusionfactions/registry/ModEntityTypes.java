@@ -30,7 +30,10 @@ public final class ModEntityTypes {
                     .noLootTable()
                     .sized(0.125F, 0.125F)
                     .clientTrackingRange(8)
-                    .updateInterval(2)
+                    // Clients fly bullets themselves; a deflected one is sent right away. As often as vanilla's arrows.
+                    .updateInterval(20)
+                    .dontTrackDeltas()
+                    .noSave()
                     .noSummon());
 
     // Only spawned by missile flights (DESIGN.md §6.5). Tracked from far away, since it's meant to be seen. As big
@@ -54,8 +57,10 @@ public final class ModEntityTypes {
                     .clientTrackingRange(10)
                     .updateInterval(1)
                     .fireImmune()
+                    .noSave()
                     .noSummon());
 
+    // An interceptor's homing shot (DESIGN.md §6.9).
     public static final DeferredHolder<EntityType<?>, EntityType<InterceptorRocketEntity>> INTERCEPTOR_ROCKET = ENTITY_TYPES.registerEntityType(
             "interceptor_rocket", InterceptorRocketEntity::new, MobCategory.MISC, builder -> builder
                     .noLootTable()

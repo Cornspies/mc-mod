@@ -144,10 +144,15 @@ public final class WeaponConfig {
     }
 
     private static final Map<String, List<Setting>> SECTIONS = new HashMap<>();
+    private static ModConfigSpec.IntValue switchTicks;
 
     static void define(ModConfigSpec.Builder builder) {
         builder.comment("Weapon stats, one section per weapon. Upgrade parts ([weaponUpgrades]) change them further.",
                 "Clients get the values when they join. Restart the server after editing.").push("weapons");
+        switchTicks = builder
+                .comment("Ticks after a shot before a different kind of gun can fire (20 ticks = 1 second). Guns of the same kind share",
+                        "their fire interval, so a hotbar full of shotguns fires no faster than one.")
+                .defineInRange("switchTicks", 8, 0, 1200);
         for (Map.Entry<String, WeaponStats> weapon : DEFAULTS.entrySet()) {
             WeaponStats defaults = weapon.getValue();
             List<Setting> settings = new ArrayList<>();
@@ -161,6 +166,10 @@ public final class WeaponConfig {
             SECTIONS.put(weapon.getKey(), List.copyOf(settings));
         }
         builder.pop();
+    }
+
+    public static int switchTicks() {
+        return ServerConfig.SPEC.isLoaded() ? switchTicks.get() : switchTicks.getDefault();
     }
 
     // A weapon's stats as the server configures them, before upgrades. Before the config is loaded (e.g. in the main

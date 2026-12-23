@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import com.cornspies.fusionfactions.config.RocketConfig;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.registry.ModSounds;
+import com.cornspies.fusionfactions.util.BlastPush;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -18,7 +19,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.phys.AABB;
@@ -37,6 +40,7 @@ public class GuidedRocketEntity extends Projectile {
     private static final double MAX_TARGET_DISTANCE = 256.0;
     // The blast's knockback at the centre, falling off like the damage.
     private static final double KNOCKBACK = 0.9;
+    private static final double RENDER_DISTANCE = 160.0;
     // Targets with warning gear get an "incoming" update this often.
     private static final int WARNING_INTERVAL = 4;
 
@@ -49,11 +53,16 @@ public class GuidedRocketEntity extends Projectile {
         this.setNoGravity(true);
     }
 
-    public GuidedRocketEntity(Level level, LivingEntity shooter, WeaponStats stats, @Nullable Entity target) {
+    public GuidedRocketEntity(Level level, LivingEntity shooter, WeaponStats stats, Trigger.Aim aim, @Nullable Entity target) {
         this(ModEntityTypes.GUIDED_ROCKET.get(), level);
         this.setOwner(shooter);
-        Vec3 look = shooter.getLookAngle();
-        this.setPos(shooter.getEyePosition().add(0.0, -0.15, 0.0).add(look.scale(0.6)));
+        Vec3 look = Vec3.directionFromRotation(aim.pitch(), aim.yaw());
+        Vec3 eye = shooter.getEyePosition().add(0.0, -0.15, 0.0);
+        Vec3 muzzle = eye.add(look.scale(0.6));
+        // A door, or an enemy, closer than the muzzle: it starts at the eye then, or it would come out behind them.
+        boolean blocked = level.clip(new ClipContext(eye, muzzle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter)).getType() != HitResult.Type.MISS
+                || ProjectileUtil.getEntityHitResult(level, this, eye, muzzle, new AABB(eye, muzzle).inflate(1.0), this::canHitEntity) != null;
+        this.setPos(blocked ? eye : muzzle);
         this.setDeltaMovement(look.scale(stats.bulletSpeed()));
         faceAlong(this, this.getDeltaMovement());
         this.damage = stats.damage();
@@ -83,17 +92,25 @@ public class GuidedRocketEntity extends Projectile {
             return;
         }
         Entity target = this.target();
-        if (target != null) {
+        if (target == null) {
+            // Given up for good: a player who respawned isn't chased again.
+            this.targetId = -1;
+        } else {
             this.steerTowards(target);
             if (target instanceof ServerPlayer player && this.tickCount % WARNING_INTERVAL == 0) {
-                LockWarning.incoming(player, this.position());
+                LockWarning.incoming(player, this);
             }
         }
         Vec3 movement = this.getDeltaMovement();
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
         if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) {
-            this.hitTargetOrDeflectSelf(hit);
+            ProjectileDeflection deflection = this.hitTargetOrDeflectSelf(hit);
             if (this.isRemoved()) {
+                return;
+            }
+            if (deflection != ProjectileDeflection.NONE) {
+                // It turns around where it was deflected, not behind it.
+                this.setPos(hit.getLocation());
                 return;
             }
         }
@@ -107,7 +124,8 @@ public class GuidedRocketEntity extends Projectile {
         }
         this.setPos(this.position().add(movement));
         faceAlong(this, this.getDeltaMovement());
-        if (this.tickCount > this.lifetimeTicks) {
+        // Where entities don't tick, it would hang in the air and fly on when somebody comes near.
+        if (this.tickCount > this.lifetimeTicks || !level.isPositionEntityTicking(this.blockPosition())) {
             this.explode(level, this.position());
         }
     }
@@ -154,6 +172,10 @@ public class GuidedRocketEntity extends Projectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         if (this.level() instanceof ServerLevel level) {
+            // The blast only hurts the living: a missile, or a boat, takes the hit itself.
+            if (!(result.getEntity() instanceof LivingEntity)) {
+                result.getEntity().hurtServer(level, this.damageSources().source(ModDamageTypes.ROCKET, this, this.getOwner()), this.damage);
+            }
             this.explode(level, result.getLocation());
         }
     }
@@ -172,7 +194,9 @@ public class GuidedRocketEntity extends Projectile {
     // entity's hitbox, and is reduced by cover like a vanilla explosion's. No block is touched (D64).
     private void explode(ServerLevel level, Vec3 at) {
         double radius = RocketConfig.blastRadius();
-        DamageSource source = this.damageSources().source(ModDamageTypes.ROCKET, this, this.getOwner());
+        DamageSource byShooter = this.damageSources().source(ModDamageTypes.ROCKET, this, this.getOwner());
+        // The shooter's own blast hurts them too, also where players can't hurt their team, or anyone.
+        DamageSource toShooter = this.damageSources().source(ModDamageTypes.ROCKET, this, null);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius))) {
             if (!entity.isAlive() || entity.isSpectator()) {
                 continue;
@@ -187,12 +211,13 @@ public class GuidedRocketEntity extends Projectile {
             if (strength <= 0.0) {
                 continue;
             }
-            entity.hurtServer(level, source, (float) (this.damage * strength));
+            if (entity.hurtServer(level, entity == this.getOwner() ? toShooter : byShooter, (float) (this.damage * strength))) {
+                indicateDamage(entity, at.x - entity.getX(), at.z - entity.getZ());
+            }
             Vec3 away = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0).subtract(at);
             if (away.lengthSqr() > 1.0E-6) {
                 double push = KNOCKBACK * strength * (1.0 - entity.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE));
-                // push marks the entity for a motion update, players included.
-                entity.push(away.normalize().scale(push).add(0.0, 0.2 * strength, 0.0));
+                BlastPush.push(entity, away.normalize().scale(push).add(0.0, 0.2 * strength, 0.0));
             }
         }
         level.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 2, 0.3, 0.3, 0.3, 0.0);
@@ -201,9 +226,18 @@ public class GuidedRocketEntity extends Projectile {
         this.discard();
     }
 
-    // Rockets live a few seconds; one frozen in an unloaded chunk shouldn't come back later.
+    // Tilts a hurt player's view as if hit from there: vanilla does it along with its own knockback, which our damage
+    // types don't have. Test players have no connection to send it through.
+    static void indicateDamage(LivingEntity entity, double x, double z) {
+        if (!(entity instanceof ServerPlayer player) || player.connection != null) {
+            entity.indicateDamage(x, z);
+        }
+    }
+
+    // Seen as far as clients are told about it, so its target can see it come. Vanilla would hide something this small
+    // beyond some 20 blocks.
     @Override
-    public boolean shouldBeSaved() {
-        return false;
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < RENDER_DISTANCE * RENDER_DISTANCE;
     }
 }

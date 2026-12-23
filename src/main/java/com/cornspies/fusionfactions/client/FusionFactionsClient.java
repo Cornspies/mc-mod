@@ -46,9 +46,11 @@ public class FusionFactionsClient {
         modEventBus.addListener(AimData::register);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onRecipesReceived);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onLoggingOut);
+        NeoForge.EVENT_BUS.addListener(WeaponKeys::beforeClientTick);
         NeoForge.EVENT_BUS.addListener(WeaponKeys::onClientTick);
         // After WeaponKeys, so these see the trigger pulled this tick.
         NeoForge.EVENT_BUS.addListener(WeaponClientEffects::onClientTick);
+        NeoForge.EVENT_BUS.addListener(WeaponClientEffects::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(SpinSounds::onClientTick);
         NeoForge.EVENT_BUS.addListener(SpinSounds::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(WeaponKeys::onInteraction);

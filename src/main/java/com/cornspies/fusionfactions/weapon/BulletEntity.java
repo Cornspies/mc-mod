@@ -20,7 +20,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PositionPath;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -32,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 // A fast projectile with slight drop (D19). Damage uses our own damage type with the shooter as the
 // causing entity and the bullet as the direct entity (§3.2.4), so team friendly-fire rules apply.
@@ -137,7 +140,12 @@ public class BulletEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return !this.spent && super.canHitEntity(entity);
+        return !this.spent && super.canHitEntity(entity) && !this.isSparedMate(entity);
+    }
+
+    // Bullets fly past players the shooter can't hurt (friendly fire off), like arrows, instead of stopping at them.
+    private boolean isSparedMate(Entity entity) {
+        return entity instanceof Player target && this.getOwner() instanceof Player shooter && !shooter.canHarmPlayer(target);
     }
 
     @Override
@@ -146,10 +154,15 @@ public class BulletEntity extends Projectile {
         Vec3 movement = this.getDeltaMovement();
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
         if (hit.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hit)) {
-            this.hitTargetOrDeflectSelf(hit);
-        }
-        if (this.isRemoved()) {
-            return;
+            ProjectileDeflection deflection = this.hitTargetOrDeflectSelf(hit);
+            if (this.isRemoved()) {
+                return;
+            }
+            if (deflection != ProjectileDeflection.NONE) {
+                // It turns around where it was deflected, not behind it.
+                this.setPos(hit.getLocation());
+                return;
+            }
         }
         boolean inWater = this.isInWater();
         if (this.level().isClientSide() && inWater) {
@@ -174,6 +187,10 @@ public class BulletEntity extends Projectile {
         if (this.getDeltaMovement().lengthSqr() < MIN_SPEED * MIN_SPEED) {
             this.spent = true;
         }
+        // Where entities don't tick, it would hang in the air and fly on when somebody comes near.
+        if (this.level() instanceof ServerLevel level && !level.isPositionEntityTicking(this.blockPosition())) {
+            this.discard();
+        }
         // The normal lifetime only applies in flight. Spent bullets drop until they reach the ground (onHitBlock).
         if (!this.level().isClientSide() && (this.tickCount > MAX_AGE_TICKS || (!this.spent && this.tickCount > this.lifetimeTicks))) {
             this.discard();
@@ -189,9 +206,12 @@ public class BulletEntity extends Projectile {
             DamageSource source = this.damageSources().source(ModDamageTypes.BULLET, this, this.getOwner());
             if (target.hurtServer(level, source, headshot ? this.damage * HEADSHOT_MULTIPLIER : this.damage)) {
                 // The damage type has no vanilla knockback, so each weapon can set its own.
-                if (target instanceof LivingEntity living && this.knockback > 0.0F) {
+                if (target instanceof LivingEntity living) {
                     Vec3 push = this.getDeltaMovement();
-                    living.knockback(this.knockback, -push.x, -push.z, source, this.damage);
+                    if (this.knockback > 0.0F) {
+                        living.knockback(this.knockback, -push.x, -push.z, source, this.damage);
+                    }
+                    GuidedRocketEntity.indicateDamage(living, -push.x, -push.z);
                 }
                 this.playHitMarker(target, headshot);
             }
@@ -222,6 +242,14 @@ public class BulletEntity extends Projectile {
         }
     }
 
+    // Vanilla doesn't wear a shield down for hits of less than 3 damage: it would hold off a gatling forever.
+    public static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (event.getDamageSource().getDirectEntity() instanceof BulletEntity && event.getBlocked() && event.getBlockedDamage() > 0.0F
+                && event.shieldDamage() < 1) {
+            event.setShieldDamage(1);
+        }
+    }
+
     // The pellet just stops; only underwater a few bubbles show where it hit.
     @Override
     protected void onHitBlock(BlockHitResult result) {
@@ -243,13 +271,6 @@ public class BulletEntity extends Projectile {
 
     public @Nullable Vec3 origin() {
         return this.origin;
-    }
-
-    // Bullets live a few seconds at most. Saving them would let one that froze in a chunk that stopped
-    // ticking come back later with a fresh lifetime.
-    @Override
-    public boolean shouldBeSaved() {
-        return false;
     }
 
     @Override

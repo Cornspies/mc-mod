@@ -77,7 +77,8 @@ public final class RocketGameTests {
         Player shooter = helper.makeMockServerPlayer(GameType.SURVIVAL);
         Vec3 feet = helper.absoluteVec(new Vec3(0.5, 1.0, 0.5));
         shooter.snapTo(feet.x, feet.y, feet.z, 0.0F, 0.0F);
-        helper.getLevel().addFreshEntity(new GuidedRocketEntity(helper.getLevel(), shooter, ModItems.ROCKET_LAUNCHER.get().baseStats(), target));
+        helper.getLevel().addFreshEntity(new GuidedRocketEntity(helper.getLevel(), shooter, ModItems.ROCKET_LAUNCHER.get().baseStats(),
+                Trigger.Aim.of(shooter), target));
         helper.succeedWhen(() -> helper.assertTrue(target.getHealth() < target.getMaxHealth() || !target.isAlive(), "the rocket should home in on the pig"));
     }
 
@@ -148,7 +149,8 @@ public final class RocketGameTests {
         helper.succeed();
     }
 
-    // A charger fills the radar through the energy capability; held, it uses its configured drain once a second.
+    // A charger fills the radar through the energy capability. It pays for every second it was held, also if it is put away
+    // for one tick of each.
     private static void handheldRadarChargesAndDrains(GameTestHelper helper) {
         ItemStack radar = new ItemStack(ModItems.HANDHELD_RADAR.get());
         EnergyHandler energy = ItemAccess.forStack(radar).getCapability(Capabilities.Energy.ITEM);
@@ -158,10 +160,16 @@ public final class RocketGameTests {
 
         Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, radar);
-        for (int tick = 1; tick <= 20; tick++) {
-            helper.runAfterDelay(tick, () -> radar.inventoryTick(helper.getLevel(), player, EquipmentSlot.MAINHAND));
+        for (int tick = 1; tick <= 21; tick++) {
+            helper.runAfterDelay(tick, () -> {
+                if (helper.getLevel().getGameTime() % 20 != 0) {
+                    radar.inventoryTick(helper.getLevel(), player, EquipmentSlot.MAINHAND);
+                }
+            });
         }
-        helper.runAfterDelay(21, () -> {
+        // One or two of the 21 ticks were left out.
+        helper.runAfterDelay(22, () -> radar.inventoryTick(helper.getLevel(), player, EquipmentSlot.MAINHAND));
+        helper.runAfterDelay(23, () -> {
             helper.assertValueEqual(HandheldRadarItem.energy(radar), HandheldRadarItem.CAPACITY - RocketConfig.radarDrain() * 20, "energy after a second held");
             helper.succeed();
         });
