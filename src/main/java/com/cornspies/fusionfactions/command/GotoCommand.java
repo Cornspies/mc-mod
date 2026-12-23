@@ -22,7 +22,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 // /ff goto <dimension> <x y z>: takes a moderator to a place, on top of the block there. The coordinates in the moderators' lists
-// of drops and missiles run it when they are clicked (D96), so it also works for moderators who may not use /tp.
+// of drops and missiles put it into the chat line when they are clicked (D96), like vanilla's: running it at once would open the
+// game's warning about commands with permissions. Unlike /tp it is there for moderators who aren't operators.
 public final class GotoCommand {
     // How far above the place to look for room to stand, before going to the surface.
     private static final int MAX_SHIFT = 8;
@@ -41,7 +42,7 @@ public final class GotoCommand {
         String command = "/ff goto " + dimension.identifier() + " " + pos.getX() + " " + pos.getY() + " " + pos.getZ();
         return Component.translatable("commands.fusionfactions.drop.position", pos.getX(), pos.getY(), pos.getZ())
                 .withStyle(style -> style.applyFormats(ChatFormatting.AQUA, ChatFormatting.UNDERLINE)
-                        .withClickEvent(new ClickEvent.RunCommand(command))
+                        .withClickEvent(new ClickEvent.SuggestCommand(command))
                         .withHoverEvent(new HoverEvent.ShowText(Component.translatable("commands.fusionfactions.goto.hover"))));
     }
 

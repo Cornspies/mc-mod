@@ -497,7 +497,7 @@
   "fusionfactions.configuration.teleportLockSeconds": "Teleport Lock After a Fight (seconds, 0 = off)",
   "fusionfactions.configuration.crateTeleportRadius": "No Teleports Around Supply Drops (blocks, 0 = off)",
   "commands.fusionfactions.goto": "Took %1$s to %2$s, %3$s, %4$s in %5$s.",
-  "commands.fusionfactions.goto.hover": "Click to go there",
+  "commands.fusionfactions.goto.hover": "Click, then press Enter, to go there",
   "commands.fusionfactions.moderator.add": "%s can now use the moderator commands.",
   "commands.fusionfactions.moderator.remove": "%s can no longer use the moderator commands.",
   "commands.fusionfactions.moderator.already": "%s is on the list already.",
