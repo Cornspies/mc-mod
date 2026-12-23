@@ -1000,6 +1000,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Loading a chunk without stopping the server:** `ServerChunkCache.addTicketAndLoadWithRadius(TicketType.PLAYER_SPAWN, chunkPos, 0)` returns a future.
 - **Data that belongs to a player:** an `AttachmentType` built with `.serialize(mapCodec, shouldSerialize)` is saved in the player's file, and `.copyOnDeath()` keeps it when they respawn. Clients only get it with `.sync(...)`. In a game test, `PlayerList.respawn(player, false, RemovalReason.KILLED)` respawns a test player who is online.
 - **Labels of config options** with the same last name are shared, unless they get their own with `builder.translation(key)`.
+- **The game test server never waits between two ticks**, while light and chunks are worked out in the background. On a slow computer such as GitHub's, hundreds of ticks passed before a roof made it dark or a crate's chunk was ready, and tests failed that never do here. `gametest.TestServer` lets every tick wait for both, so tests can count ticks. The framework itself only makes sure of the chunk a test starts in, not of those next to it.
 
 ### Reference code
 

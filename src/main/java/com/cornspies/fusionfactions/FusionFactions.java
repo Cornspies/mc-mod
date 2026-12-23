@@ -23,6 +23,7 @@ import com.cornspies.fusionfactions.gametest.RocketGameTests;
 import com.cornspies.fusionfactions.gametest.StorageGameTests;
 import com.cornspies.fusionfactions.gametest.SupplyDropGameTests;
 import com.cornspies.fusionfactions.gametest.TeamGameTests;
+import com.cornspies.fusionfactions.gametest.TestServer;
 import com.cornspies.fusionfactions.gametest.TriggerGameTests;
 import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
@@ -60,11 +61,13 @@ import com.cornspies.fusionfactions.weapon.TriggerPayload;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 
 // Common entry point. Must not reference anything in the client package.
 @Mod(FusionFactions.MODID)
@@ -144,6 +147,10 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(Trigger::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(LockOn::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ModRecipes::sendToClients);
+        if (GameTestHooks.isGametestEnabled()) {
+            // Last, after everything that loads chunks.
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TestServer::waitForBackground);
+        }
     }
 
     public static Identifier id(String path) {
