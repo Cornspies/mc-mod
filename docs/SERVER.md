@@ -1,6 +1,6 @@
 # Fusion Factions: server guide
 
-For server admins. This guide describes the version after 0.3.1, which isn't released yet. It needs Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer and Mekanism 10.8.0 in our own build. (0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer and without Mekanism; its guide is in the tag `v0.3.1`.)
+For server admins. This guide describes 0.4.0. It needs Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer and Mekanism 10.8.0 in our own build. (0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer and without Mekanism; its guide is in the tag `v0.3.1`.)
 
 Install the mod jar and the Mekanism jar on the server **and** on every client (see [Mekanism](#mekanism)).
 
@@ -65,7 +65,7 @@ Back up the world first. This update changes a lot.
   ```
 
   Every old chunk gets the ores when it is loaded the next time, once, with a line in the log. They replace natural stone, also where players used it in walls. If you do this later instead, land that was generated with Mekanism in the meantime gets the ores twice. Our own ores can't be added this way (see [Ores](#ores)).
-- **The crusher and the chemical mixer are retired.** Mekanism's enrichment chamber, crusher and metallurgic infuser do their work. Placed ones keep working in this version, but can't be built any more; the next version removes them.
+- **The crusher and the chemical mixer are retired.** Mekanism's enrichment chamber, crusher and metallurgic infuser do their work. Placed ones keep working in 0.4.0, but can't be built any more; the next version removes them.
 - **Recipes changed:** chips take Mekanism's control circuits, airframes and silo casing take steel, launchers a steel casing, silo casing refined obsidian, and tier II missiles a second fuel from a pressurized reaction chamber. Gunpowder can be made from niter, sulfur and charcoal. What players already have keeps working; lithium dust turns into Mekanism's.
 - **Missiles hurt people now.** Up to 0.3.1 a missile that hit the block it was aimed at did next to no damage to anyone around it. If they are too strong for your server, lower `explosivePower`, `breachingPower` and `incendiaryPower`.
 - **EMPs cut off all power** in their radius for a while, Mekanism's machines and generators included, and drain what players carry. `empDisableSeconds` counts for all of it now, not only for launchers, silos, radars and interceptors.

@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); M17 (Mekanism, fixes) and M18 (teams, raids, fair fights) built, not released · **Last updated:** 2026-12-23
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet · **Last updated:** 2026-12-23
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -787,8 +787,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | Milestone | Deliverables |
 |---|---|
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
-| **M17 Mekanism and the review** *built 2026-12-23, waiting for the owner's playtest* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. On branch `m17-mekanism`. The version after it removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
-| **M18 Teams, raids and fair fights** *built 2026-12-23, waiting for the owner's playtest* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103); game tests. On branch `m18-teams-and-raids`, based on M17; both come out as one version. |
+| **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. The version after 0.4.0 removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
+| **M18 Teams, raids and fair fights** ✅ *done, released in v0.4.0 (2026-12-23)* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103), team homes (D106); game tests. |
 
 ---
 
@@ -1130,6 +1130,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-23 | D100–D103 details | 15 s and 64 blocks; only Mekanism's teleporters; the unit costs a module base and an implant and uses no energy of its own; the head begins a fifth of the hitbox's width in front of the middle. *Provisional.* | Agent |
 | 2026-12-23 | D106 | The mod had no `/home`. The owner asked for a team home, limited to one per team, with room for more later. | Owner |
 | 2026-12-23 | D106 details | Only the leader sets it, every member can use it, with `/ff home`. 5 s of standing still, 60 s between trips, and others notice it. The rules of D100 count for it too. Not within range of another team's radar, and only on safe ground. *Provisional.* | Agent |
+| 2026-12-23 | v0.4.0 | The owner had M17, M18 and the team home merged into `main` and released as 0.4.0 as they are, without a playtest first. What is *provisional* in them stays provisional. | Owner |
 
 ---
 
