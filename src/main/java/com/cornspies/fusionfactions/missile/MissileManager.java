@@ -11,6 +11,7 @@ import com.cornspies.fusionfactions.registry.ModSounds;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -325,7 +326,8 @@ public final class MissileManager {
     // A few chunks per tick, before those of the air defenses. All at once if the missile is about to come down, after a
     // restart.
     private static void loadTargetArea(ServerLevel level, MissileFlight flight, long now) {
-        ChunkPos.rangeClosed(ChunkPos.containing(flight.target()), 1).forEach(chunk -> {
+        int radius = SectionPos.blockToSectionCoord(MissileBlast.reach(flight.type(), flight.tier()) + SectionPos.SECTION_MAX_INDEX);
+        ChunkPos.rangeClosed(ChunkPos.containing(flight.target()), Math.max(1, radius)).forEach(chunk -> {
             if (now >= flight.descentStart() - WAKE_INTERVAL_TICKS) {
                 loadChunk(level, flight, chunk.pack());
             } else if (!flight.loadedChunks.contains(chunk.pack())) {

@@ -168,6 +168,15 @@ public final class MissileBlast {
         }
     }
 
+    // How far from its impact a missile does something, in blocks. Blasts themselves stay within the chunks around it.
+    static int reach(MissileType type, int tier) {
+        return switch (type) {
+            case EMP -> MissileConfig.empRadius(tier);
+            case INCENDIARY -> MissileConfig.incendiaryFireRadius(tier);
+            default -> 0;
+        };
+    }
+
     // No block or entity damage: every block in the radius loses all its FE, and missile blocks there are
     // disabled for a while (EmpTarget). The explosion events hear of it with the blocks it is about to hit, so claim mods
     // can keep them out.

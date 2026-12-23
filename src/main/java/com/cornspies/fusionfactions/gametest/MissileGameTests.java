@@ -34,6 +34,7 @@ import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModDataComponents;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
+import com.mojang.datafixers.util.Pair;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,10 +46,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -106,6 +109,8 @@ public final class MissileGameTests {
             TEST_FUNCTIONS.register("interceptor_needs_rockets", () -> MissileGameTests::interceptorNeedsRockets);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> INTERCEPTOR_MISSES =
             TEST_FUNCTIONS.register("interceptor_misses", () -> MissileGameTests::interceptorMisses);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> INTERCEPTOR_HIT_CHANCE =
+            TEST_FUNCTIONS.register("interceptor_hit_chance", () -> MissileGameTests::interceptorHitChance);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> INTERCEPTOR_NEEDS_SKY =
             TEST_FUNCTIONS.register("interceptor_needs_sky", () -> MissileGameTests::interceptorNeedsSky);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> RADAR_TRACKS_MISSILE =
@@ -133,6 +138,8 @@ public final class MissileGameTests {
             TEST_FUNCTIONS.register("copied_launcher_works", () -> MissileGameTests::copiedLauncherWorks);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PLACED_BLOCKS_WAIT =
             TEST_FUNCTIONS.register("placed_blocks_wait", () -> MissileGameTests::placedBlocksWait);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> HELD_ITEMS_KEEP_SECRETS =
+            TEST_FUNCTIONS.register("held_items_keep_secrets", () -> MissileGameTests::heldItemsKeepSecrets);
 
     private static final int MAX_TICKS = 600;
     // An interceptor reaches further than the usual padding; keep other tests' missiles out of its range (128 is the most
@@ -142,27 +149,32 @@ public final class MissileGameTests {
     private static final int PADDING = 48;
 
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        // Interceptors hit every time in the other tests and never in this one, so it doesn't run together with them.
+        // Interceptors hit every time in the other tests, but not in these two, which therefore don't run together with any.
         Holder<TestEnvironmentDefinition<?>> misses = event.registerEnvironment(FusionFactions.id("interceptor_misses"));
+        Holder<TestEnvironmentDefinition<?>> hitChance = event.registerEnvironment(FusionFactions.id("interceptor_hit_chance"));
         List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(MISSILE_HITS_TARGET, LAUNCHER_CHECKS,
                 RAID_WINDOWS, BREACHING_BREAKS_OBSIDIAN, EMP_SHUTS_DOWN_LAUNCHER, INCENDIARY_SETS_FIRE, SILO_STRUCTURE, SILO_FORMS, SILO_FIRES_SALVO,
                 SILO_LAUNCH_ABORTS, SILO_WITHSTANDS_BLASTS, SILO_FIRES_ONCE, SILO_SLOTS_HOLD_ONE, SILOS_SHARE_WALL, SHORT_CONFIG_LISTS, COPIED_LAUNCHER_WORKS,
                 PLACED_BLOCKS_WAIT, MISSILE_SHOT_DOWN, INTERCEPTOR_STOPS_MISSILE, INTERCEPTOR_NEEDS_ROCKETS, INTERCEPTOR_NEEDS_SKY, INTERCEPTOR_MISSES,
-                RADAR_TRACKS_MISSILE, RADAR_WAKES_UP, AIR_DEFENSE_IS_LISTED));
+                INTERCEPTOR_HIT_CHANCE, RADAR_TRACKS_MISSILE, RADAR_WAKES_UP, AIR_DEFENSE_IS_LISTED, HELD_ITEMS_KEEP_SECRETS));
         functions.addAll(ImpactGameTests.TESTS);
         for (var function : functions) {
             int padding = function == INTERCEPTOR_STOPS_MISSILE || function == INTERCEPTOR_NEEDS_ROCKETS || function == INTERCEPTOR_MISSES
-                    ? INTERCEPTOR_PADDING : PADDING;
-            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(function == INTERCEPTOR_MISSES ? misses : environment, Level.OVERWORLD,
-                    Identifier.withDefaultNamespace("empty"), MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, padding);
+                    || function == INTERCEPTOR_HIT_CHANCE ? INTERCEPTOR_PADDING : PADDING;
+            Holder<TestEnvironmentDefinition<?>> ownEnvironment = function == INTERCEPTOR_MISSES ? misses
+                    : function == INTERCEPTOR_HIT_CHANCE ? hitChance : environment;
+            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(ownEnvironment, Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, padding);
             event.registerTest(function.getId(), new FunctionGameTestInstance(function.key(), data));
         }
     }
 
     // Sets how likely interceptor rockets are to hit, in percent.
     private static void setHitChance(int percent) {
-        ModConfigSpec.IntValue hitChance = ServerConfig.SPEC.getValues().get(List.of("missiles", "interceptor", "hitChancePercent"));
-        hitChance.set(percent);
+        hitChance().set(percent);
+    }
+
+    private static ModConfigSpec.IntValue hitChance() {
+        return ServerConfig.SPEC.getValues().get(List.of("missiles", "interceptor", "hitChancePercent"));
     }
 
     // An explosive missile I, launched from the test's position, comes down on a stone platform next to it (not
@@ -797,6 +809,44 @@ public final class MissileGameTests {
                 .thenSucceed();
     }
 
+    // With the default chance some rockets hit and some don't (D80). Ten interceptors fire about 40 rockets at a missile too
+    // tough to be shot down, so fewer than a tenth or more than nine tenths of hits don't happen by chance.
+    private static void interceptorHitChance(GameTestHelper helper) {
+        setHitChance(hitChance().getDefault());
+        ModConfigSpec.ConfigValue<List<? extends Number>> healthConfig = ServerConfig.SPEC.getValues().get(List.of("missiles", "missileHealth"));
+        List<? extends Number> usualHealth = healthConfig.get();
+        healthConfig.set(List.of(10_000, 10_000, 10_000));
+        float health = MissileConfig.missileHealth(1);
+        BlockPos top = platform(helper, 6, 6);
+        int rockets = 16;
+        List<InterceptorBlockEntity> interceptors = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            BlockPos pos = top.offset(i * 2 - 9, 1, 14);
+            helper.setBlock(pos.below(), Blocks.STONE);
+            helper.setBlock(pos, ModBlocks.INTERCEPTOR.get());
+            InterceptorBlockEntity interceptor = helper.getBlockEntity(pos, InterceptorBlockEntity.class);
+            charge(interceptor.energy(), 100_000);
+            interceptor.setItem(InterceptorBlockEntity.SLOT, new ItemStack(ModItems.INTERCEPTOR_ROCKET.get(), rockets));
+            interceptors.add(interceptor);
+        }
+        MissileFlight flight = launchAt(helper, MissileType.EXPLOSIVE, 1, top);
+        AABB column = new AABB(helper.absoluteVec(new Vec3(4, -10, 4)), helper.absoluteVec(new Vec3(9, 200, 9)));
+        float[] lowest = { health };
+        helper.onEachTick(() -> helper.getLevel().getEntitiesOfClass(MissileEntity.class, column, MissileEntity::isDescending)
+                .forEach(missile -> lowest[0] = Math.min(lowest[0], missile.health())));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(landed(helper, flight), "the missile should land"))
+                .thenExecute(() -> {
+                    healthConfig.set(usualHealth);
+                    setHitChance(100);
+                    int fired = interceptors.stream().mapToInt(interceptor -> rockets - interceptor.getItem(InterceptorBlockEntity.SLOT).getCount()).sum();
+                    int hits = Math.round((health - lowest[0]) / MissileConfig.interceptorRocketDamage());
+                    helper.assertTrue(fired >= 30, "the interceptors should have fired at least 30 rockets, not " + fired);
+                    helper.assertTrue(hits > fired / 10 && hits < fired * 9 / 10, "about half of the " + fired + " rockets should hit, not " + hits);
+                })
+                .thenSucceed();
+    }
+
     // An interceptor with something above it says so instead of claiming to be ready.
     private static void interceptorNeedsSky(GameTestHelper helper) {
         BlockPos pos = new BlockPos(0, 1, 0);
@@ -809,6 +859,24 @@ public final class MissileGameTests {
                 .thenExecute(() -> helper.setBlock(pos.above(3), Blocks.GLASS))
                 .thenExecuteAfter(25, () -> helper.assertValueEqual(interceptor.status(), InterceptorBlockEntity.Status.SKY_BLOCKED, "status under glass"))
                 .thenSucceed();
+    }
+
+    // What others are told about the items in somebody's hands doesn't say where a designator points, or how many rounds are
+    // left. The items themselves keep it.
+    private static void heldItemsKeepSecrets(GameTestHelper helper) {
+        ItemStack designator = new ItemStack(ModItems.TARGET_DESIGNATOR.get());
+        designator.set(ModDataComponents.TARGET.get(), GlobalPos.of(Level.OVERWORLD, helper.absolutePos(BlockPos.ZERO)));
+        ItemStack pistol = new ItemStack(ModItems.PISTOL.get());
+        pistol.set(ModDataComponents.AMMO.get(), 3);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        List<ItemStack> shown = new ClientboundSetEquipmentPacket(1, List.of(Pair.of(EquipmentSlot.MAINHAND, designator),
+                Pair.of(EquipmentSlot.OFFHAND, pistol), Pair.of(EquipmentSlot.HEAD, sword))).getSlots().stream().map(Pair::getSecond).toList();
+        helper.assertTrue(shown.get(0).is(designator.getItem()) && !shown.get(0).has(ModDataComponents.TARGET.get()), "the target shouldn't be shown");
+        helper.assertTrue(shown.get(1).is(pistol.getItem()) && !shown.get(1).has(ModDataComponents.AMMO.get()), "the rounds left shouldn't be shown");
+        helper.assertTrue(ItemStack.matches(shown.get(2), sword), "other items should be shown as they are");
+        helper.assertTrue(designator.has(ModDataComponents.TARGET.get()), "the designator itself should keep its target");
+        helper.assertValueEqual(pistol.get(ModDataComponents.AMMO.get()), 3, "rounds in the pistol itself");
+        helper.succeed();
     }
 
     // Missiles know where the radars and interceptors are, to wake them (D78): from when they are placed until they are
