@@ -143,6 +143,12 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
         return this.result.create();
     }
 
+    // Not for the recipe book. Without this the server warns about every machine recipe when it starts, as if they were broken.
+    @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
     @Override
     public boolean showNotification() {
         return false;

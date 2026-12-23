@@ -48,6 +48,8 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
 
     private static final int CAPACITY = 50_000;
     private static final int MAX_INSERT = 2_000;
+    // How long it doesn't look for a recipe again after it found none.
+    private static final int REST_TICKS = 20;
     // Data slots: progress, ticks the recipe takes, energy per mille, status, FE per tick of the recipe, the chosen
     // recipe's number.
     public static final int DATA_COUNT = 6;
@@ -63,6 +65,9 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     private int total;
     private int energyPerTick;
     private Status status = Status.IDLE;
+    // Any change to the machine ends the rest early (setChanged). It still ends by itself, since a datapack reload can
+    // bring new recipes.
+    private int restTicks;
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -158,13 +163,25 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     }
 
     @Override
+    public void setChanged() {
+        super.setChanged();
+        this.restTicks = 0;
+    }
+
+    @Override
     public void serverTick(ServerLevel level) {
+        if (this.restTicks > 0) {
+            this.restTicks--;
+            this.stop(Status.IDLE);
+            return;
+        }
         MachineRecipeInput input = this.input();
         RecipeHolder<MachineRecipe> holder = this.findRecipe(level, input);
         if (holder == null) {
             this.stop(Status.IDLE);
             this.current = null;
             this.progress = 0;
+            this.restTicks = REST_TICKS;
             return;
         }
         MachineRecipe recipe = holder.value();
