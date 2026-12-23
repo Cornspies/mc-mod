@@ -14,6 +14,7 @@ import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.ChemicalStackTemplate;
 import mekanism.api.recipes.ItemStackToChemicalRecipe;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
+import mekanism.api.recipes.MekanismRecipe;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismFluids;
@@ -26,10 +27,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -45,7 +51,8 @@ public final class MaterialGameTests {
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("lithium_comes_from_ore", () -> MaterialGameTests::lithiumComesFromOre),
             TEST_FUNCTIONS.register("mekanism_makes_materials", () -> MaterialGameTests::mekanismMakesMaterials),
-            TEST_FUNCTIONS.register("infuser_makes_rocket_fuel", () -> MaterialGameTests::infuserMakesRocketFuel));
+            TEST_FUNCTIONS.register("infuser_makes_rocket_fuel", () -> MaterialGameTests::infuserMakesRocketFuel),
+            TEST_FUNCTIONS.register("gunpowder_from_niter", () -> MaterialGameTests::gunpowderFromNiter));
 
     private static ChemicalStack chemical(GameTestHelper helper, ResourceKey<Chemical> chemical, int amount) {
         return new ChemicalStack(helper.getLevel().registryAccess().getOrThrow(chemical), amount);
@@ -147,6 +154,28 @@ public final class MaterialGameTests {
                 "our lithium dust in a world of 0.3.1 should turn into Mekanism's, not " + loaded);
         helper.assertTrue(MekanismRecipeType.CRYSTALLIZING.getInputCache().findFirstRecipe(helper.getLevel(), chemical(helper, ChemicalIds.LITHIUM, 1_000)) == null,
                 "a crystallizer should make nothing from lithium");
+        helper.succeed();
+    }
+
+    // Gunpowder takes niter, sulfur and charcoal. None of Mekanism's machines makes it or TNT, or missiles would cost little more
+    // than cobblestone.
+    private static void gunpowderFromNiter(GameTestHelper helper) {
+        ItemStack niter = new ItemStack(ModItems.NITER.get());
+        CraftingInput grid = CraftingInput.of(2, 3, List.of(niter, niter, niter, new ItemStack(MekanismItems.SULFUR_DUST.get()), new ItemStack(Items.CHARCOAL),
+                ItemStack.EMPTY));
+        expect(helper, helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).stream().map(holder -> holder.value().assemble(grid)),
+                "niter, sulfur and charcoal", Items.GUNPOWDER, 4);
+
+        ContextMap context = SlotDisplayContext.fromLevel(helper.getLevel());
+        for (RecipeHolder<?> holder : helper.getLevel().recipeAccess().getRecipes()) {
+            if (holder.value() instanceof MekanismRecipe<?, ?, ?> recipe) {
+                for (RecipeDisplay display : recipe.display()) {
+                    for (ItemStack made : display.result().resolveForStacks(context)) {
+                        helper.assertFalse(made.is(Items.GUNPOWDER) || made.is(Items.TNT), holder.id().identifier() + " makes " + made);
+                    }
+                }
+            }
+        }
         helper.succeed();
     }
 

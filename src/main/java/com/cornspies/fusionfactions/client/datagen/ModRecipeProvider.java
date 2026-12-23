@@ -148,6 +148,15 @@ public class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModItems.NITER.get()), this.has(c("dusts/niter")))
                 .save(this.output);
 
+        // Gunpowder (D92). Mekanism makes it from flint, and so TNT from nothing but cobblestone; those recipes are switched off
+        // (data/mekanism in src/main/resources).
+        this.shapeless(RecipeCategory.MISC, Items.GUNPOWDER, 4)
+                .requires(this.tag(c("dusts/niter")), 3)
+                .requires(c("dusts/sulfur"))
+                .requires(Items.CHARCOAL)
+                .unlockedBy(getHasName(ModItems.NITER.get()), this.has(c("dusts/niter")))
+                .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id("gunpowder")));
+
         // Weapon workbench (D30): a crafting table fitted with weapon parts.
         this.shaped(RecipeCategory.MISC, ModItems.WEAPON_WORKBENCH.get())
                 .pattern("IFI")
