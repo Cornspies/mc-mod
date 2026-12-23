@@ -17,6 +17,7 @@ public final class MissileConfig {
     private static ModConfigSpec.ConfigValue<List<? extends String>> raidWindows;
     private static ModConfigSpec.ConfigValue<String> raidTimeZone;
     private static ModConfigSpec.BooleanValue announceRaids;
+    private static ModConfigSpec.BooleanValue battleReports;
     private static ModConfigSpec.BooleanValue requirePower;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> range;
     private static ModConfigSpec.IntValue minRange;
@@ -38,6 +39,7 @@ public final class MissileConfig {
     private static ModConfigSpec.ConfigValue<List<? extends Number>> incendiaryFireRadius;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> missileHealth;
     private static ModConfigSpec.IntValue radarRange;
+    private static ModConfigSpec.IntValue intruderRange;
     private static ModConfigSpec.IntValue radarAreaSize;
     private static ModConfigSpec.IntValue radarEnergyPerTick;
     private static ModConfigSpec.IntValue interceptorRange;
@@ -64,6 +66,10 @@ public final class MissileConfig {
         announceRaids = builder
                 .comment("Tell everyone when raids open and close, and ten minutes before. /ff status always says it.")
                 .define("announceRaids", true);
+        battleReports = builder
+                .comment("Tell attackers and defenders what an attack with missiles has done once it is over. Defenders who aren't online are told",
+                        "when they join. They are the teams whose radars and interceptors reach the place, and those of the players who were hurt.")
+                .define("battleReports", true);
         requirePower = builder
                 .comment("Whether launchers, silos, radars and machines need FE (Forge Energy) from generators and cables,",
                         "ours or another mod's. Interceptors always need FE. A config file from 0.2.0 or older keeps its old value (false).")
@@ -125,6 +131,10 @@ public final class MissileConfig {
         radarRange = builder
                 .comment("How far a radar sees missiles, in blocks (horizontal, any height).")
                 .defineInRange("range", 256, 16, 4096);
+        intruderRange = builder
+                .comment("How far a radar notices players of other teams, in blocks (horizontal, any height). It tells the team where they are, but",
+                        "not who. 0 turns it off.")
+                .defineInRange("intruderRange", 64, 0, 256);
         radarAreaSize = builder
                 .comment("Half the size of the square a radar reports as the launch area, in blocks. The launch spot is",
                         "somewhere inside it, not necessarily in the middle.")
@@ -182,6 +192,10 @@ public final class MissileConfig {
 
     public static boolean announceRaids() {
         return get(announceRaids);
+    }
+
+    public static boolean battleReports() {
+        return get(battleReports);
     }
 
     public static boolean requirePower() {
@@ -275,6 +289,11 @@ public final class MissileConfig {
 
     public static int radarRange() {
         return get(radarRange);
+    }
+
+    // 0: off.
+    public static int intruderRange() {
+        return get(intruderRange);
     }
 
     public static int radarAreaSize() {

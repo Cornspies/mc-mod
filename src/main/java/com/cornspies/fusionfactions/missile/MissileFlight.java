@@ -82,6 +82,8 @@ public final class MissileFlight {
     // manager spawns it again at the height it should have reached.
     boolean descentSpawned;
     boolean targetLoaded;
+    // Not saved: whether air defenses that can't fire have asked for help (AirDefenseHelp).
+    boolean helpAsked;
     // Not saved: the chunks this flight keeps loaded, and those it is about to load to wake air defenses (MissileManager).
     final LongSet loadedChunks = new LongOpenHashSet();
     final LongLinkedOpenHashSet wakingChunks = new LongLinkedOpenHashSet();

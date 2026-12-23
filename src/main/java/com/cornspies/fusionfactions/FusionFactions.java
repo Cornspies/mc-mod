@@ -7,6 +7,7 @@ import com.cornspies.fusionfactions.command.ModCommands;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
+import com.cornspies.fusionfactions.gametest.DefenseGameTests;
 import com.cornspies.fusionfactions.gametest.EmpGameTests;
 import com.cornspies.fusionfactions.gametest.ImpactGameTests;
 import com.cornspies.fusionfactions.gametest.MachineGameTests;
@@ -24,6 +25,7 @@ import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponGameTests;
 import com.cornspies.fusionfactions.gear.TacticalHelmetItem;
+import com.cornspies.fusionfactions.missile.BattleReports;
 import com.cornspies.fusionfactions.missile.MissileManager;
 import com.cornspies.fusionfactions.missile.Raids;
 import com.cornspies.fusionfactions.missile.RaidWindows;
@@ -97,6 +99,7 @@ public class FusionFactions {
         EmpGameTests.TEST_FUNCTIONS.register(modEventBus);
         StorageGameTests.TEST_FUNCTIONS.register(modEventBus);
         TeamGameTests.TEST_FUNCTIONS.register(modEventBus);
+        DefenseGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);
@@ -119,6 +122,11 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(Moderation::registerPermissions);
         NeoForge.EVENT_BUS.addListener(MissileManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(Raids::onServerTick);
+        NeoForge.EVENT_BUS.addListener(BattleReports::onServerTick);
+        NeoForge.EVENT_BUS.addListener(BattleReports::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(BattleReports::onDamage);
+        NeoForge.EVENT_BUS.addListener(BattleReports::onDeath);
+        NeoForge.EVENT_BUS.addListener(BattleReports::onLogin);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onShieldBlock);
         NeoForge.EVENT_BUS.addListener(TacticalHelmetItem::onAnvilUpdate);

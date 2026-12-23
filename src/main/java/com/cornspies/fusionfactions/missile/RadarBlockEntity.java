@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 // Radar (D54, DESIGN.md §6.9). Once a second it looks for missiles in its range: on the climb, in cruise (their
 // point on the line from launch to target) and on the way down. On first contact with a missile it alerts the team
 // of the player who placed it, wherever they are, with the launch area: a square that contains the launch spot.
-// Its menu lists the contacts, and while it has any it gives a redstone signal. Anyone can use it (D58).
+// It also notices players of other teams nearby (D98, IntruderWatch). Its menu lists the missiles, and while it has any it gives a redstone signal. Anyone can use it (D58).
 public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTarget {
     public enum Status {
         ACTIVE,
@@ -67,6 +67,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
 
     private final EnergyBuffer energy = new EnergyBuffer(this, ENERGY_CAPACITY, ENERGY_MAX_INSERT, 0);
     private final BlockOwner owner = new BlockOwner();
+    private final IntruderWatch intruders = new IntruderWatch();
     // Game time from which a freshly placed radar works.
     private long startsAt;
     private Status status = Status.ACTIVE;
@@ -119,6 +120,10 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     @Override
     public EnergyBuffer energy() {
         return this.energy;
+    }
+
+    BlockOwner owner() {
+        return this.owner;
     }
 
     public List<Contact> contacts() {
@@ -211,6 +216,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         }
         this.alerted.removeIf(id -> found.stream().noneMatch(contact -> contact.flightId() == id));
         this.setStatus(level, Status.ACTIVE, found);
+        this.intruders.scan(level, this.worldPosition, this.owner);
     }
 
     private void setStatus(ServerLevel level, Status status, List<Contact> contacts) {

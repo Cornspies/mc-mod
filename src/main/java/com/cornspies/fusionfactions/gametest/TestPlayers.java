@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 // Test players with a name of their own. The framework's all have the same one, and teams go by names.
 final class TestPlayers {
@@ -49,6 +50,10 @@ final class TestPlayers {
             return this.messages.stream().anyMatch(message -> message.contains(part));
         }
 
+        int count(String part) {
+            return (int) this.messages.stream().filter(message -> message.contains(part)).count();
+        }
+
         // Every test player that has joined has to leave.
         void leave() {
             this.level().getServer().getPlayerList().remove(this);
@@ -67,12 +72,13 @@ final class TestPlayers {
         TestPlayer player = new TestPlayer(helper, new GameProfile(UUID.randomUUID(), name), GameType.SURVIVAL);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        // Or our own packets couldn't be sent to it.
+        NetworkRegistry.configureMockConnection(connection);
         helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, CommonListenerCookie.createInitial(player.getGameProfile(), false));
         // Joining gave it the abilities of the server's game mode.
         player.type.updatePlayerAbilities(player.getAbilities());
         Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(pos));
         player.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        player.messages.clear();
         return player;
     }
 

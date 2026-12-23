@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -136,6 +137,7 @@ public final class MissileManager {
                     interceptor != null ? "the interceptor at " + interceptor.getBlockPos().toShortString()
                             : attacker != null ? attacker.getName().getString() : "something");
             retire(level.getServer(), data, flight);
+            BattleReports.onMissile(level, flight, false);
             if (shooter(level, flight) instanceof ServerPlayer launcher) {
                 launcher.sendSystemMessage(Component.translatable("fusionfactions.missile.lost", name).withStyle(ChatFormatting.GOLD));
             }
@@ -195,6 +197,10 @@ public final class MissileManager {
             flight.targetLoaded = true;
         }
         wakeDefenses(server, level, flight, now);
+        if (!flight.helpAsked && now >= flight.impactTime() - AirDefenseHelp.TICKS_BEFORE_IMPACT) {
+            flight.helpAsked = true;
+            AirDefenseHelp.ask(level, flight);
+        }
         switch (flight.phase()) {
             case LAUNCH -> {
                 if (now >= flight.launchTime() + MissileFlight.LAUNCH_TICKS) {
@@ -243,6 +249,7 @@ public final class MissileManager {
         FusionFactions.LOGGER.info("Missile #{} hit {} in {}", flight.id(), BlockPos.containing(at), level.dimension().identifier());
         data.flights.remove(flight);
         data.save(level.getServer());
+        BattleReports.onMissile(level, flight, true);
         MissileBlast.Result blast = MissileBlast.detonate(level, flight.type(), flight.tier(), at, missile, flight.shooter());
         if (blast == null) {
             FusionFactions.LOGGER.info("Missile #{}'s explosion was cancelled by another mod", flight.id());
@@ -258,7 +265,12 @@ public final class MissileManager {
             ServerLevel level = server.getLevel(blast.dimension());
             if (level != null) {
                 while (budget > 0 && blast.blocks().hasNext()) {
-                    MissileBlast.breakBlock(level, blast.explosion(), blast.blocks().next());
+                    BlockPos pos = blast.blocks().next();
+                    BlockState before = level.getBlockState(pos);
+                    MissileBlast.breakBlock(level, blast.explosion(), pos);
+                    if (!before.isAir() && !level.getBlockState(pos).is(before.getBlock())) {
+                        BattleReports.onBlockBroken(server, blast.flight(), before.getBlock(), before.hasBlockEntity());
+                    }
                     budget--;
                 }
                 if (blast.blocks().hasNext()) {

@@ -160,10 +160,11 @@ public final class MissileGameTests {
         functions.addAll(ImpactGameTests.TESTS);
         functions.addAll(EmpGameTests.TESTS);
         functions.addAll(StorageGameTests.TESTS);
+        functions.addAll(DefenseGameTests.TESTS);
         functions.addAll(MekanismGameTests.MISSILE_TESTS);
         for (var function : functions) {
             int padding = function == INTERCEPTOR_STOPS_MISSILE || function == INTERCEPTOR_NEEDS_ROCKETS || function == INTERCEPTOR_MISSES
-                    || function == INTERCEPTOR_HIT_CHANCE ? INTERCEPTOR_PADDING : PADDING;
+                    || function == INTERCEPTOR_HIT_CHANCE || DefenseGameTests.TESTS.contains(function) ? INTERCEPTOR_PADDING : PADDING;
             Holder<TestEnvironmentDefinition<?>> ownEnvironment = function == INTERCEPTOR_MISSES ? misses
                     : function == INTERCEPTOR_HIT_CHANCE ? hitChance : environment;
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(ownEnvironment, Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, padding);
@@ -403,7 +404,7 @@ public final class MissileGameTests {
 
     // A stone platform 7x7, 4 deep, with its top at y -3 next to the test's position (not above the test's own
     // block). Returns the top center.
-    private static BlockPos platform(GameTestHelper helper, int x, int z) {
+    static BlockPos platform(GameTestHelper helper, int x, int z) {
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 for (int y = -6; y <= -3; y++) {

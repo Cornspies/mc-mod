@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
@@ -60,6 +61,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity {
     private static final int MAX_INSERT = 10_000;
     private static final int SEARCH_INTERVAL_TICKS = 2;
     private static final int SKY_INTERVAL_TICKS = 20;
+    private static final int CALL_INTERVAL_TICKS = 60 * 20;
     // The head needs a moment to turn towards a missile before it fires.
     private static final int AIM_TICKS = 10;
     // The point the head turns around, above the middle of the block's bottom, and how far from it rockets appear.
@@ -94,6 +96,8 @@ public class InterceptorBlockEntity extends MachineBlockEntity {
     private long tubeTime;
     // Game time from which it may fire.
     private long shotTime;
+    // Not saved: game time from which it may ask for help again.
+    private long nextCall;
     // Game time from which a freshly placed interceptor works.
     private long startsAt;
     private int kills;
@@ -289,6 +293,27 @@ public class InterceptorBlockEntity extends MachineBlockEntity {
             }
         }
         return best;
+    }
+
+    BlockOwner owner() {
+        return this.owner;
+    }
+
+    List<ServerPlayer> owners(MinecraftServer server) {
+        return this.owner.online(server);
+    }
+
+    // Whether its owners should hear that it can't fire at a missile (D97), at most once a minute.
+    boolean needsHelp(long now) {
+        boolean stuck = switch (this.status()) {
+            case NO_POWER, NO_ROCKETS, SKY_BLOCKED, DISABLED -> true;
+            default -> false;
+        };
+        if (!stuck || now < this.nextCall) {
+            return false;
+        }
+        this.nextCall = now + CALL_INTERVAL_TICKS;
+        return true;
     }
 
     // One of its rockets brought a missile down.
