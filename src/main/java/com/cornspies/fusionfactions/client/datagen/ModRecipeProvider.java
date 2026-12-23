@@ -3,6 +3,7 @@ package com.cornspies.fusionfactions.client.datagen;
 import java.util.List;
 import java.util.stream.Stream;
 
+import com.cornspies.fusionfactions.compat.mekanism.MekaSuitModules;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.crafting.HeavyWeaponRecipesCondition;
 import com.cornspies.fusionfactions.crafting.WeaponUpgradeRecipe;
@@ -463,6 +464,12 @@ public class ModRecipeProvider extends RecipeProvider {
                 .input(Items.AMETHYST_SHARD)
                 .ticks(200)
                 .save(this.output, "threat_warning_implant");
+        // The same for the MekaSuit's helmet (D101).
+        new MachineRecipeBuilder(Machine.ASSEMBLER, MekaSuitModules.threatWarningUnit())
+                .input(MekanismItems.MODULE_BASE.get())
+                .input(ModItems.THREAT_WARNING_IMPLANT.get())
+                .ticks(200)
+                .save(this.output, "threat_warning_unit");
         this.machine(Machine.ASSEMBLER, ModItems.HANDHELD_RADAR.get(), 1)
                 .input(ModItems.ADVANCED_CHIP.get())
                 .input(ModItems.BATTERY.get())
@@ -511,7 +518,7 @@ public class ModRecipeProvider extends RecipeProvider {
     }
 
     private MachineRecipeBuilder machine(Machine machine, ItemLike result, int count) {
-        return new MachineRecipeBuilder(machine, result, count);
+        return new MachineRecipeBuilder(machine, new ItemStackTemplate(result.asItem(), count));
     }
 
     // A common c: item tag (D47), such as c:dusts/niter.

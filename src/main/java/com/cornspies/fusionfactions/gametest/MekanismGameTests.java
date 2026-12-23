@@ -3,8 +3,11 @@ package com.cornspies.fusionfactions.gametest;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.Set;
 
+import com.cornspies.fusionfactions.compat.mekanism.MekaSuitModules;
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.gametest.TestPlayers.TestPlayer;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.missile.MissileData;
 import com.cornspies.fusionfactions.missile.MissileFlight;
@@ -12,8 +15,12 @@ import com.cornspies.fusionfactions.missile.MissileManager;
 import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
+import com.cornspies.fusionfactions.weapon.LockWarning;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
+import mekanism.api.event.MekanismTeleportEvent;
+import mekanism.api.gear.IModuleHelper;
+import mekanism.common.content.gear.ModuleContainer;
 import mekanism.common.item.gear.ItemMekaSuitArmor;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismDataComponents;
@@ -25,6 +32,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageType;
@@ -43,9 +51,12 @@ import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 // What our game asks of Mekanism (D81): its gear and machines keep to our rules. These tests use Mekanism's own code, so
 // they notice when an update of it changes something we count on.
@@ -56,7 +67,9 @@ public final class MekanismGameTests {
             TEST_FUNCTIONS.register("suit_absorbs_part", () -> MekanismGameTests::suitAbsorbsPart),
             TEST_FUNCTIONS.register("digital_miner_keeps_off", () -> MekanismGameTests::digitalMinerKeepsOff),
             TEST_FUNCTIONS.register("cardboard_box_keeps_off", () -> MekanismGameTests::cardboardBoxKeepsOff),
-            TEST_FUNCTIONS.register("teleporters_keep_off", () -> MekanismGameTests::teleportersKeepOff));
+            TEST_FUNCTIONS.register("teleporters_keep_off", () -> MekanismGameTests::teleportersKeepOff),
+            TEST_FUNCTIONS.register("no_teleport_out_of_a_fight", () -> MekanismGameTests::noTeleportOutOfFight),
+            TEST_FUNCTIONS.register("threat_warning_unit", () -> MekanismGameTests::threatWarningUnit));
 
     // Need open sky and room for a blast.
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> MISSILE_TESTS = List.of(
@@ -146,6 +159,58 @@ public final class MekanismGameTests {
         for (DeferredHolder<EntityType<?>, ? extends EntityType<?>> type : ModEntityTypes.ENTITY_TYPES.getEntries()) {
             helper.assertTrue(type.is(Tags.EntityTypes.TELEPORTING_NOT_SUPPORTED), type.getId() + " should not be teleported");
         }
+        helper.succeed();
+    }
+
+    // Whoever hurt another player, or was hurt by one, can't use a teleporter for a while, nor can what they ride on (D100).
+    private static void noTeleportOutOfFight(GameTestHelper helper) {
+        // Far from every supply drop of the other tests.
+        BlockPos start = new BlockPos(4000, 1, 4000);
+        TestPlayer attacker = TestPlayers.joined(helper, "fight_attacker", start);
+        TestPlayer victim = TestPlayers.joined(helper, "fight_victim", start.east(3));
+        TestPlayer bystander = TestPlayers.joined(helper, "fight_bystander", start.east(6));
+        helper.assertTrue(mayTeleport(helper, attacker, start.east(500)), "before the fight");
+        // Players can't be hurt until their client has loaded the world, which these never say, so the server waits for three seconds.
+        helper.runAfterDelay(70, () -> {
+            helper.assertTrue(victim.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(attacker), 1.0F), "the hit should hurt");
+            helper.assertFalse(mayTeleport(helper, attacker, start.east(500)), "the attacker shouldn't get away");
+            helper.assertFalse(mayTeleport(helper, victim, start.east(500)), "nor the victim");
+            helper.assertTrue(victim.wasTold("out of a fight"), "they should hear why");
+            helper.assertTrue(mayTeleport(helper, bystander, start.east(500)), "the bystander isn't in the fight");
+            victim.getAbilities().instabuild = true;
+            helper.assertTrue(mayTeleport(helper, victim, start.east(500)), "in creative mode it doesn't matter");
+            for (TestPlayer player : List.of(attacker, victim, bystander)) {
+                player.leave();
+            }
+            helper.succeed();
+        });
+    }
+
+    // Whether our mod lets one of Mekanism's teleporters take an entity to a position of the test.
+    static boolean mayTeleport(GameTestHelper helper, Entity entity, BlockPos target) {
+        return !NeoForge.EVENT_BUS.post(new MekanismTeleportEvent.Teleporter(entity, helper.absolutePos(target), helper.getLevel(), 0)).isCanceled();
+    }
+
+    // Only the MekaSuit's helmet takes our unit, and it warns as long as there is charge (D101).
+    private static void threatWarningUnit(GameTestHelper helper) {
+        helper.assertTrue(IModuleHelper.INSTANCE.getSupportedItems(MekaSuitModules.THREAT_WARNING_UNIT).equals(Set.of(MekanismItems.MEKASUIT_HELMET.get())),
+                "gear that takes the unit");
+        ItemStack helmet = new ItemStack(MekanismItems.MEKASUIT_HELMET.get());
+        helmet.set(MekanismDataComponents.ATTACHED_ENERGY, 400L);
+        helper.assertFalse(MekaSuitModules.warnsOfThreats(helmet), "a helmet without the unit shouldn't warn");
+        ItemAccess access = ItemAccess.forStack(helmet);
+        try (Transaction transaction = Transaction.openRoot()) {
+            int installed = ((ModuleContainer) IModuleHelper.INSTANCE.getModuleContainer(helmet)).addModule(helper.getLevel().registryAccess(), access,
+                    MekaSuitModules.THREAT_WARNING_UNIT, 1, transaction);
+            helper.assertValueEqual(installed, 1, "installed units");
+            transaction.commit();
+        }
+        ItemStack equipped = access.getResource().toStack();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.HEAD, equipped);
+        helper.assertTrue(LockWarning.hasGear(player), "the helmet should warn with the unit");
+        equipped.set(MekanismDataComponents.ATTACHED_ENERGY, 0L);
+        helper.assertFalse(LockWarning.hasGear(player), "but not without any charge");
         helper.succeed();
     }
 

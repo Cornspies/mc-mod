@@ -566,5 +566,7 @@
   "fusionfactions.battle.killed": "%s (killed)",
   "fusionfactions.battle.away": "While you were away, %s ago:",
   "fusionfactions.teleport.fight": "You can't teleport out of a fight. Wait %s.",
-  "fusionfactions.teleport.crate": "You can't teleport this close to a supply drop."
+  "fusionfactions.teleport.crate": "You can't teleport this close to a supply drop.",
+  "module.fusionfactions.threat_warning_unit": "Threat Warning Unit",
+  "description.fusionfactions.threat_warning_unit": "Warns of rocket launchers that lock on to you and of the rockets they fire, and shows where they are."
 }

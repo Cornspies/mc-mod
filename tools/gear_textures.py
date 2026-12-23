@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the textures for the rocket launcher's gear (DESIGN.md §6b.6, §6b.7).
 
-- item icons: the tactical helmet, the threat-warning implant and the handheld radar (the guided rocket's icon is
+- item icons: the tactical helmet, the threat-warning implant, the MekaSuit's threat-warning unit and the handheld radar (the guided rocket's icon is
   drawn by tools/missile_icons.py, like the missiles)
 - the tactical helmet as worn (textures/entity/equipment/humanoid/tactical.png, a vanilla-style 64x32 armor layer of
   which only the head is used), referenced by assets/fusionfactions/equipment/tactical.json
@@ -156,6 +156,29 @@ HEAD_TOP = [
 HEAD_COLORS = {'l': LIGHT, 'm': SHELL, 's': SHADOW, 'o': OUTLINE, 'v': VISOR, 'c': STRIPE, 'p': PAD, 'h': (124, 136, 126)}
 
 
+# The threat-warning unit for the MekaSuit: a cartridge like Mekanism's own modules, with a warning sign on its screen.
+UNIT = [
+    '................',
+    '...ollllllllo...',
+    '..ollllllllllo..',
+    'gholsssssssslo..',
+    'gholssscsssslo..',
+    'gholsscccssslo..',
+    'gholssckcssslo..',
+    'gholscckccsslo..',
+    'gholcccccccslo..',
+    'gholsssssssslo..',
+    '..ommmmmmmmmmo..',
+    '..olmmmmmmmmlo..',
+    '..olgmgmgmgmlo..',
+    '..olgmgmgmgmlo..',
+    '...ogogogogoo...',
+    '................',
+]
+UNIT_COLORS = {'o': (112, 118, 126), 'l': (206, 212, 220), 'm': (158, 166, 176), 's': (30, 36, 46), 'c': (70, 210, 250), 'k': (30, 36, 46),
+               'g': (214, 172, 66), 'h': (150, 112, 48)}
+
+
 def helmet_layer():
     image = [[(0, 0, 0, 0)] * 64 for _ in range(32)]
 
@@ -179,6 +202,7 @@ def helmet_layer():
 def main():
     write_png(ASSETS / 'textures/item/tactical_helmet.png', 16, 16, pixels(HELMET, HELMET_COLORS))
     write_png(ASSETS / 'textures/item/threat_warning_implant.png', 16, 16, pixels(IMPLANT, IMPLANT_COLORS))
+    write_png(ASSETS / 'textures/item/module/threat_warning_unit.png', 16, 16, pixels(UNIT, UNIT_COLORS))
     write_png(ASSETS / 'textures/item/handheld_radar.png', 16, 16, pixels(RADAR, RADAR_COLORS))
     write_png(ASSETS / 'textures/entity/equipment/humanoid/tactical.png', 64, 32, helmet_layer())
     write_png(ASSETS / 'textures/gui/sprites/container/weapon_workbench/implant.png', 16, 16, silhouette(IMPLANT_FIELD))

@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 
 import com.cornspies.fusionfactions.command.Moderation;
 import com.cornspies.fusionfactions.command.ModCommands;
+import com.cornspies.fusionfactions.compat.mekanism.MekaSuitModules;
 import com.cornspies.fusionfactions.compat.mekanism.TeleportLock;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.config.StartupConfig;
@@ -76,6 +77,7 @@ public class FusionFactions {
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);
+        MekaSuitModules.MODULES.register(modEventBus);
         ModMenuTypes.MENU_TYPES.register(modEventBus);
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);

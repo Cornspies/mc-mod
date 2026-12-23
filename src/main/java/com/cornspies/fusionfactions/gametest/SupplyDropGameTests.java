@@ -28,6 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -79,6 +80,8 @@ public final class SupplyDropGameTests {
                 .thenExecute(() -> {
                     helper.assertValueEqual(drop[0].target(), helper.absolutePos(landing), "landing spot");
                     helper.assertValueEqual(drop[0].phase(), ActiveDrop.Phase.COUNTDOWN, "phase after the announcement");
+                    // Nobody teleports to it from then on (D100).
+                    helper.assertFalse(MekanismGameTests.mayTeleport(helper, helper.makeMockPlayer(GameType.SURVIVAL), ground.east(40)), "a teleport to the drop");
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(drop[0].phase(), ActiveDrop.Phase.FALLING, "phase after the countdown"))
                 .thenExecuteAfter(1, () -> helper.assertBlockNotPresent(ModBlocks.SUPPLY_CRATE.get(), landing))

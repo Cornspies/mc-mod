@@ -19,16 +19,14 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 // unlock advancement.
 final class MachineRecipeBuilder {
     private final Machine machine;
-    private final ItemLike result;
-    private final int count;
+    private final ItemStackTemplate result;
     private final List<SizedIngredient> inputs = new ArrayList<>();
     private int ticks;
     private int energy;
 
-    MachineRecipeBuilder(Machine machine, ItemLike result, int count) {
+    MachineRecipeBuilder(Machine machine, ItemStackTemplate result) {
         this.machine = machine;
         this.result = result;
-        this.count = count;
         this.ticks = machine.defaultTicks();
         this.energy = machine.defaultEnergy();
     }
@@ -58,7 +56,7 @@ final class MachineRecipeBuilder {
 
     // Saved as fusionfactions:<recipe type>/<name>, e.g. crushing/aluminum_dust_from_raw_bauxite.
     void save(RecipeOutput output, String name) {
-        MachineRecipe recipe = new MachineRecipe(this.machine, this.inputs, new ItemStackTemplate(this.result.asItem(), this.count), this.ticks, this.energy);
+        MachineRecipe recipe = new MachineRecipe(this.machine, this.inputs, this.result, this.ticks, this.energy);
         output.accept(ResourceKey.create(Registries.RECIPE, FusionFactions.id(this.machine.recipeName() + "/" + name)), recipe, null);
     }
 }
