@@ -60,6 +60,11 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
 
     public abstract void serverTick(ServerLevel level);
 
+    // A player pressed a button in the machine's screen. False if there is no such button.
+    protected boolean clickButton(int button) {
+        return false;
+    }
+
     // Lights the machine's front while it works. Called every tick. The light goes out a second after the last work, or a
     // machine that gets too little power would flicker, and every change is a block update.
     protected void setLit(boolean lit) {

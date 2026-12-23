@@ -6,6 +6,7 @@
 - machine screens: a panel with the machine's slots, a readout on the left (not on the assembler), an energy gauge on
   the right and the player's inventory, plus each machine's extras (the generator's flame, the charging station's
   charge bar, the processing machines' progress arrow), and the interceptor's screen with its rocket slot
+- the symbol for "whatever fits" on the button that chooses a machine's recipe
 
 The 3D models of the solar panel and the cable are in tools/machine_models.py.
 
@@ -349,6 +350,33 @@ def assembler(kind):
     return px
 
 
+# The symbol for "whatever fits" on the recipe button: two arrows going round, on transparent.
+ANY_RECIPE = [
+    '................',
+    '................',
+    '.....oooooo.....',
+    '....oooooooo.o..',
+    '...ooo....oooo..',
+    '...oo......ooo..',
+    '..........oooo..',
+    '................',
+    '................',
+    '..oooo..........',
+    '..ooo......oo...',
+    '..oooo....ooo...',
+    '..o.oooooooo....',
+    '.....oooooo.....',
+    '................',
+    '................',
+]
+
+
+def any_recipe():
+    dark, light = (55, 55, 55, 255), (255, 255, 255, 90)
+    solid = {(x, y) for y, row in enumerate(ANY_RECIPE) for x, c in enumerate(row) if c == 'o'}
+    return [[dark if (x, y) in solid else light if (x - 1, y - 1) in solid else (0, 0, 0, 0) for x in range(16)] for y in range(16)]
+
+
 MACHINE_FACES = {'crusher': crusher, 'chemical_mixer': mixer, 'circuit_fabricator': fabricator, 'assembler': assembler}
 
 
@@ -363,6 +391,7 @@ def main():
     write_png(ASSETS / 'gui/container/charging_station.png', 256, 256, machine_gui([(89, 35)], charging_extra))
     # The interceptor's menu (DESIGN.md §6b.8): its rocket slot, the readout and the gauge.
     write_png(ASSETS / 'gui/container/interceptor.png', 256, 256, machine_gui([(89, 35)]))
+    write_png(ASSETS / 'gui/sprites/container/machine/any_recipe.png', 16, 16, any_recipe())
     for name, (inputs, output, arrow, readout) in PROCESSING.items():
         write_png(ASSETS / f'gui/container/{name}.png', 256, 256, machine_gui(inputs + [output], arrow_extra(arrow), readout))
         for kind in ('front', 'front_on', 'side', 'top'):

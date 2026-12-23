@@ -36,6 +36,8 @@ public class MachineMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final Block block;
     private final int machineSlots;
+    // Off while a screen shows something else in their place. Only on the client.
+    private boolean slotsShown = true;
 
     public MachineMenu(MenuType<?> type, int containerId, Inventory inventory, Container container, ContainerData data, ContainerLevelAccess access,
             Block block, List<SlotSpec> slots) {
@@ -53,6 +55,11 @@ public class MachineMenu extends AbstractContainerMenu {
                 public boolean mayPlace(ItemStack stack) {
                     return spec.accepts().test(stack);
                 }
+
+                @Override
+                public boolean isActive() {
+                    return MachineMenu.this.slotsShown;
+                }
             });
         }
         this.addStandardInventorySlots(inventory, 8, INVENTORY_Y);
@@ -61,6 +68,15 @@ public class MachineMenu extends AbstractContainerMenu {
 
     public int data(int index) {
         return this.data.get(index);
+    }
+
+    public void showSlots(boolean shown) {
+        this.slotsShown = shown;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int button) {
+        return this.container instanceof MachineBlockEntity machine && machine.clickButton(button);
     }
 
     @Override

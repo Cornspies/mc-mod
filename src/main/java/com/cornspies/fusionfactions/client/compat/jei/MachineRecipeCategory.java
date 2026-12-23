@@ -2,6 +2,7 @@ package com.cornspies.fusionfactions.client.compat.jei;
 
 import java.util.List;
 
+import com.cornspies.fusionfactions.client.ClientMachineRecipes;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.industry.MachineRecipe;
 import com.cornspies.fusionfactions.power.MachineMenu;
@@ -17,9 +18,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.AbstractRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 // One JEI category per machine, laid out like the machine's screen (slot positions from Machine): the inputs, the
 // arrow and the output, with the recipe's power and time below. The inputs fill the first input slots in order, as
@@ -63,7 +62,7 @@ public class MachineRecipeCategory extends AbstractRecipeCategory<RecipeHolder<M
             MachineMenu.SlotSpec slot = slots.get(i);
             IRecipeSlotBuilder input = builder.addInputSlot(slot.x() + this.offsetX, slot.y() + this.offsetY).setStandardSlotBackground();
             if (i < recipe.inputs().size()) {
-                input.addItemStacks(stacks(recipe.inputs().get(i)));
+                input.addItemStacks(ClientMachineRecipes.stacks(recipe.inputs().get(i)));
             }
         }
         MachineMenu.SlotSpec output = slots.getLast();
@@ -85,13 +84,6 @@ public class MachineRecipeCategory extends AbstractRecipeCategory<RecipeHolder<M
                 .setTextAlignment(HorizontalAlignment.CENTER)
                 .setColor(TEXT_COLOR)
                 .setShadow(false);
-    }
-
-    // Ingredient.items() is deprecated in favour of SlotDisplay, which has no count; recipe viewers still need the
-    // items to show "2 niter".
-    @SuppressWarnings("deprecation")
-    private static List<ItemStack> stacks(SizedIngredient input) {
-        return input.ingredient().items().map(item -> new ItemStack(item, input.count())).toList();
     }
 
     // 100 ticks -> "5", 150 -> "7.5".

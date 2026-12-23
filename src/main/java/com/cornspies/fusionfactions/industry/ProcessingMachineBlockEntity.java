@@ -1,6 +1,6 @@
 package com.cornspies.fusionfactions.industry;
 
-import java.util.Optional;
+import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
@@ -37,6 +37,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 // FE it costs (if power is required) and room in its output slot, then takes the inputs and adds the result. Changing
 // the inputs to another recipe starts over. Hoppers fill the inputs from the top and sides and empty the output from
 // below; each input slot holds one kind of item, so a hopper can't fill every slot with the same thing.
+// A player can choose one recipe (D87): then it builds nothing else, and hoppers only bring what that recipe needs.
 public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     public enum Status {
         IDLE,
@@ -47,11 +48,16 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
 
     private static final int CAPACITY = 50_000;
     private static final int MAX_INSERT = 2_000;
-    // Data slots: progress, ticks the recipe takes, energy per mille, status, FE per tick of the recipe.
-    public static final int DATA_COUNT = 5;
+    // Data slots: progress, ticks the recipe takes, energy per mille, status, FE per tick of the recipe, the chosen
+    // recipe's number.
+    public static final int DATA_COUNT = 6;
+    // Number of a recipe in a machine's list (MachineRecipe.list, counted from 1): also the button that chooses it.
+    public static final int ANY_RECIPE = 0;
 
     private final Machine machine;
     private final RecipeManager.CachedCheck<MachineRecipeInput, MachineRecipe> check;
+    // The recipe a player has chosen. Null: whatever its inputs make.
+    private @Nullable ResourceKey<Recipe<?>> chosen;
     private @Nullable ResourceKey<Recipe<?>> current;
     private int progress;
     private int total;
@@ -67,7 +73,8 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
                 case 1 -> Math.min(machine.total, Short.MAX_VALUE);
                 case 2 -> machine.energyPerMille();
                 case 3 -> machine.status.ordinal();
-                default -> Math.min(machine.energyPerTick, Short.MAX_VALUE);
+                case 4 -> Math.min(machine.energyPerTick, Short.MAX_VALUE);
+                default -> machine.chosenNumber();
             };
         }
 
@@ -99,23 +106,74 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
         return new MachineRecipeInput(this.items.subList(0, this.machine.inputCount()));
     }
 
+    private List<RecipeHolder<MachineRecipe>> recipes() {
+        return this.level instanceof ServerLevel server ? MachineRecipe.list(server.recipeAccess().recipeMap(), this.machine) : List.of();
+    }
+
+    private int chosenNumber() {
+        if (this.chosen == null) {
+            return ANY_RECIPE;
+        }
+        List<RecipeHolder<MachineRecipe>> recipes = this.recipes();
+        for (int i = 0; i < recipes.size(); i++) {
+            if (recipes.get(i).id().equals(this.chosen)) {
+                return i + 1;
+            }
+        }
+        return ANY_RECIPE;
+    }
+
+    // A player chooses a recipe by its number in the list.
+    @Override
+    protected boolean clickButton(int button) {
+        List<RecipeHolder<MachineRecipe>> recipes = this.recipes();
+        if (!this.machine.hasRecipeChoice() || button < ANY_RECIPE || button > recipes.size()) {
+            return false;
+        }
+        this.chosen = button == ANY_RECIPE ? null : recipes.get(button - 1).id();
+        this.setChanged();
+        return true;
+    }
+
+    private @Nullable RecipeHolder<MachineRecipe> chosenRecipe() {
+        if (this.chosen == null || !(this.level instanceof ServerLevel server)) {
+            return null;
+        }
+        RecipeHolder<?> holder = server.recipeAccess().recipeMap().byKey(this.chosen);
+        return holder != null && holder.value() instanceof MachineRecipe recipe && recipe.machine() == this.machine
+                ? new RecipeHolder<>(this.chosen, recipe) : null;
+    }
+
+    // What the machine can build from its input slots.
+    private @Nullable RecipeHolder<MachineRecipe> findRecipe(ServerLevel level, MachineRecipeInput input) {
+        if (input.isEmpty()) {
+            return null;
+        }
+        RecipeHolder<MachineRecipe> chosen = this.chosenRecipe();
+        if (chosen != null) {
+            return chosen.value().claim(input, true) == null ? null : chosen;
+        }
+        // Also if a datapack has taken the chosen recipe away.
+        return this.check.getRecipeFor(input, level).orElse(null);
+    }
+
     @Override
     public void serverTick(ServerLevel level) {
         MachineRecipeInput input = this.input();
-        Optional<RecipeHolder<MachineRecipe>> holder = input.isEmpty() ? Optional.empty() : this.check.getRecipeFor(input, level);
-        if (holder.isEmpty()) {
+        RecipeHolder<MachineRecipe> holder = this.findRecipe(level, input);
+        if (holder == null) {
             this.stop(Status.IDLE);
             this.current = null;
             this.progress = 0;
             return;
         }
-        MachineRecipe recipe = holder.get().value();
-        if (!holder.get().id().equals(this.current)) {
+        MachineRecipe recipe = holder.value();
+        if (!holder.id().equals(this.current)) {
             // Right after loading, the recipe isn't known yet and the saved progress belongs to this one.
             if (this.current != null) {
                 this.progress = 0;
             }
-            this.current = holder.get().id();
+            this.current = holder.id();
         }
         this.total = recipe.ticks();
         this.energyPerTick = recipe.energyPerTick();
@@ -155,7 +213,7 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     }
 
     private void craft(MachineRecipe recipe, MachineRecipeInput input, ItemStack result) {
-        int[] claimed = recipe.claim(input);
+        int[] claimed = recipe.claim(input, this.chosenRecipe() != null);
         if (claimed == null) {
             return;
         }
@@ -186,8 +244,16 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
         if (slot >= this.machine.inputCount()) {
             return false;
         }
+        RecipeHolder<MachineRecipe> chosen = this.chosenRecipe();
+        int ingredient = chosen == null ? -1 : chosen.value().inputFor(stack);
+        if (chosen != null && ingredient < 0) {
+            return false;
+        }
         for (int other = 0; other < this.machine.inputCount(); other++) {
-            if (other != slot && ItemStack.isSameItemSameComponents(this.items.get(other), stack)) {
+            ItemStack there = this.items.get(other);
+            // With a chosen recipe, each of its ingredients gets one slot, even if different items will do.
+            if (other != slot && !there.isEmpty()
+                    && (ItemStack.isSameItemSameComponents(there, stack) || chosen != null && chosen.value().inputFor(there) == ingredient)) {
                 return false;
             }
         }
@@ -215,12 +281,14 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("Progress", this.progress);
+        output.storeNullable("Recipe", Recipe.KEY_CODEC, this.chosen);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.progress = input.getIntOr("Progress", 0);
+        this.chosen = input.read("Recipe", Recipe.KEY_CODEC).orElse(null);
     }
 
     @Override

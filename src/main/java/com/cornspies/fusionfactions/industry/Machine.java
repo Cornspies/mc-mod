@@ -84,6 +84,12 @@ public enum Machine {
         return this.readout;
     }
 
+    // Whether players can have it build one recipe only (D87): it matters where the inputs of one recipe, with one of them
+    // used up, make another.
+    public boolean hasRecipeChoice() {
+        return this == CIRCUIT_FABRICATOR || this == ASSEMBLER;
+    }
+
     public int defaultEnergy() {
         return this.defaultEnergy;
     }

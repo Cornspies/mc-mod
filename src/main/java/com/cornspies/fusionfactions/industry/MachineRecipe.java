@@ -1,5 +1,6 @@
 package com.cornspies.fusionfactions.industry;
 
+import java.util.Comparator;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -13,11 +14,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -80,10 +84,29 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
         return this.energyPerTick;
     }
 
+    // A machine's recipes in the order players choose from: by result, in the order the items were registered. It's the
+    // same on the server and on its clients (ModRecipes.sendToClients), so a recipe's place in it says which one is meant.
+    public static List<RecipeHolder<MachineRecipe>> list(RecipeMap recipes, Machine machine) {
+        return recipes.byType(ModRecipes.type(machine)).stream()
+                .sorted(Comparator.<RecipeHolder<MachineRecipe>>comparingInt(holder -> Item.getId(holder.value().result().item().value()))
+                        .thenComparing(holder -> holder.id().identifier()))
+                .toList();
+    }
+
+    // The input that takes this item, -1 if none does.
+    public int inputFor(ItemStack stack) {
+        for (int i = 0; i < this.inputs.size(); i++) {
+            if (this.inputs.get(i).ingredient().test(stack)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     // For each input slot, the recipe input that takes its items (-1 for empty slots): each input claims the slots
     // holding what it accepts, so two inputs never share a slot. Null if the slots don't hold enough of every input, or
-    // hold something the recipe doesn't use.
-    public int @Nullable [] claim(MachineRecipeInput input) {
+    // hold something the recipe doesn't use, unless other items may be there.
+    public int @Nullable [] claim(MachineRecipeInput input, boolean othersAllowed) {
         int[] claimedBy = new int[input.size()];
         java.util.Arrays.fill(claimedBy, -1);
         for (int i = 0; i < this.inputs.size(); i++) {
@@ -102,7 +125,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
         }
         // Items the recipe doesn't use mean it's not this recipe: 4 aluminum and an iron ingot make an airframe, not a
         // barrel plus leftovers.
-        for (int slot = 0; slot < input.size(); slot++) {
+        for (int slot = 0; slot < input.size() && !othersAllowed; slot++) {
             if (claimedBy[slot] < 0 && !input.getItem(slot).isEmpty()) {
                 return null;
             }
@@ -112,7 +135,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 
     @Override
     public boolean matches(MachineRecipeInput input, Level level) {
-        return this.claim(input) != null;
+        return this.claim(input, false) != null;
     }
 
     @Override

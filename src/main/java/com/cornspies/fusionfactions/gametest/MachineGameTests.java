@@ -6,9 +6,11 @@ import java.util.function.Consumer;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.industry.Machine;
+import com.cornspies.fusionfactions.industry.MachineRecipe;
 import com.cornspies.fusionfactions.industry.MachineRecipeInput;
 import com.cornspies.fusionfactions.industry.ProcessingMachineBlockEntity;
 import com.cornspies.fusionfactions.missile.MissileType;
+import com.cornspies.fusionfactions.power.MachineMenu;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModRecipes;
@@ -22,11 +24,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -50,13 +57,18 @@ public final class MachineGameTests {
 
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PIPES_REACH_SLOTS =
             TEST_FUNCTIONS.register("pipes_reach_slots", () -> MachineGameTests::pipesReachSlots);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> CHOSEN_RECIPE_ONLY =
+            TEST_FUNCTIONS.register("chosen_recipe_only", () -> MachineGameTests::chosenRecipeOnly);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> RECIPE_BUTTONS =
+            TEST_FUNCTIONS.register("recipe_buttons", () -> MachineGameTests::recipeButtons);
 
     // The assembler takes 200 ticks for a missile.
-    private static final int MAX_TICKS = 400;
+    private static final int MAX_TICKS = 600;
     private static final int PADDING = 8;
 
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        for (var function : List.of(CRUSHER_GRINDS_BAUXITE, ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS, PIPES_REACH_SLOTS)) {
+        for (var function : List.of(CRUSHER_GRINDS_BAUXITE, ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS, PIPES_REACH_SLOTS,
+                CHOSEN_RECIPE_ONLY, RECIPE_BUTTONS)) {
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment, Level.OVERWORLD, Identifier.withDefaultNamespace("empty"),
                     MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, PADDING);
             event.registerTest(function.getId(), new FunctionGameTestInstance(function.key(), data));
@@ -179,6 +191,76 @@ public final class MachineGameTests {
         helper.assertValueEqual(insert(helper, new BlockPos(5, 1, 1), Direction.NORTH, ModItems.INTERCEPTOR_ROCKET.get(), 4), 4, "rockets put into the interceptor");
         helper.assertValueEqual(extract(helper, new BlockPos(5, 1, 1), Direction.DOWN, ModItems.INTERCEPTOR_ROCKET.get(), 4), 0, "rockets taken out of it");
         helper.succeed();
+    }
+
+    // An assembler set to a missile builds nothing else (D87): an airframe, fuel and a chip make interceptor rockets, but it
+    // waits for the TNT. Hoppers only bring it what the missile needs, each ingredient into one slot.
+    private static void chosenRecipeOnly(GameTestHelper helper) {
+        Item missile = ModItems.missile(MissileType.EXPLOSIVE, 1).get();
+        ProcessingMachineBlockEntity assembler = place(helper, Machine.ASSEMBLER, new BlockPos(2, 1, 2));
+        MachineMenu menu = open(helper, assembler);
+        helper.assertTrue(menu.clickMenuButton(null, recipeNumber(helper, Machine.ASSEMBLER, missile)), "choosing the missile");
+        MissileGameTests.charge(assembler.energy(), 50_000);
+        assembler.setItem(1, new ItemStack(ModItems.ROCKET_FUEL.get(), 4));
+        assembler.setItem(3, new ItemStack(ModItems.AIRFRAME.get(), 2));
+        assembler.setItem(5, new ItemStack(ModItems.BASIC_CHIP.get(), 2));
+        // Something the missile doesn't need is no reason to stop.
+        assembler.setItem(7, new ItemStack(Items.DIRT));
+        int output = Machine.ASSEMBLER.inputCount();
+        helper.assertTrue(assembler.canPlaceItem(0, new ItemStack(Items.TNT)), "hoppers should bring TNT");
+        helper.assertFalse(assembler.canPlaceItem(0, new ItemStack(Items.IRON_INGOT)), "but nothing the missile doesn't need");
+        helper.assertFalse(assembler.canPlaceItem(0, new ItemStack(ModItems.BASIC_CHIP.get())), "and no second slot of chips");
+        helper.startSequence()
+                .thenExecuteAfter(150, () -> {
+                    helper.assertTrue(assembler.getItem(output).isEmpty(), "without TNT it should wait, not build " + assembler.getItem(output));
+                    assembler.setItem(0, new ItemStack(Items.TNT, 2));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(assembler.getItem(output).is(missile), "it should build the missile"))
+                .thenExecuteAfter(150, () -> {
+                    helper.assertValueEqual(assembler.getItem(output).getCount(), 1, "missiles built");
+                    helper.assertValueEqual(assembler.getItem(3).getCount(), 1, "airframes left");
+                    helper.assertTrue(menu.clickMenuButton(null, ProcessingMachineBlockEntity.ANY_RECIPE), "back to whatever fits");
+                    assembler.setItem(output, ItemStack.EMPTY);
+                    assembler.setItem(7, ItemStack.EMPTY);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(assembler.getItem(output).is(ModItems.INTERCEPTOR_ROCKET.get()), "then the rest makes interceptor rockets"))
+                .thenSucceed();
+    }
+
+    // The machine keeps its recipe when the world is saved, shows it in its menu, and refuses numbers that aren't in its list.
+    private static void recipeButtons(GameTestHelper helper) {
+        ProcessingMachineBlockEntity fabricator = place(helper, Machine.CIRCUIT_FABRICATOR, new BlockPos(2, 1, 2));
+        MachineMenu menu = open(helper, fabricator);
+        int recipes = MachineRecipe.list(helper.getLevel().recipeAccess().recipeMap(), Machine.CIRCUIT_FABRICATOR).size();
+        int number = recipeNumber(helper, Machine.CIRCUIT_FABRICATOR, ModItems.ADVANCED_CHIP.get());
+        helper.assertValueEqual(menu.data(5), ProcessingMachineBlockEntity.ANY_RECIPE, "recipe of a new machine");
+        helper.assertTrue(menu.clickMenuButton(null, number), "choosing the advanced chip");
+        helper.assertFalse(menu.clickMenuButton(null, recipes + 1), "there is no recipe with this number");
+        helper.assertFalse(menu.clickMenuButton(null, -1), "nor with this one");
+        helper.assertValueEqual(menu.data(5), number, "chosen recipe");
+
+        ProcessingMachineBlockEntity loaded = place(helper, Machine.CIRCUIT_FABRICATOR, new BlockPos(4, 1, 2));
+        loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
+                fabricator.saveCustomOnly(helper.getLevel().registryAccess())));
+        helper.assertValueEqual(open(helper, loaded).data(5), number, "chosen recipe after loading");
+
+        helper.assertFalse(open(helper, place(helper, Machine.CRUSHER, new BlockPos(0, 1, 2))).clickMenuButton(null, 1), "crushers have no choice");
+        helper.succeed();
+    }
+
+    private static MachineMenu open(GameTestHelper helper, ProcessingMachineBlockEntity machine) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        return (MachineMenu) machine.createMenu(1, player.getInventory(), player);
+    }
+
+    private static int recipeNumber(GameTestHelper helper, Machine machine, Item result) {
+        List<RecipeHolder<MachineRecipe>> recipes = MachineRecipe.list(helper.getLevel().recipeAccess().recipeMap(), machine);
+        for (int i = 0; i < recipes.size(); i++) {
+            if (recipes.get(i).value().result().is(result)) {
+                return i + 1;
+            }
+        }
+        throw helper.assertionException("no recipe makes " + result);
     }
 
     private static int insert(GameTestHelper helper, BlockPos pos, Direction side, Item item, int count) {
