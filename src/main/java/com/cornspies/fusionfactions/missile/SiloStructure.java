@@ -104,6 +104,14 @@ public final class SiloStructure {
         return needs;
     }
 
+    // Whether a controller at pos can belong to a silo with its hatch there: in one of the rings around the shaft.
+    static boolean isInRing(BlockPos hatch, BlockPos pos) {
+        int dx = Math.abs(pos.getX() - hatch.getX());
+        int dz = Math.abs(pos.getZ() - hatch.getZ());
+        int layer = hatch.getY() - pos.getY();
+        return Math.max(dx, dz) == 1 && layer >= 0 && layer < DEPTH;
+    }
+
     private static boolean isCasing(BlockState state) {
         return state.is(ModBlocks.SILO_CASING.get());
     }
@@ -174,6 +182,19 @@ public final class SiloStructure {
                 level.setBlock(pos.immutable(), changed, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    // Whether every casing and controller of a complete silo has its formed look, and so its blast resistance.
+    static boolean isFormed(Level level, BlockPos hatch) {
+        for (int layer = 0; layer <= DEPTH; layer++) {
+            for (BlockPos pos : layer(hatch, layer)) {
+                BlockState state = level.getBlockState(pos);
+                if (state.hasProperty(PART) && state.getValue(PART) == 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private SiloStructure() {

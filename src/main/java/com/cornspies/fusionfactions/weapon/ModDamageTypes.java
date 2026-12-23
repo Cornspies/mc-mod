@@ -12,6 +12,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, FusionFactions.id("bullet"));
     // Missile blasts (DESIGN.md §6.5). In minecraft:is_explosion, so Blast Protection counts.
     public static final ResourceKey<DamageType> MISSILE = ResourceKey.create(Registries.DAMAGE_TYPE, FusionFactions.id("missile"));
+    // The exhaust of a missile leaving its silo (DESIGN.md §6.8).
+    public static final ResourceKey<DamageType> MISSILE_EXHAUST = ResourceKey.create(Registries.DAMAGE_TYPE, FusionFactions.id("missile_exhaust"));
 
     // Rocket launcher blasts (DESIGN.md §6b.6). In minecraft:is_explosion, so Blast Protection counts.
     public static final ResourceKey<DamageType> ROCKET = ResourceKey.create(Registries.DAMAGE_TYPE, FusionFactions.id("rocket"));

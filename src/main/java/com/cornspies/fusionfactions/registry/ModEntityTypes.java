@@ -42,9 +42,9 @@ public final class ModEntityTypes {
                     .clientTrackingRange(16)
                     .updateInterval(5)
                     .fireImmune()
+                    .noSave()
                     .noSummon());
 
-    // An interceptor's homing shot (DESIGN.md §6.9). Drawn as its smoke trail only.
     // The rocket launcher's rocket (DESIGN.md §6b.6). Updated every tick so its turns look smooth; tracked from far,
     // since seeing it come is the counterplay.
     public static final DeferredHolder<EntityType<?>, EntityType<GuidedRocketEntity>> GUIDED_ROCKET = ENTITY_TYPES.registerEntityType("guided_rocket",
@@ -63,6 +63,7 @@ public final class ModEntityTypes {
                     .clientTrackingRange(8)
                     .updateInterval(2)
                     .fireImmune()
+                    .noSave()
                     .noSummon());
 
     private ModEntityTypes() {

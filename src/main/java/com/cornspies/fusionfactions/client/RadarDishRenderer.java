@@ -35,6 +35,12 @@ public class RadarDishRenderer implements BlockEntityRenderer<RadarBlockEntity, 
     public RadarDishRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    // A turning dish shows that the radar works, and a still one that an EMP hit it: seen from as far as an interceptor.
+    @Override
+    public int getViewDistance() {
+        return 128;
+    }
+
     @Override
     public State createRenderState() {
         return new State();

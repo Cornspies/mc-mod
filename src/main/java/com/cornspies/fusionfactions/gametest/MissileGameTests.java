@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -34,6 +36,7 @@ import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -41,8 +44,10 @@ import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -50,8 +55,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -107,6 +116,19 @@ public final class MissileGameTests {
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILO_WITHSTANDS_BLASTS =
             TEST_FUNCTIONS.register("silo_withstands_blasts", () -> MissileGameTests::siloWithstandsBlasts);
 
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILO_FIRES_ONCE =
+            TEST_FUNCTIONS.register("silo_fires_once", () -> MissileGameTests::siloFiresOnce);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILO_SLOTS_HOLD_ONE =
+            TEST_FUNCTIONS.register("silo_slots_hold_one", () -> MissileGameTests::siloSlotsHoldOne);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SILOS_SHARE_WALL =
+            TEST_FUNCTIONS.register("silos_share_wall", () -> MissileGameTests::silosShareWall);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SHORT_CONFIG_LISTS =
+            TEST_FUNCTIONS.register("short_config_lists", () -> MissileGameTests::shortConfigLists);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> RADAR_WAKES_UP =
+            TEST_FUNCTIONS.register("radar_wakes_up", () -> MissileGameTests::radarWakesUp);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> COPIED_LAUNCHER_WORKS =
+            TEST_FUNCTIONS.register("copied_launcher_works", () -> MissileGameTests::copiedLauncherWorks);
+
     private static final int MAX_TICKS = 600;
     // An interceptor reaches further than the usual padding; keep other tests' missiles out of its range (128 is the most
     // a test may ask for).
@@ -117,10 +139,13 @@ public final class MissileGameTests {
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
         // Interceptors hit every time in the other tests and never in this one, so it doesn't run together with them.
         Holder<TestEnvironmentDefinition<?>> misses = event.registerEnvironment(FusionFactions.id("interceptor_misses"));
-        for (var function : List.of(MISSILE_HITS_TARGET, LAUNCHER_CHECKS, RAID_WINDOWS, BREACHING_BREAKS_OBSIDIAN, EMP_SHUTS_DOWN_LAUNCHER,
-                INCENDIARY_SETS_FIRE, SILO_STRUCTURE, SILO_FORMS, SILO_FIRES_SALVO, SILO_LAUNCH_ABORTS, SILO_WITHSTANDS_BLASTS, MISSILE_SHOT_DOWN,
-                INTERCEPTOR_STOPS_MISSILE, INTERCEPTOR_NEEDS_ROCKETS, INTERCEPTOR_NEEDS_SKY, INTERCEPTOR_MISSES, RADAR_TRACKS_MISSILE,
-                AIR_DEFENSE_IS_LISTED)) {
+        List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(MISSILE_HITS_TARGET, LAUNCHER_CHECKS,
+                RAID_WINDOWS, BREACHING_BREAKS_OBSIDIAN, EMP_SHUTS_DOWN_LAUNCHER, INCENDIARY_SETS_FIRE, SILO_STRUCTURE, SILO_FORMS, SILO_FIRES_SALVO,
+                SILO_LAUNCH_ABORTS, SILO_WITHSTANDS_BLASTS, SILO_FIRES_ONCE, SILO_SLOTS_HOLD_ONE, SILOS_SHARE_WALL, SHORT_CONFIG_LISTS, COPIED_LAUNCHER_WORKS,
+                MISSILE_SHOT_DOWN,                 INTERCEPTOR_STOPS_MISSILE, INTERCEPTOR_NEEDS_ROCKETS, INTERCEPTOR_NEEDS_SKY, INTERCEPTOR_MISSES, RADAR_TRACKS_MISSILE, RADAR_WAKES_UP,
+                AIR_DEFENSE_IS_LISTED));
+        functions.addAll(ImpactGameTests.TESTS);
+        for (var function : functions) {
             int padding = function == INTERCEPTOR_STOPS_MISSILE || function == INTERCEPTOR_NEEDS_ROCKETS || function == INTERCEPTOR_MISSES
                     ? INTERCEPTOR_PADDING : PADDING;
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(function == INTERCEPTOR_MISSES ? misses : environment, Level.OVERWORLD,
@@ -219,10 +244,33 @@ public final class MissileGameTests {
             assertStatus(helper, launcher, LaunchStatus.Check.COOLDOWN);
         }
 
+        // The light takes a moment to notice the roof.
         helper.setBlock(pos.above(), Blocks.STONE);
-        LaunchStatus blocked = launcher.status(level);
-        helper.assertTrue(blocked.check() == LaunchStatus.Check.SKY_BLOCKED || blocked.check() == LaunchStatus.Check.COOLDOWN,
-                "a roof should block the launch, not " + blocked);
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> assertStatus(helper, launcher, LaunchStatus.Check.SKY_BLOCKED))
+                .thenSucceed();
+    }
+
+    // A launcher copied with its data from a world with a later game time isn't blocked for days, but an EMP still counts.
+    private static void copiedLauncherWorks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, ModBlocks.MISSILE_LAUNCHER.get());
+        MissileLauncherBlockEntity launcher = helper.getBlockEntity(pos, MissileLauncherBlockEntity.class);
+        long now = level.getGameTime();
+        CompoundTag tag = launcher.saveCustomOnly(level.registryAccess());
+        tag.putLong("CooldownUntil", now + 10_000_000L);
+        tag.putLong("DisabledUntil", now + 10_000_000L);
+        launcher.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        launcher.setItem(MissileLauncherBlockEntity.MISSILE_SLOT, new ItemStack(ModItems.missile(MissileType.EXPLOSIVE, 1).get()));
+        launcher.setItem(MissileLauncherBlockEntity.DESIGNATOR_SLOT, new ItemStack(ModItems.TARGET_DESIGNATOR.get()));
+        aim(launcher, level, helper.absolutePos(pos).offset(200, 0, 0));
+        charge(launcher.energy(), MissileConfig.launchEnergy(1));
+        if (RaidWindows.isOpen(RaidWindows.configured(), RaidWindows.now())) {
+            assertStatus(helper, launcher, LaunchStatus.Check.READY);
+        }
+        launcher.empHit(now + MissileConfig.empDisableTicks(1));
+        assertStatus(helper, launcher, LaunchStatus.Check.DISABLED);
         helper.succeed();
     }
 
@@ -257,6 +305,14 @@ public final class MissileGameTests {
         helper.assertTrue(RaidWindows.parse("SAT 18-23") == null, "times need minutes");
         helper.assertTrue(RaidWindows.parse("XYZ 18:00-23:00") == null, "unknown day");
         helper.assertTrue(RaidWindows.parse("SAT,SUN 14:00-02:00") != null, "day lists");
+        helper.assertValueEqual(RaidWindows.parse("fri - sun  9:00 - 24:00"), RaidWindows.parse("FRI-SUN 09:00-00:00"), "spaces, one-digit hours and 24:00");
+        for (String mistake : List.of("", "-", "- 20:00-22:00", "SAT", "SAT 18:00", "SATURDAY 6pm-11pm", "SAT 25:00-26:00", "SAT 18:00-23:00 SUN")) {
+            helper.assertTrue(RaidWindows.parse(mistake) == null, "\"" + mistake + "\" is not a valid entry");
+            // Not the same as no entry at all.
+            List<RaidWindows.Window> never = List.of(RaidWindows.parseOrNever(mistake));
+            helper.assertFalse(RaidWindows.isOpen(never, saturdayEvening), "\"" + mistake + "\" should never open");
+            helper.assertValueEqual(RaidWindows.untilOpen(never, saturdayEvening), Optional.of(Duration.ZERO), "time until \"" + mistake + "\" opens");
+        }
         helper.succeed();
     }
 
@@ -439,6 +495,104 @@ public final class MissileGameTests {
                     helper.assertFalse(controller.getItem(AbstractLauncherBlockEntity.MISSILE_SLOT).isEmpty(), "the missile should still be there");
                 })
                 .thenSucceed();
+    }
+
+    // One press fires what is in the magazine and no more, however fast it is filled again meanwhile.
+    private static void siloFiresOnce(GameTestHelper helper) {
+        if (!RaidWindows.isOpen(RaidWindows.configured(), RaidWindows.now())) {
+            helper.succeed();
+            return;
+        }
+        BlockPos hatch = new BlockPos(5, 0, 5);
+        SiloControllerBlockEntity controller = buildSilo(helper, hatch);
+        load(helper, controller, hatch, 1, 1);
+        // Enough FE for many more.
+        charge(controller.energy(), 1_000_000);
+        ItemStack missile = new ItemStack(ModItems.missile(MissileType.EXPLOSIVE, 1).get());
+        int second = AbstractLauncherBlockEntity.DESIGNATOR_SLOT + 1;
+        int salvoTicks = MissileConfig.siloCountdownTicks() + 5 * MissileConfig.siloSalvoTicks();
+        helper.startSequence()
+                .thenWaitUntil(() -> assertFormed(helper, hatch))
+                .thenExecute(() -> helper.assertTrue(controller.launch(helper.getLevel(), null).isReady(), "the launch should start"))
+                .thenExecuteFor(salvoTicks, () -> {
+                    for (int slot : new int[] { AbstractLauncherBlockEntity.MISSILE_SLOT, second }) {
+                        if (controller.getItem(slot).isEmpty()) {
+                            controller.setItem(slot, missile.copy());
+                        }
+                    }
+                })
+                .thenExecute(() -> {
+                    List<MissileFlight> flights = flightsFrom(helper, hatch);
+                    flights.forEach(flight -> MissileManager.cancel(helper.getLevel().getServer(), flight.id()));
+                    helper.assertValueEqual(flights.size(), 2, "missiles launched by one press");
+                    assertSiloStatus(helper, controller, LaunchStatus.Check.COOLDOWN);
+                })
+                .thenSucceed();
+    }
+
+    // A hopper fills a silo with one missile per slot.
+    private static void siloSlotsHoldOne(GameTestHelper helper) {
+        BlockPos hatch = new BlockPos(5, 0, 5);
+        SiloControllerBlockEntity controller = buildSilo(helper, hatch);
+        BlockPos hopperPos = hatch.offset(-2, -1, 0);
+        helper.setBlock(hopperPos, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST));
+        HopperBlockEntity hopper = helper.getBlockEntity(hopperPos, HopperBlockEntity.class);
+        ItemStack missiles = new ItemStack(ModItems.missile(MissileType.EXPLOSIVE, 1).get(), 4);
+        hopper.setItem(0, missiles.copy());
+        hopper.setItem(1, missiles.copy());
+        helper.startSequence()
+                .thenExecuteAfter(HopperBlockEntity.MOVE_ITEM_SPEED * 10, () -> {
+                    int inSilo = 0;
+                    for (int slot = 0; slot < controller.getContainerSize(); slot++) {
+                        int count = controller.getItem(slot).getCount();
+                        helper.assertTrue(count <= 1, "slot " + slot + " should hold one missile at most, not " + count);
+                        inSilo += count;
+                    }
+                    helper.assertValueEqual(inSilo, SiloControllerBlockEntity.MAGAZINE, "missiles in the silo");
+                    helper.assertValueEqual(hopper.countItem(missiles.getItem()), 8 - SiloControllerBlockEntity.MAGAZINE, "missiles left in the hopper");
+                })
+                .thenSucceed();
+    }
+
+    // Two silos with a wall in common: when one falls apart, the wall stays part of the other, blast resistance included.
+    private static void silosShareWall(GameTestHelper helper) {
+        BlockPos west = new BlockPos(5, 0, 5);
+        BlockPos east = west.offset(2, 0, 0);
+        buildSilo(helper, west);
+        buildSilo(helper, east);
+        // Not in the shared wall, where buildSilo puts it.
+        helper.setBlock(east.offset(-1, -1, 0), ModBlocks.SILO_CASING.get());
+        helper.setBlock(east.offset(1, -1, 0), ModBlocks.SILO_CONTROLLER.get());
+        BlockPos wall = west.offset(1, -2, 0);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    assertFormed(helper, west);
+                    assertFormed(helper, east);
+                })
+                .thenExecute(() -> helper.setBlock(east.offset(1, -SiloStructure.DEPTH, 1), Blocks.STONE))
+                .thenWaitUntil(() -> helper.assertFalse(helper.getBlockState(east).getValue(SiloStructure.FORMED), "the broken silo should fall apart"))
+                .thenExecuteAfter(15, () -> {
+                    assertFormed(helper, west);
+                    BlockState state = helper.getBlockState(wall);
+                    helper.assertTrue(state.getValue(SiloStructure.PART) != 0, "the wall should still be part of the other silo");
+                    helper.assertValueEqual(state.getExplosionResistance(helper.getLevel(), helper.absolutePos(wall), null), SiloStructure.FORMED_RESISTANCE,
+                            "blast resistance of the wall");
+                })
+                .thenSucceed();
+    }
+
+    // A list per tier with too few values in the config file: the missing tiers have their defaults.
+    private static void shortConfigLists(GameTestHelper helper) {
+        ModConfigSpec.ConfigValue<List<? extends Number>> health = ServerConfig.SPEC.getValues().get(List.of("missiles", "missileHealth"));
+        List<? extends Number> before = health.get();
+        try {
+            health.set(List.of(15, 25));
+            helper.assertValueEqual(MissileConfig.missileHealth(1), 15.0F, "tier I health");
+            helper.assertValueEqual(MissileConfig.missileHealth(3), health.getDefault().get(2).floatValue(), "tier III health");
+        } finally {
+            health.set(before);
+        }
+        helper.succeed();
     }
 
     // An explosive missile doesn't scratch a complete silo; a breaching one gets through (D79).
@@ -642,11 +796,40 @@ public final class MissileGameTests {
                     helper.assertTrue(area[0] <= launch.getX() && launch.getX() <= area[1] && area[2] <= launch.getZ() && launch.getZ() <= area[3],
                             "the launch area should contain the launch spot");
                     helper.assertValueEqual(area[1] - area[0], 2 * MissileConfig.radarAreaSize(), "launch area width");
+                    // The next missile from there tells no more than the first.
+                    MissileFlight next = launchAt(helper, MissileType.EXPLOSIVE, 1, top);
+                    helper.assertTrue(Arrays.equals(RadarBlockEntity.launchArea(next), area), "every missile from there should have the same launch area");
+                    MissileManager.cancel(helper.getLevel().getServer(), next.id());
                     MissileManager.cancel(helper.getLevel().getServer(), flight.id());
                 })
                 .thenWaitUntil(() -> {
                     helper.assertTrue(radar.contacts().isEmpty(), "the contact should be gone");
                     helper.assertFalse(helper.getBlockState(radarPos).getValue(RadarBlock.POWERED), "the signal should stop");
+                })
+                .thenSucceed();
+    }
+
+    // A radar in a chunk nobody keeps loaded is woken by a missile that comes into its range (D78).
+    private static void radarWakesUp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Far from every other test.
+        BlockPos radarPos = helper.absolutePos(BlockPos.ZERO).offset(-5000, 0, -5000);
+        level.getChunk(radarPos);
+        level.setBlockAndUpdate(radarPos, ModBlocks.RADAR.get().defaultBlockState());
+        charge(((RadarBlockEntity) level.getBlockEntity(radarPos)).energy(), 50_000);
+        MissileFlight[] flight = new MissileFlight[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(level.isLoaded(radarPos), "the radar's chunk should unload"))
+                .thenExecute(() -> flight[0] = MissileManager.launch(level, MissileType.EXPLOSIVE, 1, radarPos.offset(MissileConfig.radarRange() + 50, 0, 0),
+                        radarPos.offset(-100, 0, 0), null))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(level.isLoaded(radarPos), "the missile should load the radar");
+                    helper.assertTrue(level.getBlockEntity(radarPos) instanceof RadarBlockEntity radar && !radar.contacts().isEmpty(),
+                            "the radar should see the missile");
+                })
+                .thenExecute(() -> {
+                    MissileManager.cancel(level.getServer(), flight[0].id());
+                    level.removeBlock(radarPos, false);
                 })
                 .thenSucceed();
     }

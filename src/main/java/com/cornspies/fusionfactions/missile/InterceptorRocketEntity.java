@@ -174,11 +174,6 @@ public class InterceptorRocketEntity extends Projectile {
     }
 
     @Override
-    public boolean shouldBeSaved() {
-        return false;
-    }
-
-    @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
     }

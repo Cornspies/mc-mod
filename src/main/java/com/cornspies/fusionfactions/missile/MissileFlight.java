@@ -55,12 +55,14 @@ public final class MissileFlight {
             Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(MissileFlight::dimension),
             BlockPos.CODEC.fieldOf("launchPos").forGetter(MissileFlight::launchPos),
             BlockPos.CODEC.fieldOf("target").forGetter(MissileFlight::target),
-            UUIDUtil.CODEC.optionalFieldOf("shooter").forGetter(flight -> Optional.ofNullable(flight.shooter)),
+            UUIDUtil.CODEC.optionalFieldOf("shooter").forGetter(flight -> Optional.ofNullable(flight.shooter).map(Shooter::id)),
+            Codec.STRING.optionalFieldOf("shooterName").forGetter(flight -> Optional.ofNullable(flight.shooter).map(Shooter::name)),
             Codec.LONG.fieldOf("launchTime").forGetter(MissileFlight::launchTime),
             Codec.LONG.fieldOf("impactTime").forGetter(MissileFlight::impactTime),
             Phase.CODEC.fieldOf("phase").forGetter(MissileFlight::phase))
-            .apply(instance, (id, type, tier, dimension, launchPos, target, shooter, launchTime, impactTime, phase) ->
-                    new MissileFlight(id, type, tier, dimension, launchPos, target, shooter.orElse(null), launchTime, impactTime, phase)));
+            .apply(instance, (id, type, tier, dimension, launchPos, target, shooter, shooterName, launchTime, impactTime, phase) ->
+                    new MissileFlight(id, type, tier, dimension, launchPos, target,
+                            shooter.map(uuid -> new Shooter(uuid, shooterName.orElse(""))).orElse(null), launchTime, impactTime, phase)));
 
     // Arbitrary constant; combined with the flight id it gives each flight its own chunk-ticket owner.
     private static final long TICKET_OWNER_MSB = 0x4646_4D69_7373_696CL;
@@ -72,7 +74,7 @@ public final class MissileFlight {
     private final BlockPos launchPos;
     private final BlockPos target;
     // The player who launched it: the causing entity of its damage (§3.2.4). Null for admin launches.
-    private final @Nullable UUID shooter;
+    private final @Nullable Shooter shooter;
     private final long launchTime;
     private final long impactTime;
     private Phase phase;
@@ -85,7 +87,7 @@ public final class MissileFlight {
     final LongLinkedOpenHashSet wakingChunks = new LongLinkedOpenHashSet();
 
     public MissileFlight(int id, MissileType type, int tier, ResourceKey<Level> dimension, BlockPos launchPos, BlockPos target,
-            @Nullable UUID shooter, long launchTime, long impactTime, Phase phase) {
+            @Nullable Shooter shooter, long launchTime, long impactTime, Phase phase) {
         this.id = id;
         this.type = type;
         this.tier = tier;
@@ -131,7 +133,7 @@ public final class MissileFlight {
         return this.target;
     }
 
-    public @Nullable UUID shooter() {
+    public @Nullable Shooter shooter() {
         return this.shooter;
     }
 

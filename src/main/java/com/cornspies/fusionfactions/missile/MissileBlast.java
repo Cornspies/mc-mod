@@ -1,29 +1,32 @@
 package com.cornspies.fusionfactions.missile;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.registry.ModTags;
+import com.cornspies.fusionfactions.util.BlastPush;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +38,9 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -65,7 +71,9 @@ public final class MissileBlast {
     private static final float BURN_SECONDS = 8.0F;
     private static final int FIRE_CHANCE = 3;
     private static final int EMP_PARTICLES = 400;
-    // What breaching missiles treat hard blocks as: stone.
+    // How often an EMP asks a block for its FE per side: many give only so much at a time, and some never run out.
+    private static final int MAX_DRAINS = 64;
+    // What breaching missiles treat everything harder as: stone.
     private static final float BREACHED_RESISTANCE = 6.0F;
     // Players within this distance get the explosion effects and their knockback (vanilla sends 64).
     private static final double EFFECT_DISTANCE = 96.0;
@@ -79,17 +87,19 @@ public final class MissileBlast {
 
     // Detonates a missile at center: hurts entities now and returns the rest. Null if a mod cancelled the
     // explosion (e.g. a claim mod).
-    public static @Nullable Result detonate(ServerLevel level, MissileType type, int tier, Vec3 center, @Nullable Entity missile, @Nullable Entity shooter) {
-        DamageSource source = level.damageSources().source(ModDamageTypes.MISSILE, missile, shooter);
+    public static @Nullable Result detonate(ServerLevel level, MissileType type, int tier, Vec3 center, @Nullable Entity missile, @Nullable Shooter shooter) {
+        DamageSource source = level.damageSources().source(ModDamageTypes.MISSILE, missile, shooter == null ? null : shooter.online(level.getServer()));
         return switch (type) {
-            case EXPLOSIVE -> blast(level, source, center, MissileConfig.explosivePower(tier), false, missile);
-            case BREACHING -> blast(level, source, center, MissileConfig.breachingPower(tier), true, missile);
-            case INCENDIARY -> incendiary(level, source, center, tier, missile);
-            case EMP -> emp(level, center, tier);
+            case EXPLOSIVE -> blast(level, source, center, MissileConfig.explosivePower(tier), false, 0, missile, shooter);
+            case BREACHING -> blast(level, source, center, MissileConfig.breachingPower(tier), true, 0, missile, shooter);
+            case INCENDIARY -> incendiary(level, source, center, tier, missile, shooter);
+            case EMP -> emp(level, source, center, tier, missile);
         };
     }
 
-    private static @Nullable Result blast(ServerLevel level, DamageSource source, Vec3 center, float power, boolean breaching, @Nullable Entity missile) {
+    // Entities within fireRadius catch fire.
+    private static @Nullable Result blast(ServerLevel level, DamageSource source, Vec3 center, float power, boolean breaching, int fireRadius,
+            @Nullable Entity missile, @Nullable Shooter shooter) {
         // Our own blast, but the events and blocks get a vanilla explosion object to look at.
         ServerExplosion explosion = new ServerExplosion(level, missile, source, null, center, power, false, Explosion.BlockInteraction.DESTROY);
         if (EventHooks.onExplosionStart(level, explosion)) {
@@ -97,28 +107,45 @@ public final class MissileBlast {
         }
         List<BlockPos> blocks = affectedBlocks(level, explosion, center, power, breaching);
         float reach = power / AIR_LOSS;
-        List<Entity> entities = level.getEntities(missile, AABB.ofSize(center, reach * 4.0, reach * 4.0, reach * 4.0));
+        double size = Math.max(reach * 4.0, fireRadius * 2.0);
+        List<Entity> entities = level.getEntities(missile, AABB.ofSize(center, size, size, size));
         EventHooks.onExplosionDetonate(level, explosion, entities, blocks);
 
-        hurtEntities(level, explosion, source, center, reach, entities);
-        effects(level, center, power, blocks.size());
-        return new Result(explosion, blocks, null);
-    }
-
-    // A small blast, entities in the fire radius catch fire now, and fire spreads over the area once the
-    // blast's blocks are gone.
-    private static @Nullable Result incendiary(ServerLevel level, DamageSource source, Vec3 center, int tier, @Nullable Entity missile) {
-        Result blast = blast(level, source, center, MissileConfig.incendiaryPower(tier), false, missile);
-        if (blast == null) {
-            return null;
-        }
-        int radius = MissileConfig.incendiaryFireRadius(tier);
-        for (Entity entity : level.getEntities(missile, AABB.ofSize(center, radius * 2.0, radius * 2.0, radius * 2.0))) {
-            if (entity.distanceToSqr(center) <= radius * radius && !entity.fireImmune()) {
+        // The damage itself keeps to the rules for PvP and teams only while the shooter is online, and fire never does.
+        Predicate<Entity> spared = entity -> shooter != null && entity instanceof ServerPlayer player && !shooter.canHarm(player);
+        hurtEntities(level, explosion, source, center, reach, entities, spared);
+        for (Entity entity : entities) {
+            if (entity.distanceToSqr(center) <= fireRadius * fireRadius && !entity.fireImmune() && !spared.test(entity)) {
                 entity.igniteForSeconds(BURN_SECONDS);
             }
         }
-        return new Result(blast.explosion(), blast.blocks(), () -> spreadFire(level, source, center, radius, missile));
+        effects(level, center, power, blocks.size());
+        return new Result(explosion, inBreakingOrder(level, blocks), null);
+    }
+
+    // What hangs on other blocks goes first, or it would drop as an item when they are gone. From the top down, for plants
+    // that grow on top of themselves.
+    private static List<BlockPos> inBreakingOrder(ServerLevel level, List<BlockPos> blocks) {
+        Map<BlockPos, Integer> order = new HashMap<>();
+        for (BlockPos pos : blocks) {
+            BlockState state = level.getBlockState(pos);
+            // The half of a door or a bed that drops the item.
+            boolean dropsForBoth = state.getValueOrElse(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) == DoubleBlockHalf.LOWER
+                    || state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.FOOT) == BedPart.HEAD;
+            boolean solid = state.isCollisionShapeFullBlock(level, pos);
+            order.put(pos, dropsForBoth || state.getCollisionShape(level, pos).isEmpty() ? 0 : solid ? 2 : 1);
+        }
+        List<BlockPos> sorted = new ArrayList<>(blocks);
+        sorted.sort(Comparator.<BlockPos>comparingInt(order::get).thenComparingInt(pos -> -pos.getY()));
+        return sorted;
+    }
+
+    // A small blast that also sets entities on fire; fire spreads over the area once the blast's blocks are gone.
+    private static @Nullable Result incendiary(ServerLevel level, DamageSource source, Vec3 center, int tier, @Nullable Entity missile,
+            @Nullable Shooter shooter) {
+        int radius = MissileConfig.incendiaryFireRadius(tier);
+        Result blast = blast(level, source, center, MissileConfig.incendiaryPower(tier), false, radius, missile, shooter);
+        return blast == null ? null : new Result(blast.explosion(), blast.blocks(), () -> spreadFire(level, source, center, radius, missile));
     }
 
     // Fire on about a third of the spots in the radius where fire can stay. The spots go through the explosion
@@ -142,9 +169,15 @@ public final class MissileBlast {
     }
 
     // No block or entity damage: every block in the radius loses all its FE, and missile blocks there are
-    // disabled for a while (EmpTarget).
-    private static Result emp(ServerLevel level, Vec3 center, int tier) {
+    // disabled for a while (EmpTarget). The explosion events hear of it with the blocks it is about to hit, so claim mods
+    // can keep them out.
+    private static @Nullable Result emp(ServerLevel level, DamageSource source, Vec3 center, int tier, @Nullable Entity missile) {
         int radius = MissileConfig.empRadius(tier);
+        ServerExplosion pulse = new ServerExplosion(level, missile, source, null, center, radius, false, Explosion.BlockInteraction.DESTROY);
+        if (EventHooks.onExplosionStart(level, pulse)) {
+            return null;
+        }
+        List<BlockPos> blocks = new ArrayList<>();
         long disabledUntil = level.getGameTime() + MissileConfig.empDisableTicks(tier);
         BlockPos middle = BlockPos.containing(center);
         for (int chunkX = SectionPos.blockToSectionCoord(middle.getX() - radius); chunkX <= SectionPos.blockToSectionCoord(middle.getX() + radius); chunkX++) {
@@ -153,17 +186,19 @@ public final class MissileBlast {
                 if (chunk == null) {
                     continue;
                 }
-                for (BlockEntity blockEntity : List.copyOf(chunk.getBlockEntities().values())) {
-                    BlockPos pos = blockEntity.getBlockPos();
-                    if (pos.distSqr(middle) > radius * radius) {
-                        continue;
+                for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                    if (blockEntity.getBlockPos().distSqr(middle) <= radius * radius) {
+                        blocks.add(blockEntity.getBlockPos());
                     }
-                    if (blockEntity instanceof EmpTarget target) {
-                        target.empHit(disabledUntil);
-                    }
-                    drainEnergy(level, pos);
                 }
             }
+        }
+        EventHooks.onExplosionDetonate(level, pulse, new ArrayList<>(), blocks);
+        for (BlockPos pos : blocks) {
+            if (level.getBlockEntity(pos) instanceof EmpTarget target) {
+                target.empHit(disabledUntil);
+            }
+            drainEnergy(level, pos);
         }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, center.x, center.y + 1.0, center.z, EMP_PARTICLES, radius * 0.4, radius * 0.25,
                 radius * 0.4, 0.3);
@@ -178,16 +213,21 @@ public final class MissileBlast {
         for (int i = -1; i < Direction.values().length; i++) {
             Direction side = i < 0 ? null : Direction.values()[i];
             EnergyHandler handler = level.getCapability(Capabilities.Energy.BLOCK, pos, side);
-            if (handler != null && handler.getAmountAsLong() > 0) {
+            if (handler == null) {
+                continue;
+            }
+            int drained = 1;
+            for (int j = 0; j < MAX_DRAINS && drained > 0 && handler.getAmountAsLong() > 0; j++) {
                 try (Transaction transaction = Transaction.openRoot()) {
-                    handler.extract(handler.getAmountAsInt(), transaction);
+                    drained = handler.extract(handler.getAmountAsInt(), transaction);
                     transaction.commit();
                 }
             }
         }
     }
 
-    // Blocks the blast breaks. Breaching missiles treat hard blocks like stone.
+    // Blocks the blast breaks. Breaching missiles go through everything as if it were stone at most, water included, which
+    // otherwise stops a blast like rock.
     static List<BlockPos> affectedBlocks(ServerLevel level, Explosion explosion, Vec3 center, float power, boolean breaching) {
         Set<BlockPos> result = new HashSet<>();
         double hard = MissileConfig.hardBlockResistance();
@@ -204,6 +244,11 @@ public final class MissileBlast {
                     Vec3 at = center;
                     while (strength > 0.0F) {
                         BlockPos pos = BlockPos.containing(at);
+                        if (pos.getY() > level.getMaxY()) {
+                            at = at.add(direction);
+                            strength -= STEP * AIR_LOSS;
+                            continue;
+                        }
                         if (!level.isInWorldBounds(pos)) {
                             break;
                         }
@@ -214,11 +259,10 @@ public final class MissileBlast {
                                 break;
                             }
                             float resistance = Math.max(state.getExplosionResistance(level, pos, explosion), fluid.getExplosionResistance());
-                            if (resistance >= hard) {
-                                if (!breaching) {
-                                    break;
-                                }
-                                resistance = BREACHED_RESISTANCE;
+                            if (breaching) {
+                                resistance = Math.min(resistance, BREACHED_RESISTANCE);
+                            } else if (resistance >= hard) {
+                                break;
                             }
                             strength -= STEP * resistance * RESISTANCE_FACTOR;
                             if (strength > 0.0F && !state.isAir()) {
@@ -235,7 +279,8 @@ public final class MissileBlast {
     }
 
     // Damage and knockback with vanilla's formulas, over twice the blast's reach.
-    private static void hurtEntities(ServerLevel level, ServerExplosion explosion, DamageSource source, Vec3 center, float reach, List<Entity> entities) {
+    private static void hurtEntities(ServerLevel level, ServerExplosion explosion, DamageSource source, Vec3 center, float reach, List<Entity> entities,
+            Predicate<Entity> spared) {
         double diameter = reach * 2.0;
         for (Entity entity : entities) {
             if (entity.ignoreExplosion(explosion)) {
@@ -246,19 +291,11 @@ public final class MissileBlast {
                 continue;
             }
             double impact = (1.0 - distance) * ServerExplosion.getSeenPercent(center, entity);
-            entity.hurtServer(level, source, (float) ((impact * impact + impact) / 2.0 * 7.0 * diameter + 1.0));
-            if (entity.isPushedByExplosions()) {
-                double resistance = entity instanceof LivingEntity living ? living.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE) : 0.0;
-                Vec3 push = entity.getEyePosition().subtract(center).normalize().scale(impact * (1.0 - resistance));
-                if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.connection.send(new ClientboundAddEntityMotionPacket(entity.getId(), push));
-                    if (entity.canSimulateMovement()) {
-                        entity.pushFromExplosion(push);
-                    }
-                } else {
-                    entity.pushFromExplosion(push);
-                }
+            if (!spared.test(entity)) {
+                entity.hurtServer(level, source, (float) ((impact * impact + impact) / 2.0 * 7.0 * diameter + 1.0));
             }
+            double resistance = entity instanceof LivingEntity living ? living.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE) : 0.0;
+            BlastPush.push(entity, entity.getEyePosition().subtract(center).normalize().scale(impact * (1.0 - resistance)));
             entity.onExplosionHit(explosion.getDirectSourceEntity());
         }
     }
@@ -276,17 +313,19 @@ public final class MissileBlast {
         level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, true, center.x, center.y + 1.0, center.z, 30, power * 0.3, 0.5, power * 0.3, 0.02);
     }
 
-    // Breaks one block of a blast. Shulker boxes drop as an item with their contents; other containers
-    // spill their contents when their block entity is removed. Nothing else drops (D52).
+    // Breaks one block of a blast. Shulker boxes, and whatever else is in the tag, drop as an item with their contents;
+    // other containers spill their contents when their block entity is removed. Nothing else drops (D52).
     static void breakBlock(ServerLevel level, @Nullable Explosion explosion, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (explosion == null || state.isAir() || state.is(ModTags.MISSILE_IMMUNE)) {
             return;
         }
-        if (state.is(BlockTags.SHULKER_BOXES)) {
-            Block.dropResources(state, level, pos, level.getBlockEntity(pos));
+        if (state.is(ModTags.MISSILE_DROPS)) {
+            // The block's own explosion code: a block of several parts knows which of them has the contents.
+            state.onExplosionHit(level, pos, explosion, (stack, at) -> Block.popResource(level, at, stack));
+        } else {
+            state.onBlockExploded(level, pos, explosion);
         }
-        state.onBlockExploded(level, pos, explosion);
     }
 
     private MissileBlast() {

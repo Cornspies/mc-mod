@@ -3,6 +3,7 @@ package com.cornspies.fusionfactions.config;
 import java.time.ZoneId;
 import java.util.List;
 
+import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.missile.RaidWindows;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -48,11 +49,12 @@ public final class MissileConfig {
                         "\"SAT 18:00-23:00\", \"MON-FRI 20:00-22:00\", \"SAT,SUN 14:00-02:00\" or \"DAILY 20:00-22:00\".",
                         "Days: MON, TUE, WED, THU, FRI, SAT, SUN, ranges like MON-FRI, DAILY, WEEKDAYS, WEEKEND.",
                         "An end before the start runs past midnight. Missiles already in the air still land.",
-                        "Leave the list empty to allow launches at any time.")
-                .defineListAllowEmpty("raidWindows", List.of(), () -> "DAILY 20:00-22:00", RaidWindows::isValid);
+                        "24:00 is midnight. Leave the list empty to allow launches at any time.",
+                        "An entry with a mistake in it never opens, and the log says which one it is.")
+                .defineListAllowEmpty("raidWindows", List.of(), () -> "DAILY 20:00-22:00", entry -> entry instanceof String);
         raidTimeZone = builder
                 .comment("Time zone for raidWindows, e.g. Europe/Berlin or America/New_York. Empty: the server's time zone.")
-                .define("raidTimeZone", "", RaidWindows::isValidZone);
+                .define("raidTimeZone", "");
         requirePower = builder
                 .comment("Whether launchers, silos, radars and machines need FE (Forge Energy) from generators and cables,",
                         "ours or another mod's. Interceptors always need FE. A config file from 0.2.0 or older keeps its old value (false).")
@@ -91,8 +93,9 @@ public final class MissileConfig {
         breachingPower = tiers(builder, "breachingPower", "Blast power of breaching missiles per tier. They also break hard blocks.",
                 List.of(4, 5, 6), 1, 32);
         empRadius = tiers(builder, "empRadius", "Radius in blocks in which EMP missiles drain all FE, per tier.",
-                List.of(8, 12, 16), 1, 64);
-        empDisableSeconds = tiers(builder, "empDisableSeconds", "Seconds EMP missiles disable missile launchers and silos in their radius, per tier.",
+                List.of(8, 12, 16), 1, 48);
+        empDisableSeconds = tiers(builder, "empDisableSeconds",
+                "Seconds EMP missiles shut down launchers, silos, radars and interceptors in their radius, per tier.",
                 List.of(30, 60, 90), 0, 3600);
         incendiaryPower = tiers(builder, "incendiaryPower", "Blast power of incendiary missiles per tier.",
                 List.of(2, 3, 4), 1, 32);
@@ -111,8 +114,8 @@ public final class MissileConfig {
                         "somewhere inside it, not necessarily in the middle.")
                 .defineInRange("launchAreaSize", 100, 0, 10_000);
         radarEnergyPerTick = builder
-                .comment("FE a radar uses per tick, if requirePower is on.")
-                .defineInRange("energyPerTick", 20, 0, 100_000);
+                .comment("FE a radar uses per tick, if requirePower is on. Its buffer holds 100,000 FE.")
+                .defineInRange("energyPerTick", 20, 0, 5_000);
         builder.pop();
 
         builder.comment("Interceptor blocks: they shoot down missiles coming down near them.").push("interceptor");
@@ -132,8 +135,9 @@ public final class MissileConfig {
                 .comment("Ticks an interceptor needs to load one of its launch tubes.")
                 .defineInRange("reloadTicks", 40, 1, 72_000);
         interceptorEnergy = builder
-                .comment("FE an interceptor rocket takes. Interceptors always need FE, whatever requirePower says.")
-                .defineInRange("energyPerShot", 10_000, 0, 10_000_000);
+                .comment("FE an interceptor rocket takes. Interceptors always need FE, whatever requirePower says. Their buffer",
+                        "holds 100,000 FE.")
+                .defineInRange("energyPerShot", 10_000, 0, 100_000);
         builder.pop();
 
         builder.pop();
@@ -146,13 +150,18 @@ public final class MissileConfig {
                 ModConfigSpec.Range.of(3, 3));
     }
 
+    // NeoForge doesn't check the length of a list it reads from the file: a tier that is missing there gets its default.
+    private static Number tier(ModConfigSpec.ConfigValue<List<? extends Number>> value, int tier) {
+        List<? extends Number> values = get(value);
+        return tier <= values.size() ? values.get(tier - 1) : value.getDefault().get(tier - 1);
+    }
+
     public static List<? extends String> raidWindows() {
         return get(raidWindows);
     }
 
     public static ZoneId raidTimeZone() {
-        String zone = get(raidTimeZone);
-        return zone.isEmpty() ? ZoneId.systemDefault() : ZoneId.of(zone);
+        return RaidWindows.parseZone(get(raidTimeZone));
     }
 
     public static boolean requirePower() {
@@ -160,7 +169,7 @@ public final class MissileConfig {
     }
 
     public static int range(int tier) {
-        return get(range).get(tier - 1).intValue();
+        return tier(range, tier).intValue();
     }
 
     public static int minRange() {
@@ -176,7 +185,7 @@ public final class MissileConfig {
     }
 
     public static int launchEnergy(int tier) {
-        return get(launchEnergy).get(tier - 1).intValue();
+        return tier(launchEnergy, tier).intValue();
     }
 
     public static int designatorRange() {
@@ -188,7 +197,7 @@ public final class MissileConfig {
     }
 
     public static float explosivePower(int tier) {
-        return get(explosivePower).get(tier - 1).floatValue();
+        return tier(explosivePower, tier).floatValue();
     }
 
     public static int siloCooldownTicks() {
@@ -204,27 +213,35 @@ public final class MissileConfig {
     }
 
     public static float breachingPower(int tier) {
-        return get(breachingPower).get(tier - 1).floatValue();
+        return tier(breachingPower, tier).floatValue();
     }
 
     public static int empRadius(int tier) {
-        return get(empRadius).get(tier - 1).intValue();
+        return tier(empRadius, tier).intValue();
     }
 
     public static int empDisableTicks(int tier) {
-        return get(empDisableSeconds).get(tier - 1).intValue() * 20;
+        return tier(empDisableSeconds, tier).intValue() * 20;
+    }
+
+    public static int maxEmpDisableTicks() {
+        int max = 0;
+        for (int tier = 1; tier <= MissileType.MAX_TIER; tier++) {
+            max = Math.max(max, empDisableTicks(tier));
+        }
+        return max;
     }
 
     public static float incendiaryPower(int tier) {
-        return get(incendiaryPower).get(tier - 1).floatValue();
+        return tier(incendiaryPower, tier).floatValue();
     }
 
     public static int incendiaryFireRadius(int tier) {
-        return get(incendiaryFireRadius).get(tier - 1).intValue();
+        return tier(incendiaryFireRadius, tier).intValue();
     }
 
     public static float missileHealth(int tier) {
-        return get(missileHealth).get(tier - 1).floatValue();
+        return tier(missileHealth, tier).floatValue();
     }
 
     public static int radarRange() {

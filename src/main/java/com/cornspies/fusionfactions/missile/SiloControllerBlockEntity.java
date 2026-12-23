@@ -2,7 +2,6 @@ package com.cornspies.fusionfactions.missile;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
@@ -19,8 +18,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -39,6 +39,8 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
     // How often the controller looks at its silo, and how long the formation animation spends on each layer.
     private static final int CHECK_INTERVAL_TICKS = 10;
     private static final int LAYER_TICKS = 8;
+    // How long the doors take to close, and a little more.
+    private static final int DOOR_TICKS = 30;
     // Players this close see the countdown.
     private static final double COUNTDOWN_DISTANCE = 32.0;
     // A missile's exhaust burns whoever is in the shaft or above it.
@@ -58,15 +60,20 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
     private @Nullable Launch launch;
     // How many missiles have left, for the hatch to notice (SiloHatchBlockEntity).
     private int launched;
+    // Ticks the hatch keeps showing the next missile after a launch, until its doors are closed.
+    private int showMissile;
 
     private static final class Launch {
-        // Who pressed the button: the missiles are theirs.
-        private final @Nullable UUID shooter;
+        // Who pressed the button: the missiles are theirs, also if they leave the server meanwhile.
+        private final @Nullable Shooter shooter;
         private boolean counting = true;
         // Ticks until the next missile leaves.
         private int timer;
+        // The slot of the magazine it goes on with. Every slot fires once, so missiles loaded meanwhile wait for the next
+        // launch.
+        private int next;
 
-        private Launch(@Nullable UUID shooter, int timer) {
+        private Launch(@Nullable Shooter shooter, int timer) {
             this.shooter = shooter;
             this.timer = timer;
         }
@@ -95,8 +102,10 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
         this.tickLaunch(level);
         this.tickForming(level);
         if (this.formedHatch != null && level.getBlockEntity(this.formedHatch) instanceof SiloHatchBlockEntity hatch) {
-            List<MissileItem> missiles = this.missiles();
-            hatch.show(level, this.formingLayer >= 0 || missiles.isEmpty() ? null : missiles.getFirst(), this.launched);
+            // Only while the doors are open: clients shouldn't know what a closed silo is about to fire.
+            this.showMissile = this.launch != null || hatch.getBlockState().getValue(SiloHatchBlock.OPEN) ? DOOR_TICKS : this.showMissile - 1;
+            List<MissileItem> missiles = this.showMissile > 0 ? this.missiles(this.launch == null ? 0 : this.launch.next) : List.of();
+            hatch.show(level, missiles.isEmpty() ? null : missiles.getFirst(), this.launched);
         }
     }
 
@@ -107,7 +116,8 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
     public LaunchStatus launch(ServerLevel level, @Nullable ServerPlayer player) {
         LaunchStatus status = this.status(level);
         if (status.isReady()) {
-            this.launch = new Launch(player == null ? null : player.getUUID(), MissileConfig.siloCountdownTicks());
+            this.launch = new Launch(Shooter.of(player), MissileConfig.siloCountdownTicks());
+            MissileManager.holdSilo(level, this.worldPosition, true);
         } else if (status.check() == LaunchStatus.Check.COUNTDOWN) {
             this.abort(level, null);
         }
@@ -130,8 +140,10 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
         if (launch == null) {
             return;
         }
-        // A lot can go wrong meanwhile: a broken silo, an EMP, a stolen missile, a roof over the hatch ...
-        LaunchStatus status = this.formedHatch == null ? LaunchStatus.of(LaunchStatus.Check.SILO_INCOMPLETE) : this.check(level, false);
+        // A lot can go wrong meanwhile: a broken silo, an EMP, a stolen missile, a roof over the hatch ... The raid window
+        // has to be open when the first missile leaves; the rest follow it.
+        boolean starting = launch.counting && launch.timer == 0;
+        LaunchStatus status = this.formedHatch == null ? LaunchStatus.of(LaunchStatus.Check.SILO_INCOMPLETE) : this.check(level, starting, launch.next);
         if (!status.isReady()) {
             this.abort(level, status);
             return;
@@ -146,10 +158,15 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
         }
         launch.counting = false;
         launch.timer = MissileConfig.siloSalvoTicks() - 1;
-        this.fire(level, launch.shooter == null ? null : level.getServer().getPlayerList().getPlayer(launch.shooter));
-        if (this.missiles().isEmpty()) {
-            this.launch = null;
+        launch.next = this.fire(level, launch.shooter, launch.next);
+        if (this.missiles(launch.next).isEmpty()) {
+            this.endLaunch(level);
         }
+    }
+
+    private void endLaunch(ServerLevel level) {
+        this.launch = null;
+        MissileManager.holdSilo(level, this.worldPosition, false);
     }
 
     private void countDown(ServerLevel level, BlockPos hatch, int ticks) {
@@ -171,7 +188,7 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
 
     // Stops a launch. What hasn't left stays in the magazine.
     private void abort(ServerLevel level, @Nullable LaunchStatus reason) {
-        this.launch = null;
+        this.endLaunch(level);
         Component message = Component.translatable("fusionfactions.silo.aborted").withStyle(ChatFormatting.GOLD);
         this.tell(level, reason == null ? message : message.copy().append(" ").append(reason.message()));
     }
@@ -187,13 +204,14 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
     }
 
     @Override
-    protected void onLaunch(ServerLevel level, LaunchSite site, @Nullable Entity shooter) {
+    protected void onLaunch(ServerLevel level, LaunchSite site, @Nullable Shooter shooter) {
         this.launched++;
         BlockPos floor = site.launchPos();
         AABB exhaust = new AABB(floor.getX(), floor.getY() + 1, floor.getZ(), floor.getX() + 1, floor.getY() + SiloStructure.DEPTH + 2, floor.getZ() + 1);
+        DamageSource source = level.damageSources().source(ModDamageTypes.MISSILE_EXHAUST, null, shooter == null ? null : shooter.online(level.getServer()));
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, exhaust)) {
             entity.igniteForSeconds(EXHAUST_BURN_SECONDS);
-            entity.hurtServer(level, level.damageSources().source(ModDamageTypes.MISSILE, null, shooter), EXHAUST_DAMAGE);
+            entity.hurtServer(level, source, EXHAUST_DAMAGE);
         }
     }
 
@@ -213,7 +231,8 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
         }
         BlockPos hatch = SiloStructure.find(level, this.worldPosition).hatch();
         if (Objects.equals(hatch, this.formedHatch)) {
-            if (hatch != null && !this.lookChecked) {
+            // A silo that shares a wall with this one takes the wall's formed look along when it falls apart.
+            if (hatch != null && (!this.lookChecked || !SiloStructure.isFormed(level, hatch))) {
                 for (int layer = 0; layer <= SiloStructure.DEPTH; layer++) {
                     SiloStructure.setFormed(level, hatch, layer, true);
                 }
@@ -270,6 +289,9 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
         if (this.level instanceof ServerLevel level) {
+            if (this.launch != null) {
+                this.endLaunch(level);
+            }
             this.unform(level);
         }
     }
@@ -282,6 +304,12 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
         return 1;
     }
 
+    // Hoppers add to a stack without asking for the container's stack size.
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return super.canPlaceItem(slot, stack) && this.getItem(slot).isEmpty();
+    }
+
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
@@ -291,7 +319,8 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        this.formedHatch = input.read("FormedHatch", BlockPos.CODEC).orElse(null);
+        // A controller that was moved with its data (/clone, or another mod) must not undo the silo at its old place.
+        this.formedHatch = input.read("FormedHatch", BlockPos.CODEC).filter(hatch -> SiloStructure.isInRing(hatch, this.worldPosition)).orElse(null);
     }
 
     @Override

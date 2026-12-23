@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
+import com.cornspies.fusionfactions.gametest.ImpactGameTests;
 import com.cornspies.fusionfactions.gametest.MachineGameTests;
 import com.cornspies.fusionfactions.gametest.MissileGameTests;
 import com.cornspies.fusionfactions.gametest.PowerGameTests;
@@ -17,6 +18,7 @@ import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponGameTests;
 import com.cornspies.fusionfactions.missile.MissileCommands;
 import com.cornspies.fusionfactions.missile.MissileManager;
+import com.cornspies.fusionfactions.missile.RaidWindows;
 import com.cornspies.fusionfactions.registry.ModAttachments;
 import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 import com.cornspies.fusionfactions.registry.ModBlocks;
@@ -77,6 +79,7 @@ public class FusionFactions {
         CrateLootGameTests.TEST_FUNCTIONS.register(modEventBus);
         SupplyDropGameTests.TEST_FUNCTIONS.register(modEventBus);
         MissileGameTests.TEST_FUNCTIONS.register(modEventBus);
+        ImpactGameTests.TEST_FUNCTIONS.register(modEventBus);
         ResourceGameTests.TEST_FUNCTIONS.register(modEventBus);
         PowerGameTests.TEST_FUNCTIONS.register(modEventBus);
         MachineGameTests.TEST_FUNCTIONS.register(modEventBus);
@@ -87,6 +90,8 @@ public class FusionFactions {
 
         modEventBus.addListener(SupplyDropManager::registerTicketController);
         modEventBus.addListener(MissileManager::registerTicketController);
+        modEventBus.addListener(RaidWindows::onConfigLoad);
+        modEventBus.addListener(RaidWindows::onConfigReload);
         modEventBus.addListener(ModCapabilities::register);
         modEventBus.addListener(ReloadPayload::register);
         modEventBus.addListener(GunshotPayload::register);

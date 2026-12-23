@@ -53,7 +53,7 @@ public final class MissileCommands {
         ServerLevel level = source.getLevel();
         BlockPos targetPos = surface(level, target);
         BlockPos launchPos = from != null ? surface(level, from).above() : BlockPos.containing(source.getPosition());
-        MissileFlight flight = MissileManager.launch(level, type, tier, launchPos, targetPos, source.getEntity());
+        MissileFlight flight = MissileManager.launch(level, type, tier, launchPos, targetPos, Shooter.of(source.getEntity()));
         long seconds = (flight.impactTime() - flight.launchTime()) / 20;
         source.sendSuccess(() -> Component.translatable("commands.fusionfactions.missile.launch", flight.id(), missileName(flight),
                 position(targetPos), seconds), true);

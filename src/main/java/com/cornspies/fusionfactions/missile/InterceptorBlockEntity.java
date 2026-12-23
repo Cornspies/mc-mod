@@ -120,7 +120,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
                 case 0 -> interceptor.energyPerMille();
                 case 1 -> interceptor.items.get(SLOT).getCount();
                 case 2 -> interceptor.status().ordinal();
-                case 3 -> (int) Math.max(0L, (interceptor.disabledUntil - interceptor.now + 19) / 20);
+                case 3 -> (int) ((EmpTarget.remaining(interceptor.disabledUntil, interceptor.now) + 19) / 20);
                 case 4 -> interceptor.tubes;
                 default -> Math.min(interceptor.kills, Short.MAX_VALUE);
             };
@@ -167,7 +167,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
             this.skyChecked = true;
             this.skyBlocked = level.getHeight(Heightmap.Types.MOTION_BLOCKING, this.worldPosition) > this.worldPosition.getY() + 1;
         }
-        if (this.now >= this.disabledUntil) {
+        if (EmpTarget.remaining(this.disabledUntil, this.now) == 0) {
             this.loadTubes();
         }
         Status status = this.status();
@@ -231,7 +231,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
 
     // What keeps it from firing, most important first; READY if nothing does.
     public Status status() {
-        if (this.now < this.disabledUntil) {
+        if (EmpTarget.remaining(this.disabledUntil, this.now) > 0) {
             return Status.DISABLED;
         }
         if (this.skyBlocked) {
@@ -254,6 +254,9 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     // The closest missile on its way down in range and in sight: one that still needs fire if there is any, otherwise one
     // to keep an eye on.
     private @Nullable MissileEntity findTarget(ServerLevel level) {
+        if (!MissileData.get(level.getServer()).isDescending(level)) {
+            return null;
+        }
         double range = MissileConfig.interceptorRange();
         // From just above the block, so its own shape isn't in the way.
         Vec3 eye = Vec3.atBottomCenterOf(this.worldPosition.above());
@@ -292,7 +295,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     @Override
     public void empHit(long disabledUntil) {
         this.energy.set(0);
-        this.disabledUntil = Math.max(this.disabledUntil, disabledUntil);
+        this.disabledUntil = EmpTarget.extend(this.disabledUntil, disabledUntil, this.level.getGameTime());
         this.setChanged();
     }
 

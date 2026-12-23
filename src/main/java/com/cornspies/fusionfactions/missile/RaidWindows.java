@@ -1,11 +1,11 @@
 package com.cornspies.fusionfactions.missile;
 
+import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -13,15 +13,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.MissileConfig;
+import com.cornspies.fusionfactions.config.ServerConfig;
+
+import net.neoforged.fml.event.config.ModConfigEvent;
 
 // Raid windows (D46): the times at which missiles can be launched, from the config. Each entry is
 // "<days> <HH:MM>-<HH:MM>", e.g. "SAT 18:00-23:00", "MON-FRI 20:00-22:00", "SAT,SUN 14:00-02:00",
 // "DAILY 20:00-22:00". Days: MON … SUN, ranges like MON-FRI, lists with commas, DAILY, WEEKDAYS,
-// WEEKEND. An end before the start runs past midnight; equal start and end is the whole day.
+// WEEKEND. An end before the start runs past midnight; equal start and end is the whole day; 24:00 is midnight.
 // No entries means missiles can always be launched.
 public final class RaidWindows {
     public record Window(Set<DayOfWeek> days, LocalTime start, LocalTime end) {
@@ -37,9 +44,16 @@ public final class RaidWindows {
         }
     }
 
+    private static final Window NEVER = new Window(Set.of(), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT);
+    // Entries the log has already complained about.
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
+
+    private static final Pattern TIME = Pattern.compile("(\\d{1,2}):(\\d{2})");
+
     // Parses one config entry, or returns null if it's not valid.
     public static @Nullable Window parse(String entry) {
-        String[] parts = entry.trim().toUpperCase(Locale.ROOT).split("\\s+");
+        // Spaces around "-" and "," don't matter.
+        String[] parts = entry.trim().toUpperCase(Locale.ROOT).replaceAll("\\s*([-,])\\s*", "$1").split("\\s+");
         if (parts.length != 2) {
             return null;
         }
@@ -48,11 +62,19 @@ public final class RaidWindows {
         if (days == null || times.length != 2) {
             return null;
         }
-        try {
-            return new Window(days, LocalTime.parse(times[0]), LocalTime.parse(times[1]));
-        } catch (DateTimeParseException e) {
+        LocalTime start = parseTime(times[0]);
+        LocalTime end = times[1].equals("24:00") ? LocalTime.MIDNIGHT : parseTime(times[1]);
+        return start == null || end == null ? null : new Window(days, start, end);
+    }
+
+    private static @Nullable LocalTime parseTime(String text) {
+        Matcher matcher = TIME.matcher(text);
+        if (!matcher.matches()) {
             return null;
         }
+        int hour = Integer.parseInt(matcher.group(1));
+        int minute = Integer.parseInt(matcher.group(2));
+        return hour < 24 && minute < 60 ? LocalTime.of(hour, minute) : null;
     }
 
     private static @Nullable Set<DayOfWeek> parseDays(String text) {
@@ -70,6 +92,10 @@ public final class RaidWindows {
         Set<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
         for (String part : text.split(",")) {
             String[] range = part.split("-");
+            // Nothing but a "-".
+            if (range.length == 0) {
+                return null;
+            }
             DayOfWeek first = day(range[0]);
             DayOfWeek last = range.length == 2 ? day(range[1]) : first;
             if (range.length > 2 || first == null || last == null) {
@@ -83,7 +109,7 @@ public final class RaidWindows {
                 }
             }
         }
-        return days;
+        return days.isEmpty() ? null : days;
     }
 
     private static @Nullable DayOfWeek day(String text) {
@@ -95,19 +121,37 @@ public final class RaidWindows {
         return null;
     }
 
-    public static boolean isValid(Object entry) {
-        return entry instanceof String text && parse(text) != null;
-    }
-
     public static List<Window> configured() {
         List<Window> windows = new ArrayList<>();
         for (String entry : MissileConfig.raidWindows()) {
-            Window window = parse(entry);
-            if (window != null) {
-                windows.add(window);
-            }
+            windows.add(parseOrNever(entry));
         }
         return windows;
+    }
+
+    // An entry with a mistake must not count as "no entry", which would allow raids at any time.
+    public static Window parseOrNever(String entry) {
+        Window window = parse(entry);
+        if (window == null && REPORTED.add(entry)) {
+            FusionFactions.LOGGER.error("raidWindows: \"{}\" is not a valid entry, so it never opens. It should look like \"SAT 18:00-23:00\".", entry);
+        }
+        return window == null ? NEVER : window;
+    }
+
+    // Tell the admin about mistakes in the raid windows as soon as the config is read, not when the first raid fails.
+    public static void onConfigLoad(ModConfigEvent.Loading event) {
+        check(event);
+    }
+
+    public static void onConfigReload(ModConfigEvent.Reloading event) {
+        check(event);
+    }
+
+    private static void check(ModConfigEvent event) {
+        if (event.getConfig().getSpec() == ServerConfig.SPEC) {
+            configured();
+            MissileConfig.raidTimeZone();
+        }
     }
 
     public static ZonedDateTime now() {
@@ -118,7 +162,7 @@ public final class RaidWindows {
         return windows.isEmpty() || windows.stream().anyMatch(window -> window.contains(time));
     }
 
-    // Time until the next window opens, or empty if one is open now.
+    // Time until the next window opens, or empty if one is open now. Zero if none ever opens.
     public static Optional<Duration> untilOpen(List<Window> windows, ZonedDateTime time) {
         if (isOpen(windows, time)) {
             return Optional.empty();
@@ -135,18 +179,19 @@ public final class RaidWindows {
         return Optional.of(next == null ? Duration.ZERO : Duration.between(time, next));
     }
 
-    public static boolean isValidZone(Object zone) {
-        if (!(zone instanceof String text)) {
-            return false;
-        }
-        if (text.isEmpty()) {
-            return true;
+    // The configured time zone. Empty, or with a mistake in it: the server's own.
+    public static ZoneId parseZone(String name) {
+        if (name.isBlank()) {
+            return ZoneId.systemDefault();
         }
         try {
-            ZoneId.of(text);
-            return true;
-        } catch (RuntimeException e) {
-            return false;
+            return ZoneId.of(name.trim());
+        } catch (DateTimeException e) {
+            if (REPORTED.add(name)) {
+                FusionFactions.LOGGER.error("raidTimeZone: \"{}\" is not a time zone, using the server's ({}). It should look like \"Europe/Berlin\".", name,
+                        ZoneId.systemDefault());
+            }
+            return ZoneId.systemDefault();
         }
     }
 

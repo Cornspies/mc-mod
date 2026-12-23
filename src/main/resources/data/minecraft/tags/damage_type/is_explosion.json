@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "fusionfactions:missile",
+    "fusionfactions:missile_exhaust",
     "fusionfactions:rocket"
   ]
 }

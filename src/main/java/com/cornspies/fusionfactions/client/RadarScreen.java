@@ -17,7 +17,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
 // Radar screen (DESIGN.md §6.9): a scope with a blip per missile in range, north up, and a list of the contacts
-// with their distance, direction and time to impact if they come down in range ("209 N: 14s"; red), or "passing".
+// with their distance, direction and time to impact if they come down in range ("209 N: 14s"; red), or "past".
 public class RadarScreen extends AbstractContainerScreen<RadarMenu> {
     private static final Identifier BACKGROUND = FusionFactions.id("textures/gui/container/radar.png");
     // The scope's middle and radius, and the list's text area, matching tools/missile_textures.py.

@@ -60,7 +60,9 @@ public final class ModBlocks {
 
     // Missile silo (D55, DESIGN.md §6.8): casing, hatch and controller, as hard as the launcher. A complete silo stands up
     // to explosions (D79, SiloStructure.FORMED_RESISTANCE).
-    public static final DeferredBlock<SiloCasingBlock> SILO_CASING = BLOCKS.registerBlock("silo_casing", SiloCasingBlock::new, ModBlocks::siloProperties);
+    public static final DeferredBlock<SiloCasingBlock> SILO_CASING = BLOCKS.registerBlock("silo_casing", SiloCasingBlock::new,
+            // Pistons would carry its formed look, and so its blast resistance, somewhere else.
+            properties -> siloProperties(properties).pushReaction(PushReaction.IMMOVEABLE));
     // Open, it lights up the shaft.
     public static final DeferredBlock<SiloHatchBlock> SILO_HATCH = BLOCKS.registerBlock("silo_hatch", SiloHatchBlock::new,
             properties -> siloProperties(properties).noOcclusion().lightLevel(state -> state.getValue(SiloHatchBlock.OPEN) ? 12 : 0));

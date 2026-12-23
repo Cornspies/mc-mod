@@ -12,6 +12,10 @@ public final class ModTags {
     // Blocks no missile breaks, not even a breaching one (D51). Admins can add blocks with a datapack.
     public static final TagKey<Block> MISSILE_IMMUNE = TagKey.create(Registries.BLOCK, FusionFactions.id("missile_immune"));
 
+    // Blocks that can't spill their contents: a missile leaves them behind as an item with everything inside (D52). Admins
+    // can add blocks of other mods.
+    public static final TagKey<Block> MISSILE_DROPS = TagKey.create(Registries.BLOCK, FusionFactions.id("missile_drops"));
+
     // Aluminum from any mod (D47), like our own ingot.
     public static final TagKey<Item> INGOTS_ALUMINUM = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/aluminum"));
 

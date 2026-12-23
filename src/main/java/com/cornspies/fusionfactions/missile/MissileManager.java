@@ -46,11 +46,14 @@ public final class MissileManager {
     private static final int WAKE_CHUNKS_PER_TICK = 2;
 
     // Holds the launch chunk during the climb, the 3x3 chunks around the target from shortly before impact until the
-    // blast is done (§3.2.5), and the radars and interceptors the missile wakes. Saved tickets are dropped on load: the
-    // first tick re-forces what the flights still in the air need.
+    // blast is done (§3.2.5), and the radars and interceptors the missile wakes; also silos during a launch. Saved tickets
+    // are dropped on load: the first tick re-forces what the flights still in the air need.
     private static final TicketController TICKETS = new TicketController(FusionFactions.id("missiles"), (level, tickets) -> {
         for (var owner : List.copyOf(tickets.getEntityTickets().keySet())) {
             tickets.removeAllTickets(owner);
+        }
+        for (var silo : List.copyOf(tickets.getBlockTickets().keySet())) {
+            tickets.removeAllTickets(silo);
         }
     });
 
@@ -78,22 +81,22 @@ public final class MissileManager {
     }
 
     // Starts a flight from launchPos to target. The caller has checked range, power and raid windows.
-    public static MissileFlight launch(ServerLevel level, MissileType type, int tier, BlockPos launchPos, BlockPos target, @Nullable Entity shooter) {
+    public static MissileFlight launch(ServerLevel level, MissileType type, int tier, BlockPos launchPos, BlockPos target, @Nullable Shooter shooter) {
         MissileData data = MissileData.get(level.getServer());
         long now = level.getServer().overworld().getGameTime();
         double distance = MissileFlight.horizontalDistance(launchPos, target);
         long impact = now + MissileFlight.flightTicks(distance, MissileConfig.flightSpeed());
         MissileFlight flight = new MissileFlight(data.nextId++, type, tier, level.dimension(), launchPos, target,
-                shooter != null ? shooter.getUUID() : null, now, impact, MissileFlight.Phase.LAUNCH);
+                shooter, now, impact, MissileFlight.Phase.LAUNCH);
         data.flights.add(flight);
-        data.setDirty();
+        data.save(level.getServer());
         loadChunk(level, flight, launchPos);
 
         Vec3 start = Vec3.atBottomCenterOf(launchPos.above());
-        level.addFreshEntity(MissileEntity.ascending(level, flight, start, shooter));
+        level.addFreshEntity(MissileEntity.ascending(level, flight, start, shooter(level, flight)));
         level.playSound(null, start.x, start.y, start.z, ModSounds.MISSILE_LAUNCH.get(), SoundSource.BLOCKS, 8.0F, 1.0F);
         FusionFactions.LOGGER.info("Missile #{} ({} {}) launched from {} at {} in {} by {}, impact in {} s", flight.id(), type.getSerializedName(),
-                tier, launchPos, target, level.dimension().identifier(), shooter != null ? shooter.getName().getString() : "the server",
+                tier, launchPos, target, level.dimension().identifier(), shooter != null ? shooter.name() : "the server",
                 (impact - now) / 20);
         return flight;
     }
@@ -184,7 +187,7 @@ public final class MissileManager {
             return;
         }
         if (now >= flight.impactTime() - TARGET_LOAD_TICKS && !flight.targetLoaded) {
-            loadTargetArea(level, flight);
+            loadTargetArea(level, flight, now);
             flight.targetLoaded = true;
         }
         wakeDefenses(server, level, flight, now);
@@ -218,13 +221,14 @@ public final class MissileManager {
         }
     }
 
-    // The missile comes down above the target, at the height it should be at now: DESCENT_HEIGHT at the
-    // start of the descent, less after a restart in the middle of one.
+    // The missile comes down above the target, at the height it should be at now: DESCENT_HEIGHT above the surface at the
+    // start of the descent, less after a restart in the middle of one. The surface, not the marked block: that can lie in
+    // a cave far below, and the missile would only show up right above the roof.
     private static void spawnDescent(ServerLevel level, MissileFlight flight, long now) {
         BlockPos target = flight.target();
         long remaining = Math.max(0, flight.impactTime() - now);
-        double y = target.getY() + 1.0 + MissileEntity.DESCENT_SPEED * remaining;
-        y = Math.min(y, level.getMaxY() - 1.0);
+        int surface = Math.max(target.getY() + 1, level.getHeight(Heightmap.Types.MOTION_BLOCKING, target.getX(), target.getZ()));
+        double y = surface + MissileEntity.DESCENT_SPEED * remaining;
         level.addFreshEntity(MissileEntity.descending(level, flight, new Vec3(target.getX() + 0.5, y, target.getZ() + 0.5), shooter(level, flight)));
         level.playSound(null, target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5, ModSounds.MISSILE_INCOMING.get(), SoundSource.BLOCKS, 6.0F, 1.0F);
         flight.descentSpawned = true;
@@ -234,8 +238,8 @@ public final class MissileManager {
     private static void detonate(ServerLevel level, MissileData data, MissileFlight flight, Vec3 at, @Nullable Entity missile) {
         FusionFactions.LOGGER.info("Missile #{} hit {} in {}", flight.id(), BlockPos.containing(at), level.dimension().identifier());
         data.flights.remove(flight);
-        data.setDirty();
-        MissileBlast.Result blast = MissileBlast.detonate(level, flight.type(), flight.tier(), at, missile, shooter(level, flight));
+        data.save(level.getServer());
+        MissileBlast.Result blast = MissileBlast.detonate(level, flight.type(), flight.tier(), at, missile, flight.shooter());
         if (blast == null) {
             FusionFactions.LOGGER.info("Missile #{}'s explosion was cancelled by another mod", flight.id());
         }
@@ -276,7 +280,7 @@ public final class MissileManager {
 
     private static void retire(MinecraftServer server, MissileData data, MissileFlight flight) {
         data.flights.remove(flight);
-        data.setDirty();
+        data.save(server);
         ServerLevel level = server.getLevel(flight.dimension());
         if (level != null) {
             unloadChunks(level, flight);
@@ -315,11 +319,25 @@ public final class MissileManager {
     }
 
     private static @Nullable Entity shooter(ServerLevel level, MissileFlight flight) {
-        return flight.shooter() == null ? null : level.getServer().getPlayerList().getPlayer(flight.shooter());
+        return flight.shooter() == null ? null : flight.shooter().online(level.getServer());
     }
 
-    private static void loadTargetArea(ServerLevel level, MissileFlight flight) {
-        ChunkPos.rangeClosed(ChunkPos.containing(flight.target()), 1).forEach(chunk -> loadChunk(level, flight, chunk.pack()));
+    // A few chunks per tick, before those of the air defenses. All at once if the missile is about to come down, after a
+    // restart.
+    private static void loadTargetArea(ServerLevel level, MissileFlight flight, long now) {
+        ChunkPos.rangeClosed(ChunkPos.containing(flight.target()), 1).forEach(chunk -> {
+            if (now >= flight.descentStart() - WAKE_INTERVAL_TICKS) {
+                loadChunk(level, flight, chunk.pack());
+            } else if (!flight.loadedChunks.contains(chunk.pack())) {
+                flight.wakingChunks.addAndMoveToFirst(chunk.pack());
+            }
+        });
+    }
+
+    // Keeps a silo's chunk loaded during a launch, also when everybody leaves.
+    static void holdSilo(ServerLevel level, BlockPos controller, boolean hold) {
+        ChunkPos chunk = ChunkPos.containing(controller);
+        TICKETS.forceChunk(level, controller, chunk.x(), chunk.z(), hold, false);
     }
 
     private static void loadChunk(ServerLevel level, MissileFlight flight, BlockPos pos) {

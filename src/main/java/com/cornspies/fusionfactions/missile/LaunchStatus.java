@@ -23,7 +23,8 @@ public record LaunchStatus(Check check, int value) {
         SILO_INCOMPLETE,
         DISABLED,
         COUNTDOWN,
-        LAUNCHING;
+        LAUNCHING,
+        WRONG_DIMENSION;
 
         public String translationKey() {
             return "container.fusionfactions.missile_launcher.status." + this.name().toLowerCase(Locale.ROOT);
@@ -41,8 +42,17 @@ public record LaunchStatus(Check check, int value) {
     }
 
     public Component message() {
-        return Component.translatable(this.check.translationKey(), this.value)
+        boolean noRaids = this.check == Check.RAID_WINDOW_CLOSED;
+        return (noRaids && this.value == 0 ? Component.translatable(this.check.translationKey() + ".never")
+                : Component.translatable(this.check.translationKey(), noRaids ? duration(this.value) : this.value))
                 .withStyle(this.isReady() ? ChatFormatting.GREEN : ChatFormatting.RED);
+    }
+
+    private static Component duration(int minutes) {
+        int hours = minutes / 60;
+        return hours >= 24 ? Component.translatable("fusionfactions.raid_wait.days", hours / 24, hours % 24)
+                : hours > 0 ? Component.translatable("fusionfactions.raid_wait.hours", hours, minutes % 60)
+                : Component.translatable("fusionfactions.raid_wait.minutes", minutes);
     }
 
     // Menus sync data slots as shorts.

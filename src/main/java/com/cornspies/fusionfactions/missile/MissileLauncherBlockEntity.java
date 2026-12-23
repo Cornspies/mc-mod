@@ -40,7 +40,7 @@ public class MissileLauncherBlockEntity extends AbstractLauncherBlockEntity {
     public void setChanged() {
         super.setChanged();
         if (this.level instanceof ServerLevel level) {
-            List<MissileItem> missiles = this.missiles();
+            List<MissileItem> missiles = this.missiles(0);
             MissileItem missile = missiles.isEmpty() ? null : missiles.getFirst();
             if (missile != this.shown) {
                 this.shown = missile;
@@ -65,7 +65,7 @@ public class MissileLauncherBlockEntity extends AbstractLauncherBlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        List<MissileItem> missiles = this.missiles();
+        List<MissileItem> missiles = this.missiles(0);
         this.shown = missiles.isEmpty() ? MissileItem.byNumber(input.getIntOr("Shown", 0)) : missiles.getFirst();
     }
 

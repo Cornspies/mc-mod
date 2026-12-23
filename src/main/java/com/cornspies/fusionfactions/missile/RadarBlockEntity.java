@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -87,7 +86,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             RadarBlockEntity radar = RadarBlockEntity.this;
             return switch (index) {
                 case 0 -> radar.status.ordinal();
-                case 1 -> radar.level == null ? 0 : Math.clamp((radar.disabledUntil - radar.level.getGameTime() + 19) / 20, 0, Short.MAX_VALUE);
+                case 1 -> radar.level == null ? 0 : (int) ((EmpTarget.remaining(radar.disabledUntil, radar.level.getGameTime()) + 19) / 20);
                 case 2 -> (int) (1000L * radar.energy.getAmountAsLong() / ENERGY_CAPACITY);
                 case 3 -> radar.contacts.size();
                 default -> {
@@ -169,7 +168,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     }
 
     private void scan(ServerLevel level) {
-        if (level.getGameTime() < this.disabledUntil) {
+        if (EmpTarget.remaining(this.disabledUntil, level.getGameTime()) > 0) {
             this.setStatus(level, Status.DISABLED, List.of());
             return;
         }
@@ -191,15 +190,16 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             Vec3 position = flight.horizontalPosition(now);
             int dx = (int) Math.round(position.x - (this.worldPosition.getX() + 0.5));
             int dz = (int) Math.round(position.z - (this.worldPosition.getZ() + 0.5));
-            if (dx * dx + dz * dz > range * range) {
+            if (Math.hypot(dx, dz) > range) {
                 continue;
             }
             boolean incoming = MissileFlight.horizontalDistance(this.worldPosition, flight.target()) <= range;
             int seconds = incoming ? (int) Math.max(1, (flight.impactTime() - now + 19) / 20) : 0;
             Contact contact = new Contact(flight.id(), dx, dz, seconds);
             found.add(contact);
-            if (this.alerted.add(flight.id())) {
-                this.alert(level, flight, contact);
+            // Until somebody has heard of it: who joins while the missile is in the air is told too.
+            if (!this.alerted.contains(flight.id()) && this.alert(level, flight, contact)) {
+                this.alerted.add(flight.id());
             }
         }
         this.alerted.removeIf(id -> found.stream().noneMatch(contact -> contact.flightId() == id));
@@ -217,13 +217,13 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         }
     }
 
-    // Tells the owner's team (or the owner alone, without a team) about a new contact.
-    private void alert(ServerLevel level, MissileFlight flight, Contact contact) {
+    // Tells the owner's team (or the owner alone, without a team) about a new contact. False if nobody is online.
+    private boolean alert(ServerLevel level, MissileFlight flight, Contact contact) {
         List<ServerPlayer> recipients = this.owner.online(level.getServer());
         if (recipients.isEmpty()) {
-            return;
+            return false;
         }
-        int distance = (int) Math.round(Math.sqrt(contact.dx() * contact.dx() + contact.dz() * contact.dz()));
+        int distance = (int) Math.round(Math.hypot(contact.dx(), contact.dz()));
         Component direction = Component.translatable("fusionfactions.direction." + Compass.direction(contact.dx(), contact.dz()));
         Component course = contact.impactSeconds() > 0
                 ? Component.translatable("fusionfactions.radar.incoming", contact.impactSeconds()).withStyle(ChatFormatting.RED)
@@ -241,23 +241,29 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
                         1.0F, 1.0F, player.getRandom().nextLong()));
             }
         }
+        return true;
     }
 
-    // The launch area of a flight as min X, max X, min Z, max Z: a square of twice radarAreaSize that contains the
-    // launch spot somewhere, not in its middle. The same for every radar, so two radars don't narrow it down.
+    // The launch area of a flight as min X, max X, min Z, max Z: the launch spot's square in a fixed grid, twice
+    // radarAreaSize wide. Every radar reports the same one for every missile from there, so neither a second radar nor a
+    // whole salvo narrows it down.
     public static int[] launchArea(MissileFlight flight) {
-        int size = MissileConfig.radarAreaSize();
-        RandomSource random = RandomSource.create(flight.id() * 31L + flight.launchPos().asLong());
-        int centerX = flight.launchPos().getX() + random.nextIntBetweenInclusive(-size, size);
-        int centerZ = flight.launchPos().getZ() + random.nextIntBetweenInclusive(-size, size);
-        return new int[] { centerX - size, centerX + size, centerZ - size, centerZ + size };
+        int x = flight.launchPos().getX();
+        int z = flight.launchPos().getZ();
+        int width = 2 * MissileConfig.radarAreaSize();
+        if (width == 0) {
+            return new int[] { x, x, z, z };
+        }
+        int minX = Math.floorDiv(x, width) * width;
+        int minZ = Math.floorDiv(z, width) * width;
+        return new int[] { minX, minX + width, minZ, minZ + width };
     }
 
     // An EMP drains the radar and blinds it for a while.
     @Override
     public void empHit(long disabledUntil) {
         this.energy.set(0);
-        this.disabledUntil = Math.max(this.disabledUntil, disabledUntil);
+        this.disabledUntil = EmpTarget.extend(this.disabledUntil, disabledUntil, this.level.getGameTime());
         this.setChanged();
     }
 

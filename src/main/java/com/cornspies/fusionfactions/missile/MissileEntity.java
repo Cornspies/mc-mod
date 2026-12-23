@@ -24,6 +24,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -161,7 +162,10 @@ public class MissileEntity extends Projectile {
             if (descending) {
                 HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
                 if (hit.getType() != HitResult.Type.MISS) {
-                    MissileManager.onImpact(level, this, hit.getLocation());
+                    // A step often ends exactly on the surface. The next one then starts inside the block and would put
+                    // the blast in there, where the block shields everyone around it.
+                    boolean inside = hit instanceof BlockHitResult block && block.isInside();
+                    MissileManager.onImpact(level, this, inside ? this.position() : hit.getLocation());
                     return;
                 }
                 if (this.getY() < level.getMinY()) {
@@ -204,9 +208,15 @@ public class MissileEntity extends Projectile {
         return this.isDescending() && !this.isRemoved();
     }
 
+    // Missiles that arrive together don't stop each other.
+    @Override
+    protected boolean canHitEntity(Entity entity) {
+        return !(entity instanceof MissileEntity) && super.canHitEntity(entity);
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        if (!this.isDescending() || this.isRemoved() || source.is(ModDamageTypes.MISSILE) && source.getDirectEntity() == this) {
+        if (!this.isDescending() || this.isRemoved() || source.getDirectEntity() instanceof MissileEntity) {
             return false;
         }
         this.health -= damage;
@@ -242,11 +252,6 @@ public class MissileEntity extends Projectile {
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 512.0 * 512.0;
-    }
-
-    @Override
-    public boolean shouldBeSaved() {
-        return false;
     }
 
     @Override
