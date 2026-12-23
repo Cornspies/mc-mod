@@ -44,6 +44,13 @@ public class SupplyDropData extends SavedData {
         return server.getDataStorage().computeIfAbsent(TYPE);
     }
 
+    // Written at once instead of with the next autosave: chunks are saved within seconds, so after a crash a crate that has
+    // landed would come down a second time.
+    void save(MinecraftServer server) {
+        this.setDirty();
+        server.getDataStorage().scheduleSave();
+    }
+
     public List<ActiveDrop> drops() {
         return List.copyOf(this.drops);
     }

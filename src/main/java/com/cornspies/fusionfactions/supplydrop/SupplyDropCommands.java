@@ -49,14 +49,16 @@ public final class SupplyDropCommands {
     private static int dropNow(CommandSourceStack source, @Nullable CrateRarity rarity, @Nullable ColumnPos at) {
         MinecraftServer server = source.getServer();
         CrateRarity chosen = rarity != null ? rarity : CrateRarity.pick(server.overworld().getRandom());
-        SupplyDropManager.StartResult result = SupplyDropManager.startDrop(server, chosen, at);
-        ActiveDrop drop = result.drop();
-        if (drop == null) {
-            source.sendFailure(result.error() != null ? result.error() : Component.translatable("fusionfactions.drop.error.no_location"));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.translatable("commands.fusionfactions.drop.now", drop.id(), drop.rarity().displayName(), position(drop.target())), true);
-        return drop.id();
+        SupplyDropManager.startDrop(server, chosen, at, result -> {
+            ActiveDrop drop = result.drop();
+            if (drop == null) {
+                source.sendFailure(result.error() != null ? result.error() : Component.translatable("fusionfactions.drop.error.no_location"));
+            } else {
+                source.sendSuccess(() -> Component.translatable("commands.fusionfactions.drop.now", drop.id(), drop.rarity().displayName(),
+                        position(drop.target())), true);
+            }
+        });
+        return 1;
     }
 
     private static int next(CommandSourceStack source) {

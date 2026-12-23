@@ -2,6 +2,8 @@ package com.cornspies.fusionfactions.supplydrop;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
@@ -62,6 +64,10 @@ public final class SupplyDropManager {
 
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
+        // /tick freeze stops the game time, but not this event.
+        if (!server.tickRateManager().runsNormally()) {
+            return;
+        }
         SupplyDropData data = SupplyDropData.get(server);
         if (!data.ticketsRestored) {
             data.drops.forEach(drop -> forceChunk(server, drop, true));
@@ -88,10 +94,11 @@ public final class SupplyDropManager {
         data.setDirty();
         if (data.ticksUntilNextDrop <= 0) {
             data.ticksUntilNextDrop = interval;
-            StartResult result = startDrop(server, CrateRarity.pick(server.overworld().getRandom()), null);
-            if (result.error() != null) {
-                FusionFactions.LOGGER.warn("Skipped scheduled supply drop: {}", result.error().getString());
-            }
+            startDrop(server, CrateRarity.pick(server.overworld().getRandom()), null, result -> {
+                if (result.error() != null) {
+                    FusionFactions.LOGGER.warn("Skipped scheduled supply drop: {}", result.error().getString());
+                }
+            });
         }
     }
 
@@ -103,22 +110,35 @@ public final class SupplyDropManager {
         return ServerConfig.ENABLED.getAsBoolean() && server.getPlayerCount() >= ServerConfig.MIN_PLAYERS_ONLINE.getAsInt();
     }
 
-    // Announces a new drop. With `at` set, the crate lands at that column (admin command), otherwise somewhere in the zone.
-    public static StartResult startDrop(MinecraftServer server, CrateRarity rarity, @Nullable ColumnPos at) {
+    // Looks for a landing spot and announces a new drop. With `at` set, the crate lands at that column (admin command),
+    // otherwise somewhere in the zone. Loading the land takes a moment, so the result comes later.
+    public static void startDrop(MinecraftServer server, CrateRarity rarity, @Nullable ColumnPos at, Consumer<StartResult> done) {
         ServerLevel level = dropLevel(server);
         if (level == null) {
-            return StartResult.failure(Component.translatable("fusionfactions.drop.error.dimension", ServerConfig.DIMENSION.get()));
+            done.accept(StartResult.failure(Component.translatable("fusionfactions.drop.error.dimension", ServerConfig.DIMENSION.get())));
+            return;
         }
-        Optional<BlockPos> target = at != null
+        // In the Nether crates would land on top of the bedrock.
+        if (level.dimensionType().hasCeiling()) {
+            done.accept(StartResult.failure(Component.translatable("fusionfactions.drop.error.ceiling", ServerConfig.DIMENSION.get())));
+            return;
+        }
+        CompletableFuture<Optional<BlockPos>> search = at != null
                 ? DropLocations.surfaceAt(level, at.x(), at.z())
                 : DropLocations.pick(level, level.getRandom());
-        if (target.isEmpty()) {
-            return StartResult.failure(Component.translatable(at != null ? "fusionfactions.drop.error.position" : "fusionfactions.drop.error.no_location"));
-        }
+        search.whenComplete((target, error) -> {
+            if (error != null) {
+                FusionFactions.LOGGER.error("Looking for a landing spot failed", error);
+            }
+            done.accept(error == null && target.isPresent() ? announce(server, level, rarity, target.get())
+                    : StartResult.failure(Component.translatable(at != null ? "fusionfactions.drop.error.position" : "fusionfactions.drop.error.no_location")));
+        });
+    }
 
+    private static StartResult announce(MinecraftServer server, ServerLevel level, CrateRarity rarity, BlockPos target) {
         SupplyDropData data = SupplyDropData.get(server);
         int countdownSeconds = ServerConfig.COUNTDOWN_SECONDS.getAsInt();
-        ActiveDrop drop = new ActiveDrop(data.nextId++, rarity, level.dimension(), target.get(), ActiveDrop.Phase.COUNTDOWN,
+        ActiveDrop drop = new ActiveDrop(data.nextId++, rarity, level.dimension(), target, ActiveDrop.Phase.COUNTDOWN,
                 level.getGameTime() + countdownSeconds * 20L, null);
         data.drops.add(drop);
         data.setDirty();
@@ -174,7 +194,8 @@ public final class SupplyDropManager {
                 } else if (remaining % 20 == 0) {
                     int seconds = (int) (remaining / 20);
                     for (int reminder : REMINDER_SECONDS) {
-                        if (seconds == reminder) {
+                        // The announcement has already said so if the countdown starts here.
+                        if (seconds == reminder && seconds < ServerConfig.COUNTDOWN_SECONDS.getAsInt()) {
                             DropAnnouncer.reminder(server, level, drop, seconds);
                         }
                     }
@@ -183,7 +204,7 @@ public final class SupplyDropManager {
             case FALLING -> {
                 if (now >= drop.phaseEndsAt()) {
                     FusionFactions.LOGGER.warn("Falling crate of supply drop #{} never landed, placing it directly", drop.id());
-                    BlockPos ground = DropLocations.surfaceAt(level, drop.target().getX(), drop.target().getZ()).orElse(drop.target());
+                    BlockPos ground = DropLocations.loadedSurfaceAt(level, drop.target().getX(), drop.target().getZ()).orElse(drop.target());
                     land(level, data, drop, ground);
                 }
             }
@@ -217,7 +238,7 @@ public final class SupplyDropManager {
             crate.fill(drop.rarity(), level.getRandom().nextLong(), despawnAt);
         }
         drop.land(pos, despawnAt);
-        data.setDirty();
+        data.save(level.getServer());
 
         level.playSound(null, pos, ModSounds.SUPPLY_CRATE_LAND.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, 20, 0.8, 0.1, 0.8, 0.02);
@@ -253,7 +274,7 @@ public final class SupplyDropManager {
 
     private static void retire(MinecraftServer server, SupplyDropData data, ActiveDrop drop) {
         data.drops.remove(drop);
-        data.setDirty();
+        data.save(server);
         forceChunk(server, drop, false);
     }
 

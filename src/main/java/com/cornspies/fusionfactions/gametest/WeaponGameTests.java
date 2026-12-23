@@ -100,6 +100,7 @@ public final class WeaponGameTests {
         }
         MissileGameTests.register(event, environment);
         MachineGameTests.register(event, environment);
+        SupplyDropGameTests.register(event, environment);
     }
 
     // One shot from the pistol hurts a pig 5.5 blocks away, with the right damage attribution.

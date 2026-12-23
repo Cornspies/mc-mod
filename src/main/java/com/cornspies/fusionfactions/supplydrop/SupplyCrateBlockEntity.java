@@ -1,8 +1,12 @@
 package com.cornspies.fusionfactions.supplydrop;
 
+import org.jspecify.annotations.Nullable;
+
+import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -10,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -23,10 +28,11 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 // A 27-slot container. Its loot table is rolled when the first player opens it.
 // Removes itself once emptied, or when its despawn time is reached.
-public class SupplyCrateBlockEntity extends RandomizableContainerBlockEntity {
+public class SupplyCrateBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
     private static final int SIZE = 27;
     private static final int MARKER_INTERVAL_TICKS = 10;
     private static final int CHECK_INTERVAL_TICKS = 20;
+    private static final int[] NO_SLOTS = {};
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     // Game time at which the crate removes itself. Stays at MAX_VALUE until a drop sets it.
@@ -52,6 +58,12 @@ public class SupplyCrateBlockEntity extends RandomizableContainerBlockEntity {
             return;
         }
         long time = level.getGameTime();
+        // A crate copied from another world has that world's time.
+        long lifetime = ServerConfig.DESPAWN_MINUTES.getAsInt() * 60L * 20L;
+        if (crate.despawnAt != Long.MAX_VALUE && crate.despawnAt - time > lifetime) {
+            crate.despawnAt = time + lifetime;
+            crate.setChanged();
+        }
         if (!crate.isOpened() && time % MARKER_INTERVAL_TICKS == 0) {
             // Tall smoke column, visible from far away, until the crate is opened.
             serverLevel.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, true,
@@ -73,6 +85,23 @@ public class SupplyCrateBlockEntity extends RandomizableContainerBlockEntity {
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         // Crates never spill their contents. Players empty them, or the contents vanish on despawn.
+    }
+
+    // Closed to hoppers: a crate is opened by hand (D13). A hopper would roll the loot, and so end the smoke column, just
+    // by looking into it.
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return NO_SLOTS;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return false;
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return false;
     }
 
     @Override

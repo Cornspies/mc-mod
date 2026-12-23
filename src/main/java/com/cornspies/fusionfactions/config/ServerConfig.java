@@ -63,7 +63,8 @@ public final class ServerConfig {
                 .comment("Z coordinate of the drop zone center. Only used when zoneMode is CENTER.")
                 .defineInRange("zoneCenterZ", 0, -30_000_000, 30_000_000);
         ZONE_RADIUS = builder
-                .comment("Crates land at a random X and Z at most this many blocks from the zone center (a square).")
+                .comment("Crates land at a random X and Z at most this many blocks from the zone center (a square), but never in",
+                        "the server's spawn protection, where only operators could open them.")
                 .defineInRange("zoneRadius", 250, 0, 1_000_000);
 
         builder.comment("Relative chance of each crate rarity. Set one to 0 to disable it.").push("rarityWeights");
@@ -85,7 +86,7 @@ public final class ServerConfig {
                         "DIRECTION: compass direction and rough distance from the world spawn.")
                 .defineEnum("announcePrecision", AnnouncePrecision.EXACT);
         DIMENSION = builder
-                .comment("Dimension that crates drop in, e.g. minecraft:overworld.")
+                .comment("Dimension that crates drop in, e.g. minecraft:overworld. It needs an open sky: no crates drop in the Nether.")
                 .define("dimension", "minecraft:overworld", value -> value instanceof String s && Identifier.tryParse(s) != null);
 
         builder.pop();
