@@ -14,10 +14,7 @@ import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
-import mekanism.api.chemical.ChemicalIds;
-import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.item.gear.ItemMekaSuitArmor;
-import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.registries.MekanismItems;
@@ -27,8 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -61,8 +56,7 @@ public final class MekanismGameTests {
             TEST_FUNCTIONS.register("suit_absorbs_part", () -> MekanismGameTests::suitAbsorbsPart),
             TEST_FUNCTIONS.register("digital_miner_keeps_off", () -> MekanismGameTests::digitalMinerKeepsOff),
             TEST_FUNCTIONS.register("cardboard_box_keeps_off", () -> MekanismGameTests::cardboardBoxKeepsOff),
-            TEST_FUNCTIONS.register("teleporters_keep_off", () -> MekanismGameTests::teleportersKeepOff),
-            TEST_FUNCTIONS.register("lithium_comes_from_ore", () -> MekanismGameTests::lithiumComesFromOre));
+            TEST_FUNCTIONS.register("teleporters_keep_off", () -> MekanismGameTests::teleportersKeepOff));
 
     // Need open sky and room for a blast.
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> MISSILE_TESTS = List.of(
@@ -152,21 +146,6 @@ public final class MekanismGameTests {
         for (DeferredHolder<EntityType<?>, ? extends EntityType<?>> type : ModEntityTypes.ENTITY_TYPES.getEntries()) {
             helper.assertTrue(type.is(Tags.EntityTypes.TELEPORTING_NOT_SUPPORTED), type.getId() + " should not be teleported");
         }
-        helper.succeed();
-    }
-
-    // There is one lithium dust, Mekanism's, and it comes from the ore of the deserts only (D92): lithium from salt water stays
-    // a gas, for fusion reactors.
-    private static void lithiumComesFromOre(GameTestHelper helper) {
-        CompoundTag saved = new CompoundTag();
-        saved.putString("id", "fusionfactions:lithium_dust");
-        saved.putInt("count", 5);
-        ItemStack loaded = ItemStack.CODEC.parse(helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), saved).getOrThrow();
-        helper.assertTrue(loaded.is(MekanismItems.LITHIUM_DUST.get()) && loaded.getCount() == 5,
-                "our lithium dust in a world of 0.3.1 should turn into Mekanism's, not " + loaded);
-        ChemicalStack lithium = new ChemicalStack(helper.getLevel().registryAccess().getOrThrow(ChemicalIds.LITHIUM), 1_000);
-        helper.assertTrue(MekanismRecipeType.CRYSTALLIZING.getInputCache().findFirstRecipe(helper.getLevel(), lithium) == null,
-                "a crystallizer should make nothing from lithium");
         helper.succeed();
     }
 

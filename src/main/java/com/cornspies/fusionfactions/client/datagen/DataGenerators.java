@@ -1,6 +1,14 @@
 package com.cornspies.fusionfactions.client.datagen;
 
+import com.cornspies.fusionfactions.registry.ModChemicals;
+
+import mekanism.api.MekanismRegistries;
+import mekanism.api.chemical.BasicChemical;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalIds;
+
 import net.minecraft.data.loot.LootTableProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
@@ -20,6 +28,14 @@ public final class DataGenerators {
                         new LootTableProvider.SubProviderEntry(ModBlockLoot::new, LootContextParamSets.BLOCK))
                 .recipe(ModRecipeProvider::new);
         ModWorldGen.gather(event);
+        event.add(MekanismRegistries.Keys.CHEMICAL, DataGenerators::chemicals);
+    }
+
+    // The chemical that niter turns into (D92). Our recipes also take oxygen, which is Mekanism's: its data isn't loaded here, but
+    // a chemical that was looked up once is known to the recipes.
+    private static void chemicals(BootstrapContext<Chemical> context) {
+        context.register(ModChemicals.NITER, BasicChemical.infuseType().tint(0xFFE8E4D0).build());
+        context.<Chemical>lookup(MekanismRegistries.Keys.CHEMICAL).getOrThrow(ChemicalIds.OXYGEN);
     }
 
     private DataGenerators() {

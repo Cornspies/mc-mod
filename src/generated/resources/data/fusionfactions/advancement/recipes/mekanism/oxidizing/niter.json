@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_niter": {
+    "has_input": {
       "conditions": {
         "items": [
           {
-            "items": "fusionfactions:niter"
+            "items": "#c:dusts/niter"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "fusionfactions:chemical_mixer"
+        "recipes": "fusionfactions:mekanism/oxidizing/niter"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_niter"
+      "has_input"
     ]
   ],
   "rewards": {
     "recipes": [
-      "fusionfactions:chemical_mixer"
+      "fusionfactions:mekanism/oxidizing/niter"
     ]
   }
 }

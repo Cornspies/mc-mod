@@ -1,0 +1,13 @@
+{
+  "type": "mekanism:enriching",
+  "category": "efficiency",
+  "experience": 0.5,
+  "input": {
+    "count": 3,
+    "ingredient": "#c:raw_materials/rare_earth"
+  },
+  "output": {
+    "count": 4,
+    "id": "fusionfactions:rare_earth_dust"
+  }
+}

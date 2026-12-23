@@ -1,0 +1,13 @@
+{
+  "type": "mekanism:enriching",
+  "category": "efficiency",
+  "experience": 0.5,
+  "input": {
+    "count": 3,
+    "ingredient": "#c:raw_materials/lithium"
+  },
+  "output": {
+    "count": 4,
+    "id": "mekanism:dust_lithium"
+  }
+}

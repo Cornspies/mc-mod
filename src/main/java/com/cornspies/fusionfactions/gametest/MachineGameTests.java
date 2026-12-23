@@ -1,5 +1,6 @@
 package com.cornspies.fusionfactions.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -69,8 +70,10 @@ public final class MachineGameTests {
     private static final int PADDING = 8;
 
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        for (var function : List.of(CRUSHER_GRINDS_BAUXITE, ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS, PIPES_REACH_SLOTS,
-                CHOSEN_RECIPE_ONLY, RECIPE_BUTTONS)) {
+        List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(CRUSHER_GRINDS_BAUXITE,
+                ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS, PIPES_REACH_SLOTS, CHOSEN_RECIPE_ONLY, RECIPE_BUTTONS));
+        functions.addAll(MaterialGameTests.TESTS);
+        for (var function : functions) {
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment, Level.OVERWORLD, Identifier.withDefaultNamespace("empty"),
                     MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, PADDING);
             event.registerTest(function.getId(), new FunctionGameTestInstance(function.key(), data));
@@ -154,7 +157,7 @@ public final class MachineGameTests {
     }
 
     private static ItemStack recipe(GameTestHelper helper, Machine machine, List<ItemStack> inputs) {
-        java.util.ArrayList<ItemStack> slots = new java.util.ArrayList<>(inputs);
+        List<ItemStack> slots = new ArrayList<>(inputs);
         while (slots.size() < machine.inputCount()) {
             slots.add(ItemStack.EMPTY);
         }

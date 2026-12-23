@@ -1,0 +1,13 @@
+{
+  "type": "mekanism:enriching",
+  "category": "efficiency",
+  "experience": 0.35,
+  "input": {
+    "count": 1,
+    "ingredient": "#c:ores/aluminum"
+  },
+  "output": {
+    "count": 2,
+    "id": "fusionfactions:aluminum_dust"
+  }
+}

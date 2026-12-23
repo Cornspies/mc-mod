@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_raw_bauxite": {
+    "has_input": {
       "conditions": {
         "items": [
           {
-            "items": "fusionfactions:raw_bauxite"
+            "items": "#c:sands"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "fusionfactions:crusher"
+        "recipes": "fusionfactions:mekanism/metallurgic_infusing/silicon_from_sand"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_raw_bauxite"
+      "has_input"
     ]
   ],
   "rewards": {
     "recipes": [
-      "fusionfactions:crusher"
+      "fusionfactions:mekanism/metallurgic_infusing/silicon_from_sand"
     ]
   }
 }

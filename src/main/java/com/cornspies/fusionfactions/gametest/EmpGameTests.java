@@ -89,7 +89,7 @@ public final class EmpGameTests {
         return machine.getEnergyContainer();
     }
 
-    private static int fill(IEnergyContainer container) {
+    static int fill(IEnergyContainer container) {
         try (Transaction transaction = Transaction.openRoot()) {
             int filled = container.insert(Integer.MAX_VALUE, transaction, AutomationType.MANUAL);
             transaction.commit();

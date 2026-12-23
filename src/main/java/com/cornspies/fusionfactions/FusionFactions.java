@@ -8,6 +8,7 @@ import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
 import com.cornspies.fusionfactions.gametest.EmpGameTests;
 import com.cornspies.fusionfactions.gametest.ImpactGameTests;
 import com.cornspies.fusionfactions.gametest.MachineGameTests;
+import com.cornspies.fusionfactions.gametest.MaterialGameTests;
 import com.cornspies.fusionfactions.gametest.MekanismGameTests;
 import com.cornspies.fusionfactions.gametest.MissileGameTests;
 import com.cornspies.fusionfactions.gametest.PowerGameTests;
@@ -90,6 +91,7 @@ public class FusionFactions {
         MachineGameTests.TEST_FUNCTIONS.register(modEventBus);
         RocketGameTests.TEST_FUNCTIONS.register(modEventBus);
         MekanismGameTests.TEST_FUNCTIONS.register(modEventBus);
+        MaterialGameTests.TEST_FUNCTIONS.register(modEventBus);
         EmpGameTests.TEST_FUNCTIONS.register(modEventBus);
         StorageGameTests.TEST_FUNCTIONS.register(modEventBus);
 

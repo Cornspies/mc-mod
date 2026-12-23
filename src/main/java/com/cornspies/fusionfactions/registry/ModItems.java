@@ -105,10 +105,12 @@ public final class ModItems {
 
     static {
         for (Machine machine : Machine.values()) {
-            MACHINES.put(machine, ITEMS.registerSimpleBlockItem(machine.id(), () -> ModBlocks.machine(machine)));
+            MACHINES.put(machine, ITEMS.registerSimpleBlockItem(machine.id(), () -> ModBlocks.machine(machine),
+                    properties -> machine.isRetired() ? tooltip(properties, "retired", machine.id() + ".retired") : properties));
         }
     }
 
+    // Only our old crusher makes silicon dust (D92); it still smelts into silicon.
     public static final DeferredItem<Item> SILICON_DUST = ITEMS.registerSimpleItem("silicon_dust");
     public static final DeferredItem<Item> SILICON = ITEMS.registerSimpleItem("silicon");
     public static final DeferredItem<Item> SILICON_WAFER = ITEMS.registerSimpleItem("silicon_wafer");
@@ -143,8 +145,7 @@ public final class ModItems {
     public static final List<DeferredItem<BlockItem>> ORES = List.of(BAUXITE_ORE, DEEPSLATE_BAUXITE_ORE, NITER_ORE, DEEPSLATE_NITER_ORE, RARE_EARTH_ORE,
             DEEPSLATE_RARE_EARTH_ORE, LITHIUM_ORE, DEEPSLATE_LITHIUM_ORE);
     public static final List<DeferredItem<Item>> MATERIALS = List.of(RAW_BAUXITE, NITER, RAW_RARE_EARTH, RAW_LITHIUM, ALUMINUM_INGOT, LITHIUM_INGOT,
-            ALUMINUM_DUST, RARE_EARTH_DUST, SILICON_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL,
-            BATTERY, AIRFRAME);
+            ALUMINUM_DUST, RARE_EARTH_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL, BATTERY, AIRFRAME);
 
     // Movement speed while aiming down sights, as a share of walking speed.
     private static final float AIM_MOVE_SPEED = 0.8F;

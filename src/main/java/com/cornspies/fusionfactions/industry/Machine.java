@@ -84,6 +84,12 @@ public enum Machine {
         return this.readout;
     }
 
+    // Mekanism's machines do the work of these two now (D92). Machines that were placed before keep running for one more version,
+    // but there is no recipe for new ones, and the creative tab and JEI don't show them.
+    public boolean isRetired() {
+        return this == CRUSHER || this == CHEMICAL_MIXER;
+    }
+
     // Whether players can have it build one recipe only (D87): it matters where the inputs of one recipe, with one of them
     // used up, make another.
     public boolean hasRecipeChoice() {

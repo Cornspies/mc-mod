@@ -67,7 +67,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FE_CABLE.get());
                 output.accept(ModItems.CHARGING_STATION.get());
                 for (Machine machine : Machine.values()) {
-                    output.accept(ModItems.machine(machine));
+                    if (!machine.isRetired()) {
+                        output.accept(ModItems.machine(machine));
+                    }
                 }
                 ModItems.ORES.forEach(ore -> output.accept(ore.get()));
                 ModItems.MATERIALS.forEach(material -> output.accept(material.get()));

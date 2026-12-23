@@ -8,13 +8,27 @@ import com.cornspies.fusionfactions.crafting.HeavyWeaponRecipesCondition;
 import com.cornspies.fusionfactions.crafting.WeaponUpgradeRecipe;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.missile.MissileType;
+import com.cornspies.fusionfactions.registry.ModChemicals;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModTags;
 
+import mekanism.api.MekanismAPITags;
+import mekanism.api.MekanismRegistries;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStackTemplate;
+import mekanism.api.datagen.recipe.MekanismRecipeBuilder;
+import mekanism.api.datagen.recipe.builder.ItemStackChemicalToItemStackRecipeBuilder;
+import mekanism.api.datagen.recipe.builder.ItemStackToChemicalRecipeBuilder;
+import mekanism.api.datagen.recipe.builder.ItemStackToItemStackRecipeBuilder;
+import mekanism.api.recipes.book.EnrichingBookCategory;
+import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
+import mekanism.api.recipes.ingredients.ItemStackIngredient;
+import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
 import mekanism.common.registries.MekanismItems;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeBuilder;
@@ -40,10 +54,14 @@ import net.neoforged.neoforge.common.Tags;
 // Recipes. Weapons (D27) are built from three parts (barrel, core, grip); the auto pistol and SMG are upgrades of the
 // previous weapon, as in Fusion Warfare, and the sniper rifle and gatling gun recipes only load if the startup config
 // allows them (D26). Since Phase 3 the parts, the missile blocks and the missiles come out of the machines (D72, D74,
-// DESIGN.md §6b.5); generators, cables and the machines themselves are crafted, so a factory can be started.
+// DESIGN.md §6b.5); generators, cables and the machines themselves are crafted, so a factory can be started. Since Mekanism is
+// required, its machines process the raw materials (D92).
 public class ModRecipeProvider extends RecipeProvider {
+    private final HolderGetter<Chemical> chemicals;
+
     public ModRecipeProvider(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
         super(recipes, advancements);
+        this.chemicals = recipes.lookup(MekanismRegistries.Keys.CHEMICAL);
     }
 
     // A gun built from another gun and some parts. It keeps the old gun's upgrade parts (WeaponUpgradeRecipe).
@@ -58,8 +76,8 @@ public class ModRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes() {
-        // Resources (DESIGN.md §6b.2): ores, raw items and dusts smelt into ingots, faster in a blast furnace. Rare earth
-        // and niter are used as they are (rare earth is ground in the crusher).
+        // Resources (DESIGN.md §6b.2): ores, raw items and dusts smelt into ingots, faster in a blast furnace. Niter is used as it
+        // is, rare earth as dust.
         this.smeltAndBlast(List.of(ModItems.RAW_BAUXITE.get(), ModItems.BAUXITE_ORE.get(), ModItems.DEEPSLATE_BAUXITE_ORE.get()),
                 ModItems.ALUMINUM_INGOT.get(), 0.7F);
         this.smeltAndBlastDust("aluminum", ModItems.ALUMINUM_DUST.get(), ModItems.ALUMINUM_INGOT.get(), 0.7F);
@@ -109,6 +127,7 @@ public class ModRecipeProvider extends RecipeProvider {
 
         this.smeltAndBlastDust("silicon", ModItems.SILICON_DUST.get(), ModItems.SILICON.get(), 0.3F);
         this.machines();
+        this.mekanismMachines();
         this.crushing();
         this.mixing();
         this.fabricating();
@@ -167,29 +186,8 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(heavyWeapons);
     }
 
-    // The machines (D70), crafted from vanilla items and aluminum. The crusher needs none, so it can be the first one.
+    // The machines (D70), crafted from vanilla items and aluminum. The crusher and the chemical mixer are retired (D92).
     private void machines() {
-        this.shaped(RecipeCategory.MISC, ModItems.machine(Machine.CRUSHER))
-                .pattern("IGI")
-                .pattern("CPC")
-                .pattern("III")
-                .define('I', Tags.Items.INGOTS_IRON)
-                .define('G', Items.GRINDSTONE)
-                .define('C', Tags.Items.INGOTS_COPPER)
-                .define('P', Items.PISTON)
-                .unlockedBy(getHasName(ModItems.RAW_BAUXITE.get()), this.has(ModItems.RAW_BAUXITE.get()))
-                .save(this.output);
-        this.shaped(RecipeCategory.MISC, ModItems.machine(Machine.CHEMICAL_MIXER))
-                .pattern("AGA")
-                .pattern("GCG")
-                .pattern("IPI")
-                .define('A', ModTags.INGOTS_ALUMINUM)
-                .define('G', Tags.BlockItems.GLASS_BLOCKS.item())
-                .define('C', Items.CAULDRON)
-                .define('I', Tags.Items.INGOTS_IRON)
-                .define('P', Items.PISTON)
-                .unlockedBy(getHasName(ModItems.NITER.get()), this.has(ModItems.NITER.get()))
-                .save(this.output);
         this.shaped(RecipeCategory.MISC, ModItems.machine(Machine.CIRCUIT_FABRICATOR))
                 .pattern("ARA")
                 .pattern("CDC")
@@ -214,7 +212,66 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(this.output);
     }
 
-    // Crusher: ores and raw materials into two dusts, quartz and sand into silicon dust.
+    // What Mekanism's machines make of our materials (D92), at the rates of its own: an ore gives two dusts, three raw materials
+    // give four. No recipe of Mekanism takes any of these inputs; its machines would silently use the first one that fits.
+    private void mekanismMachines() {
+        this.oreDust("aluminum", ModItems.ALUMINUM_DUST, 0.35F);
+        this.oreDust("rare_earth", ModItems.RARE_EARTH_DUST, 0.5F);
+        this.oreDust("lithium", MekanismItems.LITHIUM_DUST, 0.5F);
+        this.enriching(c("ores/niter"), 1, ModItems.NITER, 6, 0.2F, "niter_from_ore");
+        this.ingotDust("aluminum", ModItems.ALUMINUM_DUST, 0.175F);
+        this.ingotDust("lithium", MekanismItems.LITHIUM_DUST, 0.25F);
+
+        // Silicon from quartz dust or, with twice the carbon, from sand: quartz only grows in the Nether.
+        ChemicalStackIngredient carbon = IngredientCreatorAccess.chemicalStack().from(this.chemicals, MekanismAPITags.Chemicals.CARBON, 20);
+        ChemicalStackIngredient moreCarbon = IngredientCreatorAccess.chemicalStack().from(this.chemicals, MekanismAPITags.Chemicals.CARBON, 40);
+        this.infusing(c("dusts/quartz"), carbon, ModItems.SILICON, 1, 0.3F, "silicon_from_quartz");
+        this.infusing(Tags.BlockItems.SANDS.item(), moreCarbon, ModItems.SILICON, 1, 0.3F, "silicon_from_sand");
+
+        // Solid rocket fuel: aluminum powder infused with niter, the oxidizer. An infuser takes niter as it is; a Chemical Oxidizer
+        // fills tanks with it.
+        TagKey<Item> niter = c("dusts/niter");
+        ChemicalStackTemplate infusedNiter = new ChemicalStackTemplate(this.chemicals.getOrThrow(ModChemicals.NITER), 10);
+        this.save(ItemStackToChemicalRecipeBuilder.chemicalConversion(this.item(niter, 1), infusedNiter), niter, 0.0F, "chemical_conversion/niter");
+        this.save(ItemStackToChemicalRecipeBuilder.oxidizing(this.item(niter, 1), infusedNiter), niter, 0.1F, "oxidizing/niter");
+        this.infusing(c("dusts/aluminum"), IngredientCreatorAccess.chemicalStack().from(this.chemicals, ModChemicals.NITER, 20), ModItems.ROCKET_FUEL, 2, 0.1F,
+                "rocket_fuel");
+    }
+
+    private void oreDust(String material, ItemLike dust, float experience) {
+        this.enriching(c("ores/" + material), 1, dust, 2, experience, material + "_dust_from_ore");
+        this.enriching(c("raw_materials/" + material), 3, dust, 4, experience, material + "_dust_from_raw");
+    }
+
+    private void ingotDust(String material, ItemLike dust, float experience) {
+        TagKey<Item> ingot = c("ingots/" + material);
+        this.save(ItemStackToItemStackRecipeBuilder.crushing(this.item(ingot, 1), new ItemStackTemplate(dust.asItem())), ingot, experience,
+                "crushing/" + material + "_dust_from_ingot");
+    }
+
+    private void enriching(TagKey<Item> input, int count, ItemLike result, int made, float experience, String name) {
+        this.save(ItemStackToItemStackRecipeBuilder.enriching(this.item(input, count), new ItemStackTemplate(result.asItem(), made))
+                .category(EnrichingBookCategory.EFFICIENCY), input, experience, "enriching/" + name);
+    }
+
+    private void infusing(TagKey<Item> input, ChemicalStackIngredient chemical, ItemLike result, int made, float experience, String name) {
+        this.save(ItemStackChemicalToItemStackRecipeBuilder.metallurgicInfusing(this.item(input, 1), chemical, false,
+                new ItemStackTemplate(result.asItem(), made)), input, experience, "metallurgic_infusing/" + name);
+    }
+
+    private ItemStackIngredient item(TagKey<Item> tag, int count) {
+        return IngredientCreatorAccess.item().from(this.items, tag, count);
+    }
+
+    // Saved as fusionfactions:mekanism/<recipe type>/<name>. The recipe shows up in the machine's recipe book once a player has the
+    // item it takes.
+    private void save(MekanismRecipeBuilder<?, ?, ?> recipe, TagKey<Item> input, float experience, String name) {
+        recipe.experience(experience)
+                .unlockedBy("has_input", this.has(input))
+                .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id("mekanism/" + name)));
+    }
+
+    // Our old crusher (D92): ores and raw materials into two dusts, quartz and sand into silicon dust.
     private void crushing() {
         this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("raw_materials/aluminum")), 1).save(this.output, "aluminum_dust_from_raw_bauxite");
         this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("ores/aluminum")), 1).save(this.output, "aluminum_dust_from_ore");
@@ -232,7 +289,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 "silicon_dust_from_sand");
     }
 
-    // Chemical mixer: solid rocket fuel from aluminum powder, the oxidizer and a binder.
+    // Our old chemical mixer (D92): solid rocket fuel from aluminum powder, the oxidizer and a binder.
     private void mixing() {
         this.machine(Machine.CHEMICAL_MIXER, ModItems.ROCKET_FUEL.get(), 2)
                 .input(this.tag(c("dusts/aluminum")), 1)

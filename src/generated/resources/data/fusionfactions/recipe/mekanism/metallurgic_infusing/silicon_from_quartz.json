@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "chemical_input": {
+    "amount": 20,
+    "ingredient": "#mekanism:carbon"
+  },
+  "experience": 0.3,
+  "item_input": {
+    "count": 1,
+    "ingredient": "#c:dusts/quartz"
+  },
+  "output": {
+    "id": "fusionfactions:silicon"
+  },
+  "per_tick_usage": false
+}
