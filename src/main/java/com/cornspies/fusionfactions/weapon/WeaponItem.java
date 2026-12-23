@@ -1,9 +1,11 @@
 package com.cornspies.fusionfactions.weapon;
 
 import java.util.function.Consumer;
+import java.util.Locale;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.config.RocketConfig;
 import com.cornspies.fusionfactions.config.WeaponConfig;
 import com.cornspies.fusionfactions.registry.ModDataComponents;
 import com.cornspies.fusionfactions.registry.ModItems;
@@ -295,6 +297,7 @@ public class WeaponItem extends Item {
     @Override
     @SuppressWarnings("deprecation")
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+        this.describeStats(this.stats(stack), builder);
         WeaponUpgrades upgrades = WeaponUpgrades.of(stack);
         for (UpgradeType type : UpgradeType.values()) {
             int tier = upgrades.tier(type);
@@ -309,6 +312,28 @@ public class WeaponItem extends Item {
                 builder.accept(Component.translatable("tooltip.fusionfactions.weapon.upgrade_inactive", name).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
+    }
+
+    // What the weapon does with its parts, by this server's config (D102).
+    private void describeStats(WeaponStats stats, Consumer<Component> builder) {
+        String damage = number(stats.damage());
+        Component rounds = Component.translatable("tooltip.fusionfactions.weapon.magazine", stats.magazineSize());
+        if (stats.guided()) {
+            builder.accept(Component.translatable("tooltip.fusionfactions.weapon.blast", damage).withStyle(ChatFormatting.GRAY));
+            builder.accept(rounds.copy().append(", ").append(Component.translatable("tooltip.fusionfactions.weapon.lock_range",
+                    Math.round(RocketConfig.lockRange() * stats.lockRangeFactor()))).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        builder.accept((stats.pellets() == 1 ? Component.translatable("tooltip.fusionfactions.weapon.damage", damage)
+                : Component.translatable("tooltip.fusionfactions.weapon.damage.pellets", stats.pellets(), damage)).append(", ")
+                .append(Component.translatable("tooltip.fusionfactions.weapon.piercing", Math.round(stats.armorPiercing() * 100.0F))).withStyle(ChatFormatting.GRAY));
+        builder.accept(rounds.copy().append(", ").append(Component.translatable("tooltip.fusionfactions.weapon.range",
+                Math.round(stats.bulletSpeed() * stats.bulletLifetimeTicks()))).withStyle(ChatFormatting.GRAY));
+    }
+
+    // Without decimals that say nothing: 6, 3.5.
+    private static String number(float value) {
+        return value == Math.rint(value) ? Integer.toString(Math.round(value)) : String.format(Locale.ROOT, "%.1f", value);
     }
 
     // The durability bar shows how full the magazine is.

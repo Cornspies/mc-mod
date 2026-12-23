@@ -72,6 +72,8 @@ public class BulletEntity extends Projectile {
     // A hit counts as a headshot if it enters the target at most this far below its eyes, which matches
     // the head of a player (0.5 blocks, eyes about 0.2 below the top).
     private static final double HEAD_BELOW_EYES = 0.3;
+    // How far in front of the middle the head of a swimming or gliding player begins, as a share of the hitbox's width.
+    private static final double PRONE_HEAD_FROM_MIDDLE = 0.2;
 
     private float damage;
     private int lifetimeTicks = 60;
@@ -224,8 +226,16 @@ public class BulletEntity extends Projectile {
     }
 
     // Where the bullet entered the target. Bullets coming in from above hit the head first.
-    private static boolean isHeadshot(Entity target, Vec3 hitLocation) {
-        return target instanceof LivingEntity && hitLocation.y >= target.getEyeY() - HEAD_BELOW_EYES;
+    public static boolean isHeadshot(Entity target, Vec3 hitLocation) {
+        if (!(target instanceof LivingEntity) || hitLocation.y < target.getEyeY() - HEAD_BELOW_EYES) {
+            return false;
+        }
+        return switch (target.getPose()) {
+            // Lying flat, the eyes are so low that nearly every hit is at their height. The head is at the front (D103).
+            case SWIMMING, FALL_FLYING, SPIN_ATTACK -> hitLocation.subtract(target.position()).dot(Vec3.directionFromRotation(0.0F, target.getYRot()))
+                    >= target.getBbWidth() * PRONE_HEAD_FROM_MIDDLE;
+            default -> true;
+        };
     }
 
     // Only the shooter hears it. Fake players (other mods' machines, test players) may have no connection.

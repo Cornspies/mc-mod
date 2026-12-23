@@ -12,6 +12,8 @@ import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.weapon.BulletEntity;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 import com.cornspies.fusionfactions.weapon.Trigger;
+import com.cornspies.fusionfactions.weapon.upgrade.UpgradeType;
+import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 import com.cornspies.fusionfactions.weapon.WeaponItem;
 
 import net.minecraft.core.BlockPos;
@@ -22,9 +24,11 @@ import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityTypes;
@@ -35,9 +39,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -68,6 +74,10 @@ public final class WeaponGameTests {
             TEST_FUNCTIONS.register("body_shot_damage", () -> WeaponGameTests::bodyShotDamage);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> HEADSHOT_DAMAGE =
             TEST_FUNCTIONS.register("headshot_damage", () -> WeaponGameTests::headshotDamage);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PRONE_HEADSHOTS =
+            TEST_FUNCTIONS.register("prone_headshots", () -> WeaponGameTests::proneHeadshots);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> WEAPON_TOOLTIP =
+            TEST_FUNCTIONS.register("weapon_tooltip", () -> WeaponGameTests::weaponTooltip);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ARMOR_PIERCING =
             TEST_FUNCTIONS.register("armor_piercing", () -> WeaponGameTests::armorPiercing);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SHOTGUN_FIRES_PELLETS =
@@ -85,7 +95,7 @@ public final class WeaponGameTests {
         Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(FusionFactions.id("default"));
         List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(PISTOL_HITS_TARGET,
                 PISTOL_HITS_TARGET_UNDERWATER, PISTOL_RANGE_UNDERWATER, SPENT_BULLET_SINKS, BULLET_LEAVING_WATER_DROPS, BULLET_IGNORES_LATE_UPDATES,
-                BODY_SHOT_DAMAGE, HEADSHOT_DAMAGE, ARMOR_PIERCING, SHOTGUN_FIRES_PELLETS, WEAPON_RECIPES, RELOAD_CONSUMES_AMMO));
+                BODY_SHOT_DAMAGE, HEADSHOT_DAMAGE, PRONE_HEADSHOTS, WEAPON_TOOLTIP, ARMOR_PIERCING, SHOTGUN_FIRES_PELLETS, WEAPON_RECIPES, RELOAD_CONSUMES_AMMO));
         functions.addAll(WeaponConfigGameTests.TESTS);
         functions.addAll(UpgradeGameTests.TESTS);
         functions.addAll(TriggerGameTests.TESTS);
@@ -302,6 +312,43 @@ public final class WeaponGameTests {
         Husk husk = spawnHuskTarget(helper, false);
         fireAt(helper, husk.getEyePosition());
         assertDamageTaken(helper, husk, ModItems.PISTOL.get().baseStats().damage() * BulletEntity.HEADSHOT_MULTIPLIER, ModItems.PISTOL.get().baseStats().armorPiercing());
+    }
+
+    // Swimming and gliding players only have their head at the front (D103).
+    private static void proneHeadshots(GameTestHelper helper) {
+        TestPlayers.TestPlayer player = TestPlayers.offline(helper, "prone");
+        // Facing south.
+        player.setYRot(0.0F);
+        for (Pose pose : new Pose[] { Pose.SWIMMING, Pose.FALL_FLYING }) {
+            player.setPose(pose);
+            player.refreshDimensions();
+            Vec3 eyes = player.position().add(0.0, player.getEyeHeight(), 0.0);
+            helper.assertTrue(BulletEntity.isHeadshot(player, eyes.add(0.0, 0.0, 0.3)), pose + ": from the front");
+            helper.assertTrue(BulletEntity.isHeadshot(player, eyes.add(0.3, 0.0, 0.2)), pose + ": from the side, near the front");
+            helper.assertFalse(BulletEntity.isHeadshot(player, eyes.add(0.0, 0.0, -0.3)), pose + ": from behind");
+            helper.assertFalse(BulletEntity.isHeadshot(player, eyes.add(0.3, 0.0, 0.0)), pose + ": from the side, in the middle");
+        }
+        player.setPose(Pose.STANDING);
+        player.refreshDimensions();
+        helper.assertTrue(BulletEntity.isHeadshot(player, player.getEyePosition().add(0.0, 0.0, -0.3)), "standing, from behind");
+        helper.succeed();
+    }
+
+    // The numbers of the config and the installed parts are in the tooltip (D102).
+    private static void weaponTooltip(GameTestHelper helper) {
+        ItemStack shotgun = new ItemStack(ModItems.SHOTGUN.get());
+        List<String> lines = tooltip(helper, shotgun);
+        helper.assertTrue(lines.contains("8 x 2.5 damage, 30% armor piercing"), "damage of a shotgun: " + lines);
+        helper.assertTrue(lines.contains("Magazine 6, range 42 blocks"), "magazine and range of a shotgun: " + lines);
+        shotgun.set(ModDataComponents.UPGRADES.get(), WeaponUpgrades.of(shotgun).with(UpgradeType.MAGAZINE, 3));
+        helper.assertTrue(tooltip(helper, shotgun).stream().anyMatch(line -> line.startsWith("Magazine 10,")), "with a bigger magazine: " + tooltip(helper, shotgun));
+        lines = tooltip(helper, new ItemStack(ModItems.ROCKET_LAUNCHER.get()));
+        helper.assertTrue(lines.contains("16 blast damage") && lines.contains("Magazine 1, lock range 96 blocks"), "a rocket launcher: " + lines);
+        helper.succeed();
+    }
+
+    private static List<String> tooltip(GameTestHelper helper, ItemStack stack) {
+        return stack.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL).stream().map(Component::getString).toList();
     }
 
     // Against full diamond armor, the pistol's armor piercing (D24) lets about twice the vanilla damage through.
