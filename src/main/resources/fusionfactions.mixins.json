@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.cornspies.fusionfactions.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ClientboundSetEquipmentPacketMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

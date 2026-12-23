@@ -1,5 +1,7 @@
 package com.cornspies.fusionfactions.registry;
 
+import java.util.List;
+
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 import com.mojang.serialization.Codec;
@@ -10,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -44,6 +47,21 @@ public final class ModDataComponents {
     // A threat-warning implant installed in a tactical helmet (D62, D63).
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> IMPLANT = DATA_COMPONENTS.registerComponentType("implant",
             builder -> builder.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+
+    // The stack as other players' clients get to see it in somebody's hand or on their head (mixin
+    // ClientboundSetEquipmentPacketMixin): without what they shouldn't know.
+    public static ItemStack withoutSecrets(ItemStack stack) {
+        ItemStack shown = stack;
+        for (DataComponentType<?> secret : List.of(TARGET.get(), AMMO.get(), RELOAD.get(), NEXT_SHOT.get(), ENERGY.get(), IMPLANT.get())) {
+            if (shown.has(secret)) {
+                if (shown == stack) {
+                    shown = stack.copy();
+                }
+                shown.remove(secret);
+            }
+        }
+        return shown;
+    }
 
     private ModDataComponents() {
     }
