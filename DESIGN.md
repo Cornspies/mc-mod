@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet · **Last updated:** 2026-12-23
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; homes of single players (D107) built, not released yet · **Last updated:** 2026-12-23
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -135,13 +135,14 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D97 | **Air defense asks for help:** the team hears when an interceptor has no rockets, no power or a roof above it while a missile is coming | Owner, 2026-12-23. §6.9. |
 | D98 | **Intruder alarm:** radars also notice players of other teams nearby | Owner, 2026-12-23. §6.9. |
 | D99 | **Supply crates have to be held:** one opens after a team has stood next to it for 30 seconds; an enemy in the circle stops the clock | Owner, 2026-12-23. Replaces D13. §5.2. |
-| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. Also counts for team homes (D106). |
+| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. Also counts for homes (D106, D107). |
 | D101 | **A threat-warning unit for the MekaSuit's helmet**, the same as our implant | Owner, 2026-12-23. §6b.7. |
 | D102 | **Weapon tooltips show numbers:** damage, piercing, magazine and range | Owner, 2026-12-23. §4.2. |
 | D103 | **Against swimming and gliding players only the front counts as the head** | Owner, 2026-12-23. Before, most hits on them were headshots. §4.2. |
 | D104 | **One energy scale with Mekanism**, later | Owner, 2026-12-23: do it last, when Mekanism's numbers are final (its 10.8.0 release). OD-31. |
 | D105 | **The guide for players will be quests in FTB Quests**, once it is out for Minecraft 26.4.1 | Owner, 2026-12-23. OD-32. |
 | D106 | **A team has a home:** its leader sets it and its members can go there. One per team; a setting allows more | Owner, 2026-12-23. §6c.5. |
+| D107 | **Every player has a home of their own** besides their team's, with settings of its own | Owner, 2026-12-23. §6c.5. |
 
 ---
 
@@ -511,7 +512,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - A radar placed without a player (e.g. by a command) has no owner and alerts nobody; its menu still works. The launch area is the same for every radar, so two radars can't narrow it down.
 - It works with nobody near: a missile that comes in range loads it (D78, §6.5).
 - An EMP shuts it down like a launcher, and one that was just placed needs 30 s to start (D86).
-- **Intruders** (D98): while it works, it also notices players within `intruderRange` (64 blocks, horizontal) who aren't on its owner's team, and tells the team how far away and in which direction, but not who. Once per player until they have been gone for a minute, and at most one message every 30 s. Invisible, creative and spectating players go unnoticed. No redstone signal, which stays for missiles. Other teams can't set their home in this range (§6c.5).
+- **Intruders** (D98): while it works, it also notices players within `intruderRange` (64 blocks, horizontal) who aren't on its owner's team, and tells the team how far away and in which direction, but not who. Once per player until they have been gone for a minute, and at most one message every 30 s. Invisible, creative and spectating players go unnoticed. No redstone signal, which stays for missiles. They can't set a home in this range, either (§6c.5).
 - Look: a low housing with a scope screen and a dish on a mast. The dish turns while the radar is online (faster while it sees missiles) and stops without power or after an EMP, so attackers can see that an EMP worked.
 
 **Interceptor:**
@@ -675,7 +676,7 @@ The 12 missile inventory icons are redrawn at **32×32** (`tools/missile_icons.p
 
 ## 6c. Teams, raids and moderators
 
-Decided in D93–D100 and D106. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
+Decided in D93–D100, D106 and D107. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
 
 ### 6c.1 Teams (D93)
 
@@ -698,18 +699,20 @@ Decided in D93–D100 and D106. The numbers are first defaults, *provisional* un
 
 ### 6c.4 Fights and teleporting (D100)
 
-- For 15 s after hurting another player or being hurt by one, players can't teleport: neither with Mekanism (the teleporter, the portable one and the Meka-Tool's unit) nor to their team's home (§6c.5). This also counts for what they ride on.
+- For 15 s after hurting another player or being hurt by one, players can't teleport: neither with Mekanism (the teleporter, the portable one and the Meka-Tool's unit) nor home (§6c.5). This also counts for what they ride on.
 - Nothing teleports from or to within 64 blocks (horizontal) of a supply drop, from its announcement until the crate is gone.
 - Ender pearls, other commands and players in creative mode aren't affected. `[combat]`, `util.TeleportLock`; `compat.mekanism.MekanismTeleports` applies it to Mekanism's teleporters.
 
-### 6c.5 Team homes (D106)
+### 6c.5 Homes (D106, D107)
 
-- The leader sets the home where they stand with `/ff team sethome` and removes it with `/ff team delhome`. Every member goes there with `/ff home` (or `/ff team home`). There is no plain `/home`, so ours doesn't get in the way of another mod's.
-- **One per team** (`[teams] maxHomes`): setting it again moves it. If a server allows more, they are told apart by names (`/ff team sethome <name>`); without a name it is "base". 0 turns homes off. If the limit is lowered below what a team has, nobody goes home until its leader has removed some.
+- **A team's home** (D106): the leader sets it where they stand with `/ff team sethome` and removes it with `/ff team delhome`. Every member goes there with `/ff team home`. Only members and moderators see where it is (`/ff team info`). It goes when the team goes, also if an operator removes the team, so a later team of the same name gets nothing of it.
+- **A player's own home** (D107): `/ff sethome`, `/ff delhome` and `/ff home`, with or without a team. Nobody else can go there or sees where it is. It stays when the player dies or leaves their team.
+- In 0.4.0, `/ff home` went to the team's home. Whoever has none of their own is told that the team's is `/ff team home`. There is no plain `/home`, so ours doesn't get in the way of another mod's.
+- The rest is the same for both, but the settings are separate, in `[teams]` and in `[playerHomes]`, and so is the waiting time.
+- **One of each** (`maxHomes`): setting it again moves it. If a server allows more, they are told apart by names (`/ff sethome <name>`); without a name it is "base". 0 turns them off. If the limit is lowered below what a team or a player has, none of them can be used until enough have been removed.
 - **Going home** takes 5 s of standing still (`homeWarmupSeconds`), and then 60 s have to pass until the next time (`homeCooldownSeconds`). Moving more than a block or being hurt interrupts it. Others see particles around whoever is about to leave and hear them go. The rules about fights and supply drops (§6c.4) count from the command until the player leaves.
-- **Where:** in any dimension, on solid and safe ground with room to stand. If the place is blocked later, nobody goes there until it is free again or the leader sets the home anew. Not within `radar.intruderRange` (64 blocks) of another team's radar: raiders who got into a base once could otherwise come back whenever they like.
-- Only its members and moderators see where a team's home is (`/ff team info`). It goes when the team goes, also if an operator removes the team, so a later team of the same name gets nothing of it.
-- `team.TeamHomes`; saved with the teams' leaders in `team.TeamData`.
+- **Where:** in any dimension, on solid and safe ground with room to stand. If the place is blocked later, nobody goes there until it is free again or the home is set anew. Not within `radar.intruderRange` (64 blocks) of another team's radar: raiders who got into a base once could otherwise come back whenever they like. The radar only matters when a home is set (OD-33).
+- `home.Homes` has the rules, `team.TeamHomes` and `home.PlayerHomes` the two kinds, `home.HomeTrip` the way there. Teams' homes are saved with the teams' leaders in `team.TeamData`, players' own with the player (`registry.ModAttachments.HOMES`).
 
 ---
 
@@ -744,6 +747,7 @@ None open (D60–D74). Details in §6b are *provisional* (§10).
 | OD-30 | Armor against weapons (owner wants it later; D9 had armor out of scope) | Armor that reduces or removes weapon knockback / also damage / enchantment instead of armor | — | Later |
 | OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000 | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final | Later |
 | OD-32 | A guide for players with FTB Quests (D105). Its newest NeoForge build is for 26.1.2 (2026-12-23) | — | Wait for its build for 26.4.1. It would be a new dependency, at least of the server's pack | Later |
+| OD-33 | Homes inside another team's base (D106, D107). A radar only keeps others from setting one. Raiders who break it can set a home and keep it when the radar is back, and whoever leaves a team keeps their own home in its base | Leave it / nobody goes to a home that another team's radar covers, unless their own team has a radar there too | The second; the exception keeps besiegers from locking a team out of its base with a radar of their own | Later |
 
 ---
 
@@ -787,7 +791,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | Milestone | Deliverables |
 |---|---|
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
-| **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. The version after 0.4.0 removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
+| **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. A later version removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
 | **M18 Teams, raids and fair fights** ✅ *done, released in v0.4.0 (2026-12-23)* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103), team homes (D106); game tests. |
 
 ---
@@ -994,6 +998,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Removed teams:** no event tells mods that a team is gone. Every way of removing one ends in `ServerScoreboard.onTeamRemoved` (`mixin.ServerScoreboardMixin`).
 - **Safe places to arrive:** `DismountHelper.findSafeDismountLocation(EntityTypes.PLAYER, level, pos, true)` finds solid ground with room to stand and nothing that hurts in a block, or returns null. Vanilla uses it for beds and respawn anchors.
 - **Loading a chunk without stopping the server:** `ServerChunkCache.addTicketAndLoadWithRadius(TicketType.PLAYER_SPAWN, chunkPos, 0)` returns a future.
+- **Data that belongs to a player:** an `AttachmentType` built with `.serialize(mapCodec, shouldSerialize)` is saved in the player's file, and `.copyOnDeath()` keeps it when they respawn. Clients only get it with `.sync(...)`. In a game test, `PlayerList.respawn(player, false, RemovalReason.KILLED)` respawns a test player who is online.
+- **Labels of config options** with the same last name are shared, unless they get their own with `builder.translation(key)`.
 
 ### Reference code
 
@@ -1131,6 +1137,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-23 | D106 | The mod had no `/home`. The owner asked for a team home, limited to one per team, with room for more later. | Owner |
 | 2026-12-23 | D106 details | Only the leader sets it, every member can use it, with `/ff home`. 5 s of standing still, 60 s between trips, and others notice it. The rules of D100 count for it too. Not within range of another team's radar, and only on safe ground. *Provisional.* | Agent |
 | 2026-12-23 | v0.4.0 | The owner had M17, M18 and the team home merged into `main` and released as 0.4.0 as they are, without a playtest first. What is *provisional* in them stays provisional. | Owner |
+| 2026-12-23 | D107 | Every player gets a home of their own besides the team's, adjustable too. | Owner |
+| 2026-12-23 | D107 details | `/ff home`, `sethome` and `delhome` are for a player's own home now, the team's keep `/ff team …`. The same rules as for D106, without needing a team. One home each, 5 s and 60 s, with settings of their own in `[playerHomes]` and a separate waiting time. Saved with the player, kept after a death, unseen by others. *Provisional.* | Agent |
 
 ---
 
