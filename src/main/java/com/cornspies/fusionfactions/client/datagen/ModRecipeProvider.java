@@ -11,6 +11,8 @@ import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModTags;
 
+import mekanism.common.registries.MekanismItems;
+
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -63,7 +65,7 @@ public class ModRecipeProvider extends RecipeProvider {
         this.smeltAndBlastDust("aluminum", ModItems.ALUMINUM_DUST.get(), ModItems.ALUMINUM_INGOT.get(), 0.7F);
         this.smeltAndBlast(List.of(ModItems.RAW_LITHIUM.get(), ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get()),
                 ModItems.LITHIUM_INGOT.get(), 1.0F);
-        this.smeltAndBlastDust("lithium", ModItems.LITHIUM_DUST.get(), ModItems.LITHIUM_INGOT.get(), 1.0F);
+        this.smeltAndBlastDust("lithium", MekanismItems.LITHIUM_DUST, ModItems.LITHIUM_INGOT.get(), 1.0F);
 
         // Power (D67, DESIGN.md §6b.3): crafted, because the machines need power before they can make anything.
         this.shaped(RecipeCategory.REDSTONE, ModItems.COMBUSTION_GENERATOR.get())
@@ -222,8 +224,8 @@ public class ModRecipeProvider extends RecipeProvider {
                 "rare_earth_dust_from_raw_rare_earth");
         this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(this.tag(c("ores/rare_earth")), 1).save(this.output,
                 "rare_earth_dust_from_ore");
-        this.machine(Machine.CRUSHER, ModItems.LITHIUM_DUST.get(), 2).input(this.tag(c("raw_materials/lithium")), 1).save(this.output, "lithium_dust_from_raw_lithium");
-        this.machine(Machine.CRUSHER, ModItems.LITHIUM_DUST.get(), 2).input(this.tag(c("ores/lithium")), 1).save(this.output, "lithium_dust_from_ore");
+        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(this.tag(c("raw_materials/lithium")), 1).save(this.output, "lithium_dust_from_raw_lithium");
+        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(this.tag(c("ores/lithium")), 1).save(this.output, "lithium_dust_from_ore");
         this.machine(Machine.CRUSHER, ModItems.NITER.get(), 5).input(this.tag(c("ores/niter")), 1).save(this.output, "niter_from_ore");
         this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 2).input(this.tag(Tags.Items.GEMS_QUARTZ), 1).save(this.output, "silicon_dust_from_quartz");
         this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 1).input(this.tag(Tags.BlockItems.SANDS.item()), 1).ticks(200).save(this.output,

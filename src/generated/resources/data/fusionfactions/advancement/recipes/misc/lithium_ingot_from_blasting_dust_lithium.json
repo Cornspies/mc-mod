@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_lithium_dust": {
+    "has_dust_lithium": {
       "conditions": {
         "items": [
           {
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "fusionfactions:lithium_ingot_from_blasting_lithium_dust"
+        "recipes": "fusionfactions:lithium_ingot_from_blasting_dust_lithium"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_lithium_dust"
+      "has_dust_lithium"
     ]
   ],
   "rewards": {
     "recipes": [
-      "fusionfactions:lithium_ingot_from_blasting_lithium_dust"
+      "fusionfactions:lithium_ingot_from_blasting_dust_lithium"
     ]
   }
 }

@@ -15,6 +15,8 @@ import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModRecipes;
 
+import mekanism.common.registries.MekanismItems;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -135,7 +137,7 @@ public final class MachineGameTests {
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(ModItems.SILICON_WAFER.get()),
                 new ItemStack(Items.GOLD_INGOT), new ItemStack(ModItems.RARE_EARTH_DUST.get())), ModItems.ADVANCED_CHIP.get(), 1);
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.ADVANCED_CHIP.get()), new ItemStack(ModItems.RARE_EARTH_DUST.get(), 2),
-                new ItemStack(Items.DIAMOND), new ItemStack(ModItems.LITHIUM_DUST.get())), ModItems.MILITARY_CHIP.get(), 1);
+                new ItemStack(Items.DIAMOND), new ItemStack(MekanismItems.LITHIUM_DUST.get())), ModItems.MILITARY_CHIP.get(), 1);
         expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 4), new ItemStack(Items.IRON_INGOT)), ModItems.AIRFRAME.get(), 1);
         expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(Items.AMETHYST_SHARD),
                 new ItemStack(ModItems.ALUMINUM_INGOT.get())), ModItems.FUSION_CORE.get(), 1);

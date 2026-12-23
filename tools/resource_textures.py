@@ -303,7 +303,6 @@ ITEMS = {
     'lithium_ingot': (INGOT, 'lithium'),
     'aluminum_dust': (DUST, 'aluminum'),
     'rare_earth_dust': (DUST, 'rare_earth'),
-    'lithium_dust': (DUST, 'lithium'),
 }
 
 

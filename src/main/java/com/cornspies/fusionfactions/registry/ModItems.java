@@ -25,6 +25,7 @@ import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CookingFuel;
@@ -87,7 +88,10 @@ public final class ModItems {
     public static final DeferredItem<Item> LITHIUM_INGOT = ITEMS.registerSimpleItem("lithium_ingot");
     public static final DeferredItem<Item> ALUMINUM_DUST = ITEMS.registerSimpleItem("aluminum_dust");
     public static final DeferredItem<Item> RARE_EARTH_DUST = ITEMS.registerSimpleItem("rare_earth_dust");
-    public static final DeferredItem<Item> LITHIUM_DUST = ITEMS.registerSimpleItem("lithium_dust");
+    // Lithium dust is Mekanism's (D92). Up to 0.3.1 we had our own; what is left of it in a world turns into theirs.
+    static {
+        ITEMS.addAlias(FusionFactions.id("lithium_dust"), Identifier.fromNamespaceAndPath("mekanism", "dust_lithium"));
+    }
 
     // Power (D67).
     public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
@@ -139,7 +143,7 @@ public final class ModItems {
     public static final List<DeferredItem<BlockItem>> ORES = List.of(BAUXITE_ORE, DEEPSLATE_BAUXITE_ORE, NITER_ORE, DEEPSLATE_NITER_ORE, RARE_EARTH_ORE,
             DEEPSLATE_RARE_EARTH_ORE, LITHIUM_ORE, DEEPSLATE_LITHIUM_ORE);
     public static final List<DeferredItem<Item>> MATERIALS = List.of(RAW_BAUXITE, NITER, RAW_RARE_EARTH, RAW_LITHIUM, ALUMINUM_INGOT, LITHIUM_INGOT,
-            ALUMINUM_DUST, RARE_EARTH_DUST, LITHIUM_DUST, SILICON_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL,
+            ALUMINUM_DUST, RARE_EARTH_DUST, SILICON_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL,
             BATTERY, AIRFRAME);
 
     // Movement speed while aiming down sights, as a share of walking speed.
