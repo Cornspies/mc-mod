@@ -1,5 +1,12 @@
 {
   "values": [
-    "#minecraft:shulker_boxes"
+    "#minecraft:shulker_boxes",
+    "#mekanism:bins",
+    "#mekanism:chemical_tanks",
+    "#mekanism:energy_cubes",
+    "#mekanism:fluid_tanks",
+    "#mekanism:personal_storage",
+    "mekanism:cardboard_box",
+    "mekanism:qio_drive_array"
   ]
 }

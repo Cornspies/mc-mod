@@ -159,6 +159,7 @@ public final class MissileGameTests {
                 INTERCEPTOR_HIT_CHANCE, RADAR_TRACKS_MISSILE, RADAR_WAKES_UP, AIR_DEFENSE_IS_LISTED, HELD_ITEMS_KEEP_SECRETS));
         functions.addAll(ImpactGameTests.TESTS);
         functions.addAll(EmpGameTests.TESTS);
+        functions.addAll(StorageGameTests.TESTS);
         functions.addAll(MekanismGameTests.MISSILE_TESTS);
         for (var function : functions) {
             int padding = function == INTERCEPTOR_STOPS_MISSILE || function == INTERCEPTOR_NEEDS_ROCKETS || function == INTERCEPTOR_MISSES

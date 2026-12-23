@@ -12,8 +12,8 @@ public final class ModTags {
     // Blocks no missile breaks, not even a breaching one (D51). Admins can add blocks with a datapack.
     public static final TagKey<Block> MISSILE_IMMUNE = TagKey.create(Registries.BLOCK, FusionFactions.id("missile_immune"));
 
-    // Blocks that can't spill their contents: a missile leaves them behind as an item with everything inside (D52). Admins
-    // can add blocks of other mods.
+    // Blocks that don't spill their contents: a missile leaves them behind as an item with everything inside (D52, D88).
+    // Admins can add blocks of other mods.
     public static final TagKey<Block> MISSILE_DROPS = TagKey.create(Registries.BLOCK, FusionFactions.id("missile_drops"));
 
     // What keeps an EMP out if it is between the impact and a block or a player: lead (D89).

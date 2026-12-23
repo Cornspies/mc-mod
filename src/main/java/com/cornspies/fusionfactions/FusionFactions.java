@@ -13,6 +13,7 @@ import com.cornspies.fusionfactions.gametest.MissileGameTests;
 import com.cornspies.fusionfactions.gametest.PowerGameTests;
 import com.cornspies.fusionfactions.gametest.ResourceGameTests;
 import com.cornspies.fusionfactions.gametest.RocketGameTests;
+import com.cornspies.fusionfactions.gametest.StorageGameTests;
 import com.cornspies.fusionfactions.gametest.SupplyDropGameTests;
 import com.cornspies.fusionfactions.gametest.TriggerGameTests;
 import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
@@ -90,6 +91,7 @@ public class FusionFactions {
         RocketGameTests.TEST_FUNCTIONS.register(modEventBus);
         MekanismGameTests.TEST_FUNCTIONS.register(modEventBus);
         EmpGameTests.TEST_FUNCTIONS.register(modEventBus);
+        StorageGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);

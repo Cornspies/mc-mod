@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.compat.mekanism.MekanismStorage;
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.registry.ModTags;
@@ -30,6 +31,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -232,7 +234,8 @@ public final class MissileBlast {
                 continue;
             }
             double impact = (1.0 - distance) * ServerExplosion.getSeenPercent(center, entity);
-            if (!spared.test(entity)) {
+            // What a salvo's first missile knocks out of the containers, the next one doesn't destroy.
+            if (!(entity instanceof ItemEntity) && !spared.test(entity)) {
                 entity.hurtServer(level, source, (float) ((impact * impact + impact) / 2.0 * 7.0 * diameter + 1.0));
             }
             double resistance = entity instanceof LivingEntity living ? living.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE) : 0.0;
@@ -254,14 +257,21 @@ public final class MissileBlast {
         level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, true, center.x, center.y + 1.0, center.z, 30, power * 0.3, 0.5, power * 0.3, 0.02);
     }
 
-    // Breaks one block of a blast. Shulker boxes, and whatever else is in the tag, drop as an item with their contents;
-    // other containers spill their contents when their block entity is removed. Nothing else drops (D52).
-    static void breakBlock(ServerLevel level, @Nullable Explosion explosion, BlockPos pos) {
+    // Breaks one block of a blast. Shulker boxes, and whatever else is in the tag, drop as an item with their contents
+    // (D88); other containers spill their contents when their block entity is removed. Nothing else drops (D52).
+    public static void breakBlock(ServerLevel level, @Nullable Explosion explosion, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (explosion == null || state.isAir() || state.is(ModTags.MISSILE_IMMUNE)) {
+        if (explosion == null || state.isAir()) {
             return;
         }
-        if (state.is(ModTags.MISSILE_DROPS)) {
+        BlockPos mainPos = MekanismStorage.mainPos(level, pos);
+        BlockState main = level.getBlockState(mainPos);
+        if (main.is(ModTags.MISSILE_IMMUNE)) {
+            return;
+        }
+        boolean drops = main.is(ModTags.MISSILE_DROPS);
+        MekanismStorage.beforeBreak(level, mainPos, drops);
+        if (drops) {
             // The block's own explosion code: a block of several parts knows which of them has the contents.
             state.onExplosionHit(level, pos, explosion, (stack, at) -> Block.popResource(level, at, stack));
         } else {

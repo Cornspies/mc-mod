@@ -133,7 +133,7 @@ public final class MekanismGameTests {
     }
 
     // Uses an empty cardboard box on a block.
-    private static InteractionResult box(GameTestHelper helper, Player player, BlockPos pos) {
+    static InteractionResult box(GameTestHelper helper, Player player, BlockPos pos) {
         ItemStack box = new ItemStack(MekanismBlocks.CARDBOARD_BOX);
         player.setItemInHand(InteractionHand.MAIN_HAND, box);
         BlockPos at = helper.absolutePos(pos);
