@@ -12,7 +12,7 @@
 |---|---|
 | §2 Decided | Fixed. Do not change without the owner's approval. |
 | §3 Technical baseline | Agreed during planning. Treat as decided unless the owner overrides it. |
-| §4–§6b Feature specs | What to build. Anything marked *(OD-xx)* depends on an open decision. |
+| §4–§6c Feature specs | What to build. Anything marked *(OD-xx)* depends on an open decision. |
 | §7 Open decisions | **Do not decide these silently.** If an open decision blocks the current task, ask the owner. If it doesn't block, implement the listed recommendation as a default (behind a constant or config option) and record it in §10. |
 | §9 Technical notes | Facts about Minecraft 26.x / NeoForge that may be newer than the agent's training data. |
 | §10 Decision log | Append a row whenever something gets decided. |
@@ -135,12 +135,13 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D97 | **Air defense asks for help:** the team hears when an interceptor has no rockets, no power or a roof above it while a missile is coming | Owner, 2026-12-23. §6.9. |
 | D98 | **Intruder alarm:** radars also notice players of other teams nearby | Owner, 2026-12-23. §6.9. |
 | D99 | **Supply crates have to be held:** one opens after a team has stood next to it for 30 seconds; an enemy in the circle stops the clock | Owner, 2026-12-23. Replaces D13. §5.2. |
-| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. |
+| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. Also counts for team homes (D106). |
 | D101 | **A threat-warning unit for the MekaSuit's helmet**, the same as our implant | Owner, 2026-12-23. §6b.7. |
 | D102 | **Weapon tooltips show numbers:** damage, piercing, magazine and range | Owner, 2026-12-23. §4.2. |
 | D103 | **Against swimming and gliding players only the front counts as the head** | Owner, 2026-12-23. Before, most hits on them were headshots. §4.2. |
 | D104 | **One energy scale with Mekanism**, later | Owner, 2026-12-23: do it last, when Mekanism's numbers are final (its 10.8.0 release). OD-31. |
 | D105 | **The guide for players will be quests in FTB Quests**, once it is out for Minecraft 26.4.1 | Owner, 2026-12-23. OD-32. |
+| D106 | **A team has a home:** its leader sets it and its members can go there. One per team; a setting allows more | Owner, 2026-12-23. §6c.5. |
 
 ---
 
@@ -510,7 +511,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - A radar placed without a player (e.g. by a command) has no owner and alerts nobody; its menu still works. The launch area is the same for every radar, so two radars can't narrow it down.
 - It works with nobody near: a missile that comes in range loads it (D78, §6.5).
 - An EMP shuts it down like a launcher, and one that was just placed needs 30 s to start (D86).
-- **Intruders** (D98): while it works, it also notices players within `intruderRange` (64 blocks, horizontal) who aren't on its owner's team, and tells the team how far away and in which direction, but not who. Once per player until they have been gone for a minute, and at most one message every 30 s. Invisible, creative and spectating players go unnoticed. No redstone signal, which stays for missiles.
+- **Intruders** (D98): while it works, it also notices players within `intruderRange` (64 blocks, horizontal) who aren't on its owner's team, and tells the team how far away and in which direction, but not who. Once per player until they have been gone for a minute, and at most one message every 30 s. Invisible, creative and spectating players go unnoticed. No redstone signal, which stays for missiles. Other teams can't set their home in this range (§6c.5).
 - Look: a low housing with a scope screen and a dish on a mast. The dish turns while the radar is online (faster while it sees missiles) and stops without power or after an EMP, so attackers can see that an EMP worked.
 
 **Interceptor:**
@@ -674,7 +675,7 @@ The 12 missile inventory icons are redrawn at **32×32** (`tools/missile_icons.p
 
 ## 6c. Teams, raids and moderators
 
-Decided in D93–D100. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
+Decided in D93–D100 and D106. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
 
 ### 6c.1 Teams (D93)
 
@@ -695,11 +696,20 @@ Decided in D93–D100. The numbers are first defaults, *provisional* until the p
 - The commands for drops, missiles, raids and `goto` need the permission `fusionfactions.moderate`. Operators (level 2) have it, and so do the players on our own list, which admins (level 3) edit with `/ff moderator add|remove|list`. A permission mod can give it instead. Moderators get none of vanilla's operator commands.
 - Coordinates in the lists can be clicked. That puts `/ff goto …` into the chat line, as vanilla does with its own.
 
-### 6c.4 Fights and teleporters (D100)
+### 6c.4 Fights and teleporting (D100)
 
-- For 15 s after hurting another player or being hurt by one, players can't use Mekanism's teleporters: the block, the portable one and the Meka-Tool's unit. This also counts for what they ride on.
+- For 15 s after hurting another player or being hurt by one, players can't teleport: neither with Mekanism (the teleporter, the portable one and the Meka-Tool's unit) nor to their team's home (§6c.5). This also counts for what they ride on.
 - Nothing teleports from or to within 64 blocks (horizontal) of a supply drop, from its announcement until the crate is gone.
-- Ender pearls, commands and players in creative mode aren't affected. `[combat]`, `compat.mekanism.TeleportLock`.
+- Ender pearls, other commands and players in creative mode aren't affected. `[combat]`, `util.TeleportLock`; `compat.mekanism.MekanismTeleports` applies it to Mekanism's teleporters.
+
+### 6c.5 Team homes (D106)
+
+- The leader sets the home where they stand with `/ff team sethome` and removes it with `/ff team delhome`. Every member goes there with `/ff home` (or `/ff team home`). There is no plain `/home`, so ours doesn't get in the way of another mod's.
+- **One per team** (`[teams] maxHomes`): setting it again moves it. If a server allows more, they are told apart by names (`/ff team sethome <name>`); without a name it is "base". 0 turns homes off. If the limit is lowered below what a team has, nobody goes home until its leader has removed some.
+- **Going home** takes 5 s of standing still (`homeWarmupSeconds`), and then 60 s have to pass until the next time (`homeCooldownSeconds`). Moving more than a block or being hurt interrupts it. Others see particles around whoever is about to leave and hear them go. The rules about fights and supply drops (§6c.4) count from the command until the player leaves.
+- **Where:** in any dimension, on solid and safe ground with room to stand. If the place is blocked later, nobody goes there until it is free again or the leader sets the home anew. Not within `radar.intruderRange` (64 blocks) of another team's radar: raiders who got into a base once could otherwise come back whenever they like.
+- Only its members and moderators see where a team's home is (`/ff team info`). It goes when the team goes, also if an operator removes the team, so a later team of the same name gets nothing of it.
+- `team.TeamHomes`; saved with the teams' leaders in `team.TeamData`.
 
 ---
 
@@ -981,6 +991,9 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Online test players:** `PlayerList.placeNewPlayer` with a `Connection` in an `EmbeddedChannel` makes a player who is really online (`gametest.TestPlayers`). It needs `NetworkRegistry.configureMockConnection(connection)`, or sending our payloads crashes the server. Joining gives it the abilities of the server's game mode. It can't be hurt for the first 60 ticks, until the server stops waiting for its client to load.
 - **Mekanism modules:** a `ModuleData` in `MekanismRegistries.Keys.MODULES`, the data map `mekanism:supported_modules` for which gear takes it, `textures/item/module/<name>.png` in our namespace, and the texts `module.<namespace>.<name>` and `description.<namespace>.<name>`. The item is always `mekanism:module` with a component; `IModuleHelper.asTemplate` makes one for a recipe.
 - **Mekanism's teleports** post `MekanismTeleportEvent` (cancellable), not for passengers. The teleporter block posts it again every tick while somebody stands in it.
+- **Removed teams:** no event tells mods that a team is gone. Every way of removing one ends in `ServerScoreboard.onTeamRemoved` (`mixin.ServerScoreboardMixin`).
+- **Safe places to arrive:** `DismountHelper.findSafeDismountLocation(EntityTypes.PLAYER, level, pos, true)` finds solid ground with room to stand and nothing that hurts in a block, or returns null. Vanilla uses it for beds and respawn anchors.
+- **Loading a chunk without stopping the server:** `ServerChunkCache.addTicketAndLoadWithRadius(TicketType.PLAYER_SPAWN, chunkPos, 0)` returns a future.
 
 ### Reference code
 
@@ -1115,6 +1128,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-23 | D99 details | 5 blocks around the crate, 4 up and down; the clock runs back when nobody is there and isn't saved over a restart; creative players can always open; crates from before the update have to be held too. *Provisional.* | Agent |
 | 2026-12-23 | D94, D97, D98 details | Numbers in §6.9. Attackers read what they broke, containers included. The intruder alarm says where, not who, and spares invisible players. *Provisional.* | Agent |
 | 2026-12-23 | D100–D103 details | 15 s and 64 blocks; only Mekanism's teleporters; the unit costs a module base and an implant and uses no energy of its own; the head begins a fifth of the hitbox's width in front of the middle. *Provisional.* | Agent |
+| 2026-12-23 | D106 | The mod had no `/home`. The owner asked for a team home, limited to one per team, with room for more later. | Owner |
+| 2026-12-23 | D106 details | Only the leader sets it, every member can use it, with `/ff home`. 5 s of standing still, 60 s between trips, and others notice it. The rules of D100 count for it too. Not within range of another team's radar, and only on safe ground. *Provisional.* | Agent |
 
 ---
 

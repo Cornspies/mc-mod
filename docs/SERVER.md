@@ -71,8 +71,8 @@ Back up the world first. This update changes a lot.
 - **EMPs cut off all power** in their radius for a while, Mekanism's machines and generators included, and drain what players carry. `empDisableSeconds` counts for all of it now, not only for launchers, silos, radars and interceptors.
 - **Freshly placed launchers, silos, radars and interceptors wait** before they work, so breaking and placing one no longer clears its cooldown.
 - **Supply crates have to be held:** a team has to stand around a crate for 30 seconds, without enemies nearby, before it opens. `[supplyCrates] holdSeconds = 0` brings back crates that open at once.
-- **Players can make their own teams** with `/ff team` (see [Teams](#teams-teams)). If you or another mod manage the teams, set `[teams] playerTeams = false`.
-- **Mekanism's teleporters don't work in a fight** and near a supply drop (see [Fights and teleporters](#fights-and-teleporters-combat)).
+- **Players can make their own teams** with `/ff team`, and each team can have a home that its members go to with `/ff home` (see [Teams](#teams-teams)). If you or another mod manage the teams, set `[teams] playerTeams = false`. `maxHomes = 0` turns homes off.
+- **Nobody teleports out of a fight or near a supply drop**, neither with Mekanism's teleporters nor home (see [Fights and teleporting](#fights-and-teleporting-combat)).
 - **New options** are added to your config file with their defaults: the sections `[teams]` and `[combat]`, `[supplyCrates] holdSeconds` and `holdRadius`, `[weapons] switchTicks` and `shieldDurabilityPerBullet`, `[missiles] startupSeconds`, `empGearDrainPercent`, `announceRaids`, `battleReports` and `radar.intruderRange`. The rocket launcher accepts upgrade parts now (`[weaponUpgrades.fields] rocket_launcher`).
 - **Edits of `fusionfactions-synced.toml` apply as soon as you save the file.** Earlier guides asked for a restart.
 
@@ -96,7 +96,7 @@ Back up the world first. This update changes a lot.
 
 | File | What's in it | When changes apply |
 |---|---|---|
-| `config/fusionfactions-synced.toml` | Supply crates, teams, teleporters in fights, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
+| `config/fusionfactions-synced.toml` | Supply crates, teams and their homes, teleporting in fights, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
 | `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | At once when you save the file. |
 | `config/fusionfactions-startup.toml` | Heavy weapon recipes | Restart the server. Also applies to the whole server, not per world. |
 
@@ -132,12 +132,19 @@ Radar alerts, reports, friendly fire and holding a crate all go by vanilla's tea
 |---|---|---|
 | `playerTeams` | `true` | Whether players can make, join and leave teams. |
 | `maxMembers` | `0` | Most members a team can have. `0`: any number. |
+| `maxHomes` | `1` | Most homes a team can have. `0`: no homes. |
+| `homeWarmupSeconds` | `5` | How long players have to stand still before they go home. |
+| `homeCooldownSeconds` | `60` | How long players have to wait after going home until they can do it again. |
 
 A team that an operator made with `/team` has no leader. Its members can leave it, and a moderator can give it a leader with `/ff team appoint <team> <player>`.
 
-### Fights and teleporters: `[combat]`
+**Homes.** A team's leader sets its home with `/ff team sethome` where they stand, in any dimension, and the members go there with `/ff home`. Moving or being hurt while they wait interrupts it, and so does everything that keeps players from teleporting (see `[combat]` below). A home can't be set close to another team's radar (`[missiles] radar.intruderRange`), so a radar also keeps raiders from putting their home into a base. If the place is blocked later, `/ff home` says so until it is free again or the leader sets the home anew.
 
-This is about Mekanism's teleporters: the block, the portable one and the Meka-Tool's Teleportation Unit. Ender pearls and commands like `/home` aren't affected, nor are players in creative mode.
+To give teams more homes, raise `maxHomes`. They then have names, for example `/ff team sethome outpost` and `/ff home outpost`; the first one is called `base` if its leader gave it no name. If you lower the number again, a team that has too many can't go home until its leader has removed some.
+
+### Fights and teleporting: `[combat]`
+
+This is about Mekanism's teleporters (the block, the portable one and the Meka-Tool's Teleportation Unit) and about going home with `/ff home`. Ender pearls and other mods' commands, such as a `/home` of their own, aren't affected, nor are players in creative mode.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -243,7 +250,7 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `incendiaryFireRadius` | `[6, 8, 10]` | Radius incendiary missiles set on fire, by tier. |
 | `missileHealth` | `[10, 20, 40]` | Health of a missile on its way down, by tier. Bullets and interceptors damage it. |
 | `radar.range` | `256` | How far a radar sees missiles (horizontal). |
-| `radar.intruderRange` | `64` | How far a radar notices players who aren't on its owner's team (horizontal). `0`: off. |
+| `radar.intruderRange` | `64` | How far a radar notices players who aren't on its owner's team (horizontal). Other teams can't set a home there, either. `0`: off. |
 | `radar.launchAreaSize` | `100` | Half the size of the square a radar reports as the launch area. |
 | `radar.energyPerTick` | `20` | FE a radar uses per tick, if `requirePower` is on. |
 | `interceptor.range` | `96` | How far an interceptor reaches. It needs open sky above it and a clear line of sight. |
@@ -370,13 +377,15 @@ Every command also works with `/fusionfactions` instead of `/ff`.
 | Command | What it does |
 |---|---|
 | `/ff status` | When the next supply crate comes, where one is now, and whether raids are open. |
+| `/ff home` | Takes you to your team's home, once you have stood still for five seconds. |
 | `/ff team create <name> [<color>]` | Founds a team, with you as its leader. |
 | `/ff team invite <player>` | Invites a player (leader). They have five minutes to accept, with a click in the chat or `/ff team join <team>`. |
 | `/ff team leave` | Leaves your team. If the leader leaves, another member takes their place. |
+| `/ff team sethome`, `delhome` | Makes the place where you stand your team's home, or removes it (leader). |
 | `/ff team kick <player>`, `leader <player>`, `color <color>`, `disband` | For the leader. |
-| `/ff team info [<team>]`, `/ff team list` | Who is in a team, and which teams there are. |
+| `/ff team info [<team>]`, `/ff team list` | Who is in a team, and which teams there are. For your own team also where its home is. |
 
-`/tm <message>` is vanilla's team chat.
+If teams can have more than one home, put its name behind `home`, `sethome` and `delhome`. `/tm <message>` is vanilla's team chat.
 
 ## Moderator commands
 
@@ -389,15 +398,15 @@ For operators (permission level 2) and for moderators. **Moderators** can use th
 | `/ff raid auto` | Back to the raid windows. |
 | `/ff goto <dimension> <x> <y> <z>` | Takes you to a place. Click on the coordinates in a list of drops or missiles, then press Enter. |
 | `/ff team appoint <team> <player>` | Makes a member the leader of a team. |
-
-| `/fusionfactions drop now` | Drops a crate of a random rarity at a random spot in the zone, after the countdown. |
-| `/fusionfactions drop now <common\|rare\|legendary\|random> [<x> <z>]` | Same, with a chosen rarity and, optionally, a position. |
-| `/fusionfactions drop next` | Shows when the next automatic drop is due. |
-| `/fusionfactions drop list` | Lists active crates. |
-| `/fusionfactions drop clear` | Removes all active crates (their contents are deleted). |
-| `/fusionfactions missile launch <type> <tier> <x> <z> [<from x> <from z>]` | Launches a missile at the surface of a column, from another column or from where you are. Ignores raid windows, range and power. |
-| `/fusionfactions missile list` | Lists missiles in flight with their target and time to impact. |
-| `/fusionfactions missile clear [<id>]` | Removes all missiles in flight, or one, without detonating them. |
+| `/ff team info <team>` | Also shows you where the team's home is. |
+| `/ff drop now` | Drops a crate of a random rarity at a random spot in the zone, after the countdown. |
+| `/ff drop now <common\|rare\|legendary\|random> [<x> <z>]` | Same, with a chosen rarity and, optionally, a position. |
+| `/ff drop next` | Shows when the next automatic drop is due. |
+| `/ff drop list` | Lists active crates. |
+| `/ff drop clear` | Removes all active crates (their contents are deleted). |
+| `/ff missile launch <type> <tier> <x> <z> [<from x> <from z>]` | Launches a missile at the surface of a column, from another column or from where you are. Ignores raid windows, range and power. |
+| `/ff missile list` | Lists missiles in flight with their target and time to impact. |
+| `/ff missile clear [<id>]` | Removes all missiles in flight, or one, without detonating them. |
 
 ## Things players should know
 
@@ -405,7 +414,8 @@ For operators (permission level 2) and for moderators. **Moderators** can use th
 - With a gun in hand, left click doesn't hit or break blocks. Guns don't fire while you hold up a shield or eat.
 - Shields stop bullets, but every bullet wears them down: a new one holds off a gatling gun for about three seconds.
 - Supply crates open once your team has stood around them for 30 seconds without enemies nearby. The bar at the top of the screen shows how long it still takes.
-- You can't use Mekanism's teleporters for 15 seconds after a fight, nor close to a supply drop.
+- Your team can have a home: its leader sets it with `/ff team sethome`, and `/ff home` takes you there after five seconds of standing still.
+- For 15 seconds after a fight, and close to a supply drop, neither `/ff home` nor Mekanism's teleporters work.
 - Weapon damage counts as the shooter's attack, so vanilla team friendly-fire settings and PvP-protection mods apply. With friendly fire off, bullets fly through team mates. The rocket launcher never locks on to team mates.
 - Missiles: mark a target with the target designator (right click a block, up to 256 blocks away), put it and a missile into a missile launcher under open sky, and press Launch. Anyone can use any launcher. Explosive missiles blow craters, breaching missiles also break obsidian, EMP missiles cut off all power around them for 30 to 90 seconds and take part of the charge of what people there wear and carry (blocks of lead keep that out), incendiary missiles set fires.
 - Power: combustion generators burn anything a furnace burns, solar panels work by day. FE cables carry the power to launchers, radars, interceptors and machines, split evenly between them. Any mod's FE cables work too.
