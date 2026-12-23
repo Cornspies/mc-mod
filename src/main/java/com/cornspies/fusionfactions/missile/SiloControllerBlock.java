@@ -6,7 +6,9 @@ import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -46,6 +48,14 @@ public class SiloControllerBlock extends BaseEntityBlock {
     @Override
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
         return state.getValue(SiloStructure.PART) > 0 ? SiloStructure.FORMED_RESISTANCE : super.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SiloControllerBlockEntity controller) {
+            controller.placed(level, placer);
+        }
     }
 
     @Override

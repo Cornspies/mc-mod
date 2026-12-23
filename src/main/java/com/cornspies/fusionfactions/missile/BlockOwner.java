@@ -10,6 +10,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -20,9 +21,11 @@ final class BlockOwner {
     private @Nullable UUID id;
     private @Nullable String name;
 
-    void set(Player player) {
-        this.id = player.getUUID();
-        this.name = player.getScoreboardName();
+    void set(@Nullable LivingEntity placer) {
+        if (placer instanceof Player player) {
+            this.id = player.getUUID();
+            this.name = player.getScoreboardName();
+        }
     }
 
     // Everyone online on the owner's scoreboard team, or the owner alone without a team. Nobody if a command placed the

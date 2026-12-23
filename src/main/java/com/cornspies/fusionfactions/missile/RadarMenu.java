@@ -45,7 +45,8 @@ public class RadarMenu extends AbstractContainerMenu {
         return values[Math.clamp(this.data.get(0), 0, values.length - 1)];
     }
 
-    public int disabledSeconds() {
+    // Until it is back after an EMP, or has started up.
+    public int pauseSeconds() {
         return this.data.get(1);
     }
 

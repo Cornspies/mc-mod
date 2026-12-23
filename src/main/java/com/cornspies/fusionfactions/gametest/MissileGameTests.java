@@ -51,9 +51,12 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -128,6 +131,8 @@ public final class MissileGameTests {
             TEST_FUNCTIONS.register("radar_wakes_up", () -> MissileGameTests::radarWakesUp);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> COPIED_LAUNCHER_WORKS =
             TEST_FUNCTIONS.register("copied_launcher_works", () -> MissileGameTests::copiedLauncherWorks);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PLACED_BLOCKS_WAIT =
+            TEST_FUNCTIONS.register("placed_blocks_wait", () -> MissileGameTests::placedBlocksWait);
 
     private static final int MAX_TICKS = 600;
     // An interceptor reaches further than the usual padding; keep other tests' missiles out of its range (128 is the most
@@ -142,8 +147,8 @@ public final class MissileGameTests {
         List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(MISSILE_HITS_TARGET, LAUNCHER_CHECKS,
                 RAID_WINDOWS, BREACHING_BREAKS_OBSIDIAN, EMP_SHUTS_DOWN_LAUNCHER, INCENDIARY_SETS_FIRE, SILO_STRUCTURE, SILO_FORMS, SILO_FIRES_SALVO,
                 SILO_LAUNCH_ABORTS, SILO_WITHSTANDS_BLASTS, SILO_FIRES_ONCE, SILO_SLOTS_HOLD_ONE, SILOS_SHARE_WALL, SHORT_CONFIG_LISTS, COPIED_LAUNCHER_WORKS,
-                MISSILE_SHOT_DOWN,                 INTERCEPTOR_STOPS_MISSILE, INTERCEPTOR_NEEDS_ROCKETS, INTERCEPTOR_NEEDS_SKY, INTERCEPTOR_MISSES, RADAR_TRACKS_MISSILE, RADAR_WAKES_UP,
-                AIR_DEFENSE_IS_LISTED));
+                PLACED_BLOCKS_WAIT, MISSILE_SHOT_DOWN, INTERCEPTOR_STOPS_MISSILE, INTERCEPTOR_NEEDS_ROCKETS, INTERCEPTOR_NEEDS_SKY, INTERCEPTOR_MISSES,
+                RADAR_TRACKS_MISSILE, RADAR_WAKES_UP, AIR_DEFENSE_IS_LISTED));
         functions.addAll(ImpactGameTests.TESTS);
         for (var function : functions) {
             int padding = function == INTERCEPTOR_STOPS_MISSILE || function == INTERCEPTOR_NEEDS_ROCKETS || function == INTERCEPTOR_MISSES
@@ -272,6 +277,60 @@ public final class MissileGameTests {
         launcher.empHit(now + MissileConfig.empDisableTicks(1));
         assertStatus(helper, launcher, LaunchStatus.Check.DISABLED);
         helper.succeed();
+    }
+
+    // A launcher that was just placed waits for its cooldown, and a radar and an interceptor have to start up, so breaking
+    // and placing one again clears nothing (D86). For players in creative mode they work right away.
+    private static void placedBlocksWait(GameTestHelper helper) {
+        ModConfigSpec.IntValue startup = ServerConfig.SPEC.getValues().get(List.of("missiles", "startupSeconds"));
+        startup.set(2);
+        BlockPos survival = new BlockPos(2, 0, 2);
+        BlockPos creative = new BlockPos(2, 0, 4);
+        helper.startSequence()
+                .thenExecute(() -> {
+                    placeMissileBlocks(helper, survival, GameType.SURVIVAL);
+                    placeMissileBlocks(helper, creative, GameType.CREATIVE);
+                    if (RaidWindows.isOpen(RaidWindows.configured(), RaidWindows.now())) {
+                        assertStatus(helper, helper.getBlockEntity(survival, MissileLauncherBlockEntity.class), LaunchStatus.Check.COOLDOWN);
+                        assertStatus(helper, helper.getBlockEntity(creative, MissileLauncherBlockEntity.class), LaunchStatus.Check.READY);
+                    }
+                })
+                .thenExecuteAfter(25, () -> {
+                    helper.assertValueEqual(helper.getBlockEntity(survival.east(2), InterceptorBlockEntity.class).status(),
+                            InterceptorBlockEntity.Status.STARTING, "status of a new interceptor");
+                    helper.assertFalse(helper.getBlockState(survival.east(4)).getValue(RadarBlock.ENABLED), "a new radar should be starting up");
+                    helper.assertValueEqual(helper.getBlockEntity(creative.east(2), InterceptorBlockEntity.class).status(),
+                            InterceptorBlockEntity.Status.READY, "status of an interceptor placed in creative mode");
+                    helper.assertTrue(helper.getBlockState(creative.east(4)).getValue(RadarBlock.ENABLED), "a radar placed in creative mode should work");
+                })
+                .thenExecuteAfter(40, () -> {
+                    startup.set(startup.getDefault());
+                    helper.assertValueEqual(helper.getBlockEntity(survival.east(2), InterceptorBlockEntity.class).status(),
+                            InterceptorBlockEntity.Status.READY, "status after the start-up");
+                    helper.assertTrue(helper.getBlockState(survival.east(4)).getValue(RadarBlock.ENABLED), "the radar should have started up");
+                })
+                .thenSucceed();
+    }
+
+    // A loaded launcher, an interceptor and a radar in a row, two blocks apart, with power, as placed by a player.
+    private static void placeMissileBlocks(GameTestHelper helper, BlockPos pos, GameType gameType) {
+        ServerLevel level = helper.getLevel();
+        Player player = helper.makeMockPlayer(gameType);
+        gameType.updatePlayerAbilities(player.getAbilities());
+        Block[] blocks = { ModBlocks.MISSILE_LAUNCHER.get(), ModBlocks.INTERCEPTOR.get(), ModBlocks.RADAR.get() };
+        for (int i = 0; i < blocks.length; i++) {
+            helper.setBlock(pos.east(2 * i), blocks[i]);
+            blocks[i].setPlacedBy(level, helper.absolutePos(pos.east(2 * i)), helper.getBlockState(pos.east(2 * i)), player, new ItemStack(blocks[i]));
+        }
+        MissileLauncherBlockEntity launcher = helper.getBlockEntity(pos, MissileLauncherBlockEntity.class);
+        launcher.setItem(MissileLauncherBlockEntity.MISSILE_SLOT, new ItemStack(ModItems.missile(MissileType.EXPLOSIVE, 1).get()));
+        launcher.setItem(MissileLauncherBlockEntity.DESIGNATOR_SLOT, new ItemStack(ModItems.TARGET_DESIGNATOR.get()));
+        aim(launcher, level, helper.absolutePos(pos).offset(200, 0, 0));
+        charge(launcher.energy(), MissileConfig.launchEnergy(1));
+        InterceptorBlockEntity interceptor = helper.getBlockEntity(pos.east(2), InterceptorBlockEntity.class);
+        charge(interceptor.energy(), 50_000);
+        interceptor.setItem(InterceptorBlockEntity.SLOT, new ItemStack(ModItems.INTERCEPTOR_ROCKET.get(), 4));
+        charge(helper.getBlockEntity(pos.east(4), RadarBlockEntity.class).energy(), 50_000);
     }
 
     private static void aim(MissileLauncherBlockEntity launcher, ServerLevel level, BlockPos target) {

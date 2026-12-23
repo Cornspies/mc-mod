@@ -3,9 +3,12 @@ package com.cornspies.fusionfactions.config;
 import java.time.ZoneId;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.missile.RaidWindows;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 // Missile settings (DESIGN.md §6), part of the synced server config. Clients get the same values when
@@ -25,6 +28,7 @@ public final class MissileConfig {
     private static ModConfigSpec.IntValue siloCooldownSeconds;
     private static ModConfigSpec.IntValue siloCountdownSeconds;
     private static ModConfigSpec.IntValue siloSalvoTicks;
+    private static ModConfigSpec.IntValue startupSeconds;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> breachingPower;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> empRadius;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> empDisableSeconds;
@@ -79,6 +83,10 @@ public final class MissileConfig {
         siloSalvoTicks = builder
                 .comment("Ticks between two missiles of a silo's salvo (20 ticks = 1 second).")
                 .defineInRange("siloSalvoTicks", 20, 1, 1200);
+        startupSeconds = builder
+                .comment("Seconds a radar or an interceptor needs to start up after a player has placed it. Launchers and silos wait for",
+                        "their cooldown. Otherwise, breaking and placing one again would clear a shutdown or a cooldown. Not in creative mode.")
+                .defineInRange("startupSeconds", 30, 0, 3600);
         launchEnergy = tiers(builder, "launchEnergy", "FE a launch takes per missile tier, if requirePower is on.",
                 List.of(50_000, 100_000, 200_000), 0, 100_000_000);
         designatorRange = builder
@@ -210,6 +218,11 @@ public final class MissileConfig {
 
     public static int siloSalvoTicks() {
         return get(siloSalvoTicks);
+    }
+
+    // Ticks a radar or interceptor needs to start up. Null: placed by something else than a player or a mob.
+    public static int startupTicks(@Nullable LivingEntity placer) {
+        return placer != null && placer.hasInfiniteMaterials() ? 0 : get(startupSeconds) * 20;
     }
 
     public static float breachingPower(int tier) {

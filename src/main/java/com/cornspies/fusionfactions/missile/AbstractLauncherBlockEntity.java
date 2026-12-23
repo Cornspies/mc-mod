@@ -17,11 +17,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -201,9 +203,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
             return new LaunchStatus(LaunchStatus.Check.DISABLED, (int) ((disabled + 19) / 20));
         }
         if (starting) {
-            // A longer one comes from another world, like in EmpTarget.
-            long cooldown = this.cooldownUntil - level.getGameTime();
-            if (cooldown > 0 && cooldown <= this.cooldownTicks()) {
+            long cooldown = EmpTarget.remaining(this.cooldownUntil, level.getGameTime(), this.cooldownTicks());
+            if (cooldown > 0) {
                 return new LaunchStatus(LaunchStatus.Check.COOLDOWN, (int) ((cooldown + 19) / 20));
             }
             Optional<Duration> untilOpen = RaidWindows.untilOpen(RaidWindows.configured(), RaidWindows.now());
@@ -219,6 +220,15 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
             return new LaunchStatus(LaunchStatus.Check.NO_POWER, (int) Math.ceilDiv(energyNeeded, 1000L));
         }
         return LaunchStatus.READY;
+    }
+
+    // A freshly placed launcher waits like after a launch (D86): breaking and placing it again is no way around the wait.
+    // Not for players in creative mode.
+    void placed(Level level, @Nullable LivingEntity placer) {
+        if (placer == null || !placer.hasInfiniteMaterials()) {
+            this.cooldownUntil = level.getGameTime() + this.cooldownTicks();
+            this.setChanged();
+        }
     }
 
     // The launch button. Returns the reason if it can't fire.

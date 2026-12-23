@@ -28,8 +28,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -74,8 +74,8 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     private static final float IDLE_TILT = 35.0F;
     private static final float OFF_TILT = 88.0F;
     public static final List<MachineMenu.SlotSpec> SLOTS = List.of(MachineMenu.SlotSpec.input(89, 35, stack -> stack.is(ModItems.INTERCEPTOR_ROCKET.get())));
-    // Data slots: energy per mille, rockets in the slot, status, seconds left of an EMP shutdown, loaded tubes, missiles
-    // shot down.
+    // Data slots: energy per mille, rockets in the slot, status, seconds left of an EMP shutdown or the start-up, loaded
+    // tubes, missiles shot down.
     public static final int DATA_COUNT = 6;
 
     public enum Status {
@@ -84,7 +84,8 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         NO_POWER,
         NO_ROCKETS,
         SKY_BLOCKED,
-        DISABLED
+        DISABLED,
+        STARTING
     }
 
     private final BlockOwner owner = new BlockOwner();
@@ -94,6 +95,8 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     // Game time from which it may fire.
     private long shotTime;
     private long disabledUntil;
+    // Game time from which a freshly placed interceptor works.
+    private long startsAt;
     private int kills;
     private long now;
     private boolean skyChecked;
@@ -120,7 +123,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
                 case 0 -> interceptor.energyPerMille();
                 case 1 -> interceptor.items.get(SLOT).getCount();
                 case 2 -> interceptor.status().ordinal();
-                case 3 -> (int) ((EmpTarget.remaining(interceptor.disabledUntil, interceptor.now) + 19) / 20);
+                case 3 -> (int) ((interceptor.pauseTicks() + 19) / 20);
                 case 4 -> interceptor.tubes;
                 default -> Math.min(interceptor.kills, Short.MAX_VALUE);
             };
@@ -141,10 +144,17 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         this.yaw = this.previousYaw = Math.floorMod(pos.hashCode(), 360);
     }
 
-    // The player who placed it; their team gets its reports.
-    void setOwner(Player player) {
-        this.owner.set(player);
+    // The team of the player who placed it gets its reports. It needs a moment to start up (D86).
+    void placed(Level level, @Nullable LivingEntity placer) {
+        this.owner.set(placer);
+        this.startsAt = level.getGameTime() + MissileConfig.startupTicks(placer);
         this.setChanged();
+    }
+
+    // Ticks until it is back after an EMP, or has started up.
+    private long pauseTicks() {
+        long disabled = EmpTarget.remaining(this.disabledUntil, this.now);
+        return disabled > 0 ? disabled : EmpTarget.remaining(this.startsAt, this.now, MissileConfig.startupTicks(null));
     }
 
     // Missiles wake the interceptors around their target (D78).
@@ -242,6 +252,9 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         }
         if (this.items.get(SLOT).isEmpty()) {
             return Status.NO_ROCKETS;
+        }
+        if (this.pauseTicks() > 0) {
+            return Status.STARTING;
         }
         return this.tubes == 0 ? Status.RELOADING : Status.READY;
     }
@@ -391,6 +404,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         output.putInt("Tubes", this.tubes);
         output.putInt("Kills", this.kills);
         output.putLong("DisabledUntil", this.disabledUntil);
+        output.putLong("StartsAt", this.startsAt);
     }
 
     // From disk, or on clients from getUpdateTag.
@@ -401,6 +415,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         this.tubes = Math.clamp(input.getIntOr("Tubes", 0), 0, TUBES);
         this.kills = input.getIntOr("Kills", 0);
         this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
+        this.startsAt = input.getLongOr("StartsAt", 0L);
         this.targetId = input.getIntOr("Target", this.targetId);
         this.online = input.getBooleanOr("Online", this.online);
     }

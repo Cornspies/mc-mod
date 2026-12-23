@@ -47,8 +47,8 @@ public class InterceptorBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof InterceptorBlockEntity interceptor) {
-            interceptor.setOwner(player);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof InterceptorBlockEntity interceptor) {
+            interceptor.placed(level, placer);
         }
     }
 

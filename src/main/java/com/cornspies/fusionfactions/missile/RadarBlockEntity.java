@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -45,7 +46,8 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     public enum Status {
         ACTIVE,
         NO_POWER,
-        DISABLED
+        DISABLED,
+        STARTING
     }
 
     // A missile in range: its offset from the radar, and the seconds until it comes down inside the range (0 if
@@ -72,6 +74,8 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     };
     private final BlockOwner owner = new BlockOwner();
     private long disabledUntil;
+    // Game time from which a freshly placed radar works.
+    private long startsAt;
     private Status status = Status.ACTIVE;
     private List<Contact> contacts = List.of();
     // Missiles the owner's team has already been alerted about. Not saved: after a restart a radar alerts again.
@@ -86,7 +90,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             RadarBlockEntity radar = RadarBlockEntity.this;
             return switch (index) {
                 case 0 -> radar.status.ordinal();
-                case 1 -> radar.level == null ? 0 : (int) ((EmpTarget.remaining(radar.disabledUntil, radar.level.getGameTime()) + 19) / 20);
+                case 1 -> radar.level == null ? 0 : (int) ((radar.pauseTicks(radar.level.getGameTime()) + 19) / 20);
                 case 2 -> (int) (1000L * radar.energy.getAmountAsLong() / ENERGY_CAPACITY);
                 case 3 -> radar.contacts.size();
                 default -> {
@@ -127,10 +131,17 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         return this.contacts;
     }
 
-    // The player who placed the radar; their team gets its alerts.
-    void setOwner(Player player) {
-        this.owner.set(player);
+    // The team of the player who placed the radar gets its alerts. It needs a moment to start up (D86).
+    void placed(Level level, @Nullable LivingEntity placer) {
+        this.owner.set(placer);
+        this.startsAt = level.getGameTime() + MissileConfig.startupTicks(placer);
         this.setChanged();
+    }
+
+    // Ticks until it is back after an EMP, or has started up.
+    private long pauseTicks(long now) {
+        long disabled = EmpTarget.remaining(this.disabledUntil, now);
+        return disabled > 0 ? disabled : EmpTarget.remaining(this.startsAt, now, MissileConfig.startupTicks(null));
     }
 
     // Missiles wake the radars they come in range of (D78).
@@ -172,14 +183,16 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             this.setStatus(level, Status.DISABLED, List.of());
             return;
         }
-        if (MissileConfig.requirePower()) {
-            int cost = MissileConfig.radarEnergyPerTick() * SCAN_INTERVAL_TICKS;
-            if (this.energy.getAmountAsLong() < cost) {
-                this.setStatus(level, Status.NO_POWER, List.of());
-                return;
-            }
-            this.energy.set(this.energy.getAmountAsInt() - cost);
+        int cost = MissileConfig.requirePower() ? MissileConfig.radarEnergyPerTick() * SCAN_INTERVAL_TICKS : 0;
+        if (this.energy.getAmountAsLong() < cost) {
+            this.setStatus(level, Status.NO_POWER, List.of());
+            return;
         }
+        if (this.pauseTicks(level.getGameTime()) > 0) {
+            this.setStatus(level, Status.STARTING, List.of());
+            return;
+        }
+        this.energy.set(this.energy.getAmountAsInt() - cost);
         long now = level.getServer().overworld().getGameTime();
         int range = MissileConfig.radarRange();
         List<Contact> found = new ArrayList<>();
@@ -288,6 +301,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         this.energy.serialize(output.child("Energy"));
         this.owner.save(output);
         output.putLong("DisabledUntil", this.disabledUntil);
+        output.putLong("StartsAt", this.startsAt);
     }
 
     @Override
@@ -296,5 +310,6 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         input.child("Energy").ifPresent(this.energy::deserialize);
         this.owner.load(input);
         this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
+        this.startsAt = input.getLongOr("StartsAt", 0L);
     }
 }

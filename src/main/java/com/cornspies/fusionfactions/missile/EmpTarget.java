@@ -7,11 +7,16 @@ import com.cornspies.fusionfactions.config.MissileConfig;
 public interface EmpTarget {
     void empHit(long disabledUntil);
 
-    // Ticks until a block works again, 0 if it does. An end further away than an EMP lasts doesn't count: the block was
-    // copied with its data from a world with a later game time.
+    // Ticks until a block works again, 0 if it does.
     static long remaining(long disabledUntil, long now) {
-        long remaining = disabledUntil - now;
-        return remaining > MissileConfig.maxEmpDisableTicks() ? 0L : Math.max(remaining, 0L);
+        return remaining(disabledUntil, now, MissileConfig.maxEmpDisableTicks());
+    }
+
+    // Ticks left of a pause that takes at most `longest` ticks. An end further away than that doesn't count: the block was
+    // copied with its data from a world with a later game time.
+    static long remaining(long until, long now, long longest) {
+        long remaining = until - now;
+        return remaining > longest ? 0L : Math.max(remaining, 0L);
     }
 
     // The new end for a block that is hit again.

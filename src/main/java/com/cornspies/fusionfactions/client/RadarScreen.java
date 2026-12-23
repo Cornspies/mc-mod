@@ -91,7 +91,8 @@ public class RadarScreen extends AbstractContainerScreen<RadarMenu> {
                     ? Component.translatable("container.fusionfactions.radar.clear")
                     : Component.translatable("container.fusionfactions.radar.contacts", this.menu.contactCount());
             case NO_POWER -> Component.translatable("container.fusionfactions.radar.no_power");
-            case DISABLED -> Component.translatable("container.fusionfactions.radar.disabled", this.menu.disabledSeconds());
+            case DISABLED -> Component.translatable("container.fusionfactions.radar.disabled", this.menu.pauseSeconds());
+            case STARTING -> Component.translatable("container.fusionfactions.radar.starting", this.menu.pauseSeconds());
         };
     }
 }
