@@ -1,5 +1,6 @@
 package com.cornspies.fusionfactions.gametest;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -15,6 +16,7 @@ import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 import com.cornspies.fusionfactions.workbench.WeaponWorkbenchMenu;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -23,6 +25,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -36,7 +40,9 @@ public final class UpgradeGameTests {
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("upgrades_change_stats", () -> UpgradeGameTests::upgradesChangeStats),
             TEST_FUNCTIONS.register("workbench_installs_and_returns_parts", () -> UpgradeGameTests::workbenchInstallsAndReturnsParts),
-            TEST_FUNCTIONS.register("workbench_returns_weapon_on_close", () -> UpgradeGameTests::workbenchReturnsWeaponOnClose));
+            TEST_FUNCTIONS.register("workbench_returns_weapon_on_close", () -> UpgradeGameTests::workbenchReturnsWeaponOnClose),
+            TEST_FUNCTIONS.register("crafting_keeps_parts", () -> UpgradeGameTests::craftingKeepsParts),
+            TEST_FUNCTIONS.register("every_weapon_has_fields", () -> UpgradeGameTests::everyWeaponHasFields));
 
     // Index of the first hotbar slot in the workbench menu: weapon, fields, the implant field, 27 inventory slots.
     private static final int IMPLANT_FIELD = 1 + UpgradeType.values().length;
@@ -118,6 +124,36 @@ public final class UpgradeGameTests {
         }
         helper.assertTrue(!returned.isEmpty(), "the sniper rifle should be dropped for the player");
         helper.assertValueEqual(WeaponUpgrades.of(returned).tier(UpgradeType.NOISE), 2, "the suppressor should still be on the rifle");
+        helper.succeed();
+    }
+
+    // Building an auto pistol from a pistol keeps the parts on it. The new gun comes loaded, whatever the old one had.
+    private static void craftingKeepsParts(GameTestHelper helper) {
+        ItemStack pistol = new ItemStack(ModItems.PISTOL.get());
+        pistol.set(ModDataComponents.UPGRADES.get(), WeaponUpgrades.NONE.with(UpgradeType.MAGAZINE, 2).with(UpgradeType.SIGHT, 3));
+        pistol.set(ModDataComponents.AMMO.get(), 1);
+        CraftingInput input = CraftingInput.of(2, 1, List.of(pistol, new ItemStack(ModItems.FUSION_CORE.get())));
+        ItemStack result = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+        helper.assertTrue(result.is(ModItems.AUTO_PISTOL.get()), "a pistol and a fusion core should make an auto pistol");
+        helper.assertValueEqual(WeaponUpgrades.of(result).tier(UpgradeType.MAGAZINE), 2, "magazine tier on the new gun");
+        helper.assertValueEqual(WeaponUpgrades.of(result).tier(UpgradeType.SIGHT), 3, "sight tier on the new gun");
+        helper.assertValueEqual(WeaponItem.getAmmo(result), ModItems.AUTO_PISTOL.get().stats(result).magazineSize(), "rounds in the new gun");
+        helper.succeed();
+    }
+
+    // The workbench can do something for every weapon, as DESIGN.md §4.5 and §6b.6 list.
+    private static void everyWeaponHasFields(GameTestHelper helper) {
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (item instanceof WeaponItem) {
+                String name = BuiltInRegistries.ITEM.getKey(item).getPath();
+                helper.assertTrue(Arrays.stream(UpgradeType.values()).anyMatch(type -> UpgradeConfig.accepts(name, type)), name + " has no upgrade field");
+            }
+        }
+        for (UpgradeType type : UpgradeType.values()) {
+            boolean expected = type == UpgradeType.RELOAD || type == UpgradeType.RANGE || type == UpgradeType.SIGHT;
+            helper.assertValueEqual(UpgradeConfig.accepts("rocket_launcher", type), expected, "the rocket launcher's " + type + " field");
+        }
         helper.succeed();
     }
 

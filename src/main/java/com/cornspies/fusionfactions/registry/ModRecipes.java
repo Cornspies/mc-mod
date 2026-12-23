@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.crafting.WeaponUpgradeRecipe;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.industry.MachineRecipe;
 
@@ -20,6 +21,10 @@ public final class ModRecipes {
     public static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, FusionFactions.MODID);
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, FusionFactions.MODID);
     public static final DeferredRegister<RecipeBookCategory> BOOK_CATEGORIES = DeferredRegister.create(Registries.RECIPE_BOOK_CATEGORY, FusionFactions.MODID);
+
+    static {
+        SERIALIZERS.register("weapon_upgrade", () -> WeaponUpgradeRecipe.SERIALIZER);
+    }
 
     // Machine recipes don't show in the recipe book; every recipe still needs a category.
     public static final DeferredHolder<RecipeBookCategory, RecipeBookCategory> BOOK_CATEGORY = BOOK_CATEGORIES.register("machine", RecipeBookCategory::new);

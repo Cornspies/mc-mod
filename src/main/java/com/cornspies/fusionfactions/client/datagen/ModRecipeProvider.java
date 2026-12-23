@@ -1,9 +1,11 @@
 package com.cornspies.fusionfactions.client.datagen;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.crafting.HeavyWeaponRecipesCondition;
+import com.cornspies.fusionfactions.crafting.WeaponUpgradeRecipe;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.registry.ModItems;
@@ -11,10 +13,13 @@ import com.cornspies.fusionfactions.registry.ModTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.RecipeUnlockAdvancementBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
@@ -22,6 +27,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -36,6 +42,16 @@ import net.neoforged.neoforge.common.Tags;
 public class ModRecipeProvider extends RecipeProvider {
     public ModRecipeProvider(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
         super(recipes, advancements);
+    }
+
+    // A gun built from another gun and some parts. It keeps the old gun's upgrade parts (WeaponUpgradeRecipe).
+    private void weaponUpgrade(Item result, Item from, Item... parts) {
+        List<Ingredient> ingredients = Stream.concat(Stream.of(from), Stream.of(parts)).map(Ingredient::of).toList();
+        ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, BuiltInRegistries.ITEM.getKey(result));
+        RecipeUnlockAdvancementBuilder advancement = new RecipeUnlockAdvancementBuilder();
+        advancement.unlockedBy(getHasName(from), this.has(from));
+        this.output.accept(key, new WeaponUpgradeRecipe(RecipeBuilder.createCraftingCommonInfo(true), RecipeBuilder.createCraftingBookInfo(RecipeCategory.COMBAT, null),
+                new ItemStackTemplate(result), ingredients), advancement.build(this.output, key, RecipeCategory.COMBAT));
     }
 
     @Override
@@ -123,17 +139,8 @@ public class ModRecipeProvider extends RecipeProvider {
                 .requires(ModItems.GRIP.get())
                 .unlockedBy(getHasName(ModItems.FUSION_CORE.get()), this.has(ModItems.FUSION_CORE.get()))
                 .save(this.output);
-        this.shapeless(RecipeCategory.COMBAT, ModItems.AUTO_PISTOL.get())
-                .requires(ModItems.PISTOL.get())
-                .requires(ModItems.FUSION_CORE.get())
-                .unlockedBy(getHasName(ModItems.PISTOL.get()), this.has(ModItems.PISTOL.get()))
-                .save(this.output);
-        this.shapeless(RecipeCategory.COMBAT, ModItems.SMG.get())
-                .requires(ModItems.AUTO_PISTOL.get())
-                .requires(ModItems.BARREL.get())
-                .requires(ModItems.GRIP.get())
-                .unlockedBy(getHasName(ModItems.AUTO_PISTOL.get()), this.has(ModItems.AUTO_PISTOL.get()))
-                .save(this.output);
+        this.weaponUpgrade(ModItems.AUTO_PISTOL.get(), ModItems.PISTOL.get(), ModItems.FUSION_CORE.get());
+        this.weaponUpgrade(ModItems.SMG.get(), ModItems.AUTO_PISTOL.get(), ModItems.BARREL.get(), ModItems.GRIP.get());
         this.shapeless(RecipeCategory.COMBAT, ModItems.SHOTGUN.get())
                 .requires(ModItems.BARREL.get(), 2)
                 .requires(ModItems.FUSION_CORE.get())
