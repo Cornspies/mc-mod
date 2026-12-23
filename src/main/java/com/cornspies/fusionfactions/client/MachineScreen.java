@@ -47,6 +47,11 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
     protected record Line(Component text, int color) {
     }
 
+    // After an EMP (D89).
+    protected static Line shutDown(int seconds) {
+        return new Line(Component.translatable("fusionfactions.machine.shut_down", seconds), WARNING);
+    }
+
     protected boolean hasReadout() {
         return true;
     }

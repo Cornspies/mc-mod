@@ -52,7 +52,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 // to bring it down; rockets can miss. Every rocket uses one from its slot (hoppers can fill it) and FE, whatever
 // requirePower says. Works for anyone (D58); right click opens its menu. Reports its kills to the team of the player who
 // placed it.
-public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTarget {
+public class InterceptorBlockEntity extends MachineBlockEntity {
     public static final int SLOT = 0;
     public static final int MAX_ROCKETS = 16;
     public static final int TUBES = 4;
@@ -94,7 +94,6 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
     private long tubeTime;
     // Game time from which it may fire.
     private long shotTime;
-    private long disabledUntil;
     // Game time from which a freshly placed interceptor works.
     private long startsAt;
     private int kills;
@@ -120,7 +119,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         public int get(int index) {
             InterceptorBlockEntity interceptor = InterceptorBlockEntity.this;
             return switch (index) {
-                case 0 -> interceptor.energyPerMille();
+                case 0 -> interceptor.energy.perMille();
                 case 1 -> interceptor.items.get(SLOT).getCount();
                 case 2 -> interceptor.status().ordinal();
                 case 3 -> (int) ((interceptor.pauseTicks() + 19) / 20);
@@ -153,7 +152,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
 
     // Ticks until it is back after an EMP, or has started up.
     private long pauseTicks() {
-        long disabled = EmpTarget.remaining(this.disabledUntil, this.now);
+        long disabled = this.energy.shutdownTicks();
         return disabled > 0 ? disabled : EmpTarget.remaining(this.startsAt, this.now, MissileConfig.startupTicks(null));
     }
 
@@ -177,7 +176,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
             this.skyChecked = true;
             this.skyBlocked = level.getHeight(Heightmap.Types.MOTION_BLOCKING, this.worldPosition) > this.worldPosition.getY() + 1;
         }
-        if (EmpTarget.remaining(this.disabledUntil, this.now) == 0) {
+        if (!this.energy.isShutDown()) {
             this.loadTubes();
         }
         Status status = this.status();
@@ -241,7 +240,7 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
 
     // What keeps it from firing, most important first; READY if nothing does.
     public Status status() {
-        if (EmpTarget.remaining(this.disabledUntil, this.now) > 0) {
+        if (this.energy.isShutDown()) {
             return Status.DISABLED;
         }
         if (this.skyBlocked) {
@@ -303,13 +302,6 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         for (ServerPlayer player : this.owner.online(level.getServer())) {
             player.sendSystemMessage(message);
         }
-    }
-
-    @Override
-    public void empHit(long disabledUntil) {
-        this.energy.set(0);
-        this.disabledUntil = EmpTarget.extend(this.disabledUntil, disabledUntil, this.level.getGameTime());
-        this.setChanged();
     }
 
     private void sync(ServerLevel level) {
@@ -403,7 +395,6 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         this.owner.save(output);
         output.putInt("Tubes", this.tubes);
         output.putInt("Kills", this.kills);
-        output.putLong("DisabledUntil", this.disabledUntil);
         output.putLong("StartsAt", this.startsAt);
     }
 
@@ -414,7 +405,6 @@ public class InterceptorBlockEntity extends MachineBlockEntity implements EmpTar
         this.owner.load(input);
         this.tubes = Math.clamp(input.getIntOr("Tubes", 0), 0, TUBES);
         this.kills = input.getIntOr("Kills", 0);
-        this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
         this.startsAt = input.getLongOr("StartsAt", 0L);
         this.targetId = input.getIntOr("Target", this.targetId);
         this.online = input.getBooleanOr("Online", this.online);

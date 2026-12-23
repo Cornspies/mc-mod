@@ -1,6 +1,7 @@
 package com.cornspies.fusionfactions.power;
 
 import com.cornspies.fusionfactions.config.PowerConfig;
+import com.cornspies.fusionfactions.missile.EmpTarget;
 import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 
 import net.minecraft.core.BlockPos;
@@ -13,33 +14,27 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 // Solar panel (D67, DESIGN.md §6b.3): weak, free FE by day under open sky, half of it in rain, nothing at night.
 // Pushes its FE into the blocks around it.
-public class SolarPanelBlockEntity extends BlockEntity {
+public class SolarPanelBlockEntity extends BlockEntity implements EmpTarget {
     private static final int CAPACITY = 10_000;
     private static final int MAX_PUSH = 2_000;
 
-    private final SimpleEnergyHandler energy = new SimpleEnergyHandler(CAPACITY, 0, CAPACITY) {
-        @Override
-        protected void onEnergyChanged(int previousAmount) {
-            SolarPanelBlockEntity.this.setChanged();
-        }
-    };
+    private final EnergyBuffer energy = new EnergyBuffer(this, CAPACITY, 0, CAPACITY);
     private final NeighborEnergy neighbors = new NeighborEnergy();
 
     public SolarPanelBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntityTypes.SOLAR_PANEL.get(), pos, state);
     }
 
-    public EnergyHandler energy() {
+    @Override
+    public EnergyBuffer energy() {
         return this.energy;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SolarPanelBlockEntity panel) {
-        if (level instanceof ServerLevel serverLevel) {
+        if (level instanceof ServerLevel serverLevel && !panel.energy.isShutDown()) {
             int output = output(serverLevel, pos);
             if (output > 0) {
                 panel.energy.set((int) Math.min(CAPACITY, panel.energy.getAmountAsLong() + output));
@@ -64,18 +59,21 @@ public class SolarPanelBlockEntity extends BlockEntity {
     }
 
     public Component status() {
+        if (this.energy.isShutDown()) {
+            return Component.translatable("fusionfactions.solar_panel.shut_down", this.energy.shutdownSeconds());
+        }
         return Component.translatable("fusionfactions.solar_panel.status", output(this.level, this.worldPosition), this.energy.getAmountAsLong(), CAPACITY);
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        this.energy.serialize(output.child("Energy"));
+        this.energy.save(output);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        input.child("Energy").ifPresent(this.energy::deserialize);
+        this.energy.load(input);
     }
 }

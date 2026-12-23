@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
+import com.cornspies.fusionfactions.gametest.EmpGameTests;
 import com.cornspies.fusionfactions.gametest.ImpactGameTests;
 import com.cornspies.fusionfactions.gametest.MachineGameTests;
 import com.cornspies.fusionfactions.gametest.MekanismGameTests;
@@ -88,6 +89,7 @@ public class FusionFactions {
         MachineGameTests.TEST_FUNCTIONS.register(modEventBus);
         RocketGameTests.TEST_FUNCTIONS.register(modEventBus);
         MekanismGameTests.TEST_FUNCTIONS.register(modEventBus);
+        EmpGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);

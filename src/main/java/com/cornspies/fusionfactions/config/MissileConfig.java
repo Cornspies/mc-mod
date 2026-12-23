@@ -32,6 +32,7 @@ public final class MissileConfig {
     private static ModConfigSpec.ConfigValue<List<? extends Number>> breachingPower;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> empRadius;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> empDisableSeconds;
+    private static ModConfigSpec.ConfigValue<List<? extends Number>> empGearDrainPercent;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> incendiaryPower;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> incendiaryFireRadius;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> missileHealth;
@@ -100,11 +101,14 @@ public final class MissileConfig {
                 List.of(6, 9, 12), 1, 32);
         breachingPower = tiers(builder, "breachingPower", "Blast power of breaching missiles per tier. They also break hard blocks.",
                 List.of(4, 5, 6), 1, 32);
-        empRadius = tiers(builder, "empRadius", "Radius in blocks in which EMP missiles drain all FE, per tier.",
-                List.of(8, 12, 16), 1, 48);
+        empRadius = tiers(builder, "empRadius", "Radius in blocks in which EMP missiles cut off all power, per tier. Blocks in the tag"
+                + " #fusionfactions:emp_shielding (lead) keep it out.", List.of(8, 12, 16), 1, 48);
         empDisableSeconds = tiers(builder, "empDisableSeconds",
-                "Seconds EMP missiles shut down launchers, silos, radars and interceptors in their radius, per tier.",
+                "Seconds that everything of ours and of Mekanism in the radius of an EMP missile stays without power, per tier.",
                 List.of(30, 60, 90), 0, 3600);
+        empGearDrainPercent = tiers(builder, "empGearDrainPercent",
+                "How much of its charge everything loses that players in the radius of an EMP missile wear and carry, per tier, in percent.",
+                List.of(25, 50, 75), 0, 100);
         incendiaryPower = tiers(builder, "incendiaryPower", "Blast power of incendiary missiles per tier.",
                 List.of(2, 3, 4), 1, 32);
         incendiaryFireRadius = tiers(builder, "incendiaryFireRadius", "Radius in blocks that incendiary missiles set on fire, per tier.",
@@ -235,6 +239,10 @@ public final class MissileConfig {
 
     public static int empDisableTicks(int tier) {
         return tier(empDisableSeconds, tier).intValue() * 20;
+    }
+
+    public static int empGearDrainPercent(int tier) {
+        return tier(empGearDrainPercent, tier).intValue();
     }
 
     public static int maxEmpDisableTicks() {

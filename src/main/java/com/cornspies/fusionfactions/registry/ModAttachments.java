@@ -1,8 +1,11 @@
 package com.cornspies.fusionfactions.registry;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.missile.EmpZone;
 import com.cornspies.fusionfactions.power.CableNetworks;
 import com.cornspies.fusionfactions.weapon.LockOn;
 import com.cornspies.fusionfactions.weapon.Trigger;
@@ -29,6 +32,10 @@ public final class ModAttachments {
     // The FE cable networks of a level (CableNetworks). Not saved.
     public static final Supplier<AttachmentType<CableNetworks>> CABLE_NETWORKS = ATTACHMENT_TYPES.register("cable_networks",
             () -> AttachmentType.builder(CableNetworks::new).build());
+
+    // Where EMP missiles went off in a level, while it still has no power there (EmpZone). Not saved.
+    public static final Supplier<AttachmentType<List<EmpZone>>> EMP_ZONES = ATTACHMENT_TYPES.register("emp_zones",
+            () -> AttachmentType.<List<EmpZone>>builder(() -> new ArrayList<>()).build());
 
     private ModAttachments() {
     }

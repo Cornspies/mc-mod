@@ -35,8 +35,9 @@ public class ChargingStationBlockEntity extends MachineBlockEntity {
     private static final int CAPACITY = 50_000;
     private static final int MAX_INSERT = 2_000;
     public static final List<MachineMenu.SlotSpec> SLOTS = List.of(MachineMenu.SlotSpec.input(89, 35, stack -> itemEnergy(stack) != null));
-    // Data slots: energy per mille, the item's charge per mille (-1 without a chargeable item), FE per tick right now.
-    public static final int DATA_COUNT = 3;
+    // Data slots: energy per mille, the item's charge per mille (-1 without a chargeable item), FE per tick right now,
+    // seconds left of an EMP shutdown.
+    public static final int DATA_COUNT = 4;
 
     private int rate;
 
@@ -45,9 +46,10 @@ public class ChargingStationBlockEntity extends MachineBlockEntity {
         public int get(int index) {
             ChargingStationBlockEntity station = ChargingStationBlockEntity.this;
             return switch (index) {
-                case 0 -> station.energyPerMille();
+                case 0 -> station.energy.perMille();
                 case 1 -> station.itemCharge();
-                default -> Math.min(station.rate, Short.MAX_VALUE);
+                case 2 -> Math.min(station.rate, Short.MAX_VALUE);
+                default -> station.energy.shutdownSeconds();
             };
         }
 

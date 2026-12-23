@@ -43,7 +43,8 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
         IDLE,
         WORKING,
         NO_POWER,
-        OUTPUT_FULL
+        OUTPUT_FULL,
+        SHUT_DOWN
     }
 
     private static final int CAPACITY = 50_000;
@@ -51,8 +52,8 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     // How long it doesn't look for a recipe again after it found none.
     private static final int REST_TICKS = 20;
     // Data slots: progress, ticks the recipe takes, energy per mille, status, FE per tick of the recipe, the chosen
-    // recipe's number.
-    public static final int DATA_COUNT = 6;
+    // recipe's number, seconds left of an EMP shutdown.
+    public static final int DATA_COUNT = 7;
     // Number of a recipe in a machine's list (MachineRecipe.list, counted from 1): also the button that chooses it.
     public static final int ANY_RECIPE = 0;
 
@@ -76,10 +77,11 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
             return switch (index) {
                 case 0 -> Math.min(machine.progress, Short.MAX_VALUE);
                 case 1 -> Math.min(machine.total, Short.MAX_VALUE);
-                case 2 -> machine.energyPerMille();
+                case 2 -> machine.energy.perMille();
                 case 3 -> machine.status.ordinal();
                 case 4 -> Math.min(machine.energyPerTick, Short.MAX_VALUE);
-                default -> machine.chosenNumber();
+                case 5 -> machine.chosenNumber();
+                default -> machine.energy.shutdownSeconds();
             };
         }
 
@@ -170,6 +172,10 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
 
     @Override
     public void serverTick(ServerLevel level) {
+        if (this.energy.isShutDown()) {
+            this.stop(Status.SHUT_DOWN);
+            return;
+        }
         if (this.restTicks > 0) {
             this.restTicks--;
             this.stop(Status.IDLE);

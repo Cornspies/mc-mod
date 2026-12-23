@@ -35,7 +35,7 @@ public class InterceptorScreen extends MachineScreen {
             case NO_POWER -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.no_power"), WARNING));
             case NO_ROCKETS -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.no_rockets"), WARNING));
             case SKY_BLOCKED -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.sky_blocked"), WARNING));
-            case DISABLED -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.disabled", this.menu.data(3)), WARNING));
+            case DISABLED -> lines.add(shutDown(this.menu.data(3)));
             case STARTING -> lines.add(new Line(Component.translatable("fusionfactions.interceptor.state.starting", this.menu.data(3)), TEXT));
         }
         lines.add(new Line(Component.translatable("fusionfactions.interceptor.tubes", this.menu.data(4), InterceptorBlockEntity.TUBES), TEXT));

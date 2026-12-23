@@ -19,8 +19,6 @@ import com.cornspies.fusionfactions.util.BlastPush;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.server.level.ServerLevel;
@@ -36,23 +34,18 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-// What happens on impact (DESIGN.md §6.6, D51, D52): explosive and breaching blasts, incendiary fire, EMP. Like a vanilla explosion, rays go out from the center
-// and lose strength in every block they pass, by its blast resistance, so walls shield what is behind
-// them. Missiles punch through blocks better than TNT, but hard blocks (obsidian class) stop them, and
+// What happens on impact (DESIGN.md §6.6, D51, D52): explosive and breaching blasts, incendiary fire (EMP: see EmpZone).
+// Like a vanilla explosion, rays go out from the center and lose strength in every block they pass, by its blast
+// resistance, so walls shield what is behind them. Missiles punch through blocks better than TNT, but hard blocks (obsidian class) stop them, and
 // #fusionfactions:missile_immune never breaks. Broken blocks drop nothing; containers spill their contents.
 // NeoForge's explosion events fire first, so claim mods that protect against explosions work too.
 public final class MissileBlast {
@@ -70,9 +63,6 @@ public final class MissileBlast {
     // Incendiary missiles: how long entities in the fire radius burn, and 1 in how many spots catch fire.
     private static final float BURN_SECONDS = 8.0F;
     private static final int FIRE_CHANCE = 3;
-    private static final int EMP_PARTICLES = 400;
-    // How often an EMP asks a block for its FE per side: many give only so much at a time, and some never run out.
-    private static final int MAX_DRAINS = 64;
     // What breaching missiles treat everything harder as: stone.
     private static final float BREACHED_RESISTANCE = 6.0F;
     // Players within this distance get the explosion effects and their knockback (vanilla sends 64).
@@ -93,7 +83,7 @@ public final class MissileBlast {
             case EXPLOSIVE -> blast(level, source, center, MissileConfig.explosivePower(tier), false, 0, missile, shooter);
             case BREACHING -> blast(level, source, center, MissileConfig.breachingPower(tier), true, 0, missile, shooter);
             case INCENDIARY -> incendiary(level, source, center, tier, missile, shooter);
-            case EMP -> emp(level, source, center, tier, missile);
+            case EMP -> EmpZone.pulse(level, source, center, tier, missile, shooter) ? new Result(null, List.of(), null) : null;
         };
     }
 
@@ -175,64 +165,6 @@ public final class MissileBlast {
             case INCENDIARY -> MissileConfig.incendiaryFireRadius(tier);
             default -> 0;
         };
-    }
-
-    // No block or entity damage: every block in the radius loses all its FE, and missile blocks there are
-    // disabled for a while (EmpTarget). The explosion events hear of it with the blocks it is about to hit, so claim mods
-    // can keep them out.
-    private static @Nullable Result emp(ServerLevel level, DamageSource source, Vec3 center, int tier, @Nullable Entity missile) {
-        int radius = MissileConfig.empRadius(tier);
-        ServerExplosion pulse = new ServerExplosion(level, missile, source, null, center, radius, false, Explosion.BlockInteraction.DESTROY);
-        if (EventHooks.onExplosionStart(level, pulse)) {
-            return null;
-        }
-        List<BlockPos> blocks = new ArrayList<>();
-        long disabledUntil = level.getGameTime() + MissileConfig.empDisableTicks(tier);
-        BlockPos middle = BlockPos.containing(center);
-        for (int chunkX = SectionPos.blockToSectionCoord(middle.getX() - radius); chunkX <= SectionPos.blockToSectionCoord(middle.getX() + radius); chunkX++) {
-            for (int chunkZ = SectionPos.blockToSectionCoord(middle.getZ() - radius); chunkZ <= SectionPos.blockToSectionCoord(middle.getZ() + radius); chunkZ++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk == null) {
-                    continue;
-                }
-                for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-                    if (blockEntity.getBlockPos().distSqr(middle) <= radius * radius) {
-                        blocks.add(blockEntity.getBlockPos());
-                    }
-                }
-            }
-        }
-        EventHooks.onExplosionDetonate(level, pulse, new ArrayList<>(), blocks);
-        for (BlockPos pos : blocks) {
-            if (level.getBlockEntity(pos) instanceof EmpTarget target) {
-                target.empHit(disabledUntil);
-            }
-            drainEnergy(level, pos);
-        }
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, center.x, center.y + 1.0, center.z, EMP_PARTICLES, radius * 0.4, radius * 0.25,
-                radius * 0.4, 0.3);
-        level.sendParticles(ParticleTypes.END_ROD, true, true, center.x, center.y + 1.0, center.z, EMP_PARTICLES / 4, radius * 0.3, radius * 0.2,
-                radius * 0.3, 0.1);
-        level.playSound(null, center.x, center.y, center.z, ModSounds.MISSILE_EMP.get(), SoundSource.BLOCKS, SOUND_VOLUME, 1.0F);
-        return new Result(null, List.of(), null);
-    }
-
-    // Takes all FE out of a block, from every side its energy handler is reachable from.
-    private static void drainEnergy(ServerLevel level, BlockPos pos) {
-        for (int i = -1; i < Direction.values().length; i++) {
-            Direction side = i < 0 ? null : Direction.values()[i];
-            EnergyHandler handler = level.getCapability(Capabilities.Energy.BLOCK, pos, side);
-            if (handler == null) {
-                continue;
-            }
-            int drained = 1;
-            for (int j = 0; j < MAX_DRAINS && drained > 0 && handler.getAmountAsLong() > 0; j++) {
-                try (Transaction transaction = Transaction.openRoot()) {
-                    drained = handler.extract(handler.getAmountAsInt(), transaction);
-                    transaction.commit();
-                }
-            }
-        }
     }
 
     // Blocks the blast breaks. Breaching missiles go through everything as if it were stone at most, water included, which

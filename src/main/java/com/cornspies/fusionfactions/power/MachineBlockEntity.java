@@ -14,8 +14,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 // What every machine has: its slots (which hoppers can reach, see WorldlyContainer), an FE buffer that other
 // blocks and cables reach from any side, and a server tick.
@@ -23,7 +21,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     private static final int LIGHT_OUT_TICKS = 20;
 
     protected NonNullList<ItemStack> items;
-    protected final SimpleEnergyHandler energy;
+    protected final EnergyBuffer energy;
     private final int[] allSlots;
     // Starts as if it had been idle for long.
     private int idleTicks = LIGHT_OUT_TICKS;
@@ -35,27 +33,12 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         for (int i = 0; i < slots; i++) {
             this.allSlots[i] = i;
         }
-        this.energy = new SimpleEnergyHandler(capacity, maxInsert, maxExtract) {
-            @Override
-            protected void onEnergyChanged(int previousAmount) {
-                MachineBlockEntity.this.setChanged();
-            }
-        };
+        this.energy = new EnergyBuffer(this, capacity, maxInsert, maxExtract);
     }
 
-    public EnergyHandler energy() {
-        return this.energy;
-    }
-
-    // An EMP drains it (D48). Machines carry on as soon as they have power again.
     @Override
-    public void empHit(long disabledUntil) {
-        this.energy.set(0);
-    }
-
-    // Stored energy in per mille, for the menu's gauge.
-    protected int energyPerMille() {
-        return (int) (1000L * this.energy.getAmountAsLong() / Math.max(1, this.energy.getCapacityAsLong()));
+    public EnergyBuffer energy() {
+        return this.energy;
     }
 
     public abstract void serverTick(ServerLevel level);
@@ -100,7 +83,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, this.items);
-        this.energy.serialize(output.child("Energy"));
+        this.energy.save(output);
     }
 
     @Override
@@ -108,7 +91,7 @@ public abstract class MachineBlockEntity extends BaseContainerBlockEntity implem
         super.loadAdditional(input);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, this.items);
-        input.child("Energy").ifPresent(this.energy::deserialize);
+        this.energy.load(input);
     }
 
     @Override

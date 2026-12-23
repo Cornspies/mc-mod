@@ -37,8 +37,8 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
     private static final int MAX_PUSH = 2_000;
     public static final List<MachineMenu.SlotSpec> SLOTS = List.of(MachineMenu.SlotSpec.input(89, 53, CombustionGeneratorBlockEntity::isFuel));
     // Data slots: ticks of burning left, total ticks of the current fuel, energy per mille, FE per tick right now, 1 if the
-    // buffer is full.
-    public static final int DATA_COUNT = 5;
+    // buffer is full, seconds left of an EMP shutdown.
+    public static final int DATA_COUNT = 6;
 
     private int burnTime;
     private int burnDuration;
@@ -53,9 +53,10 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
             return switch (index) {
                 case 0 -> Math.min(generator.burnTime, Short.MAX_VALUE);
                 case 1 -> Math.min(generator.burnDuration, Short.MAX_VALUE);
-                case 2 -> generator.energyPerMille();
+                case 2 -> generator.energy.perMille();
                 case 3 -> Math.min(generator.output, Short.MAX_VALUE);
-                default -> generator.full ? 1 : 0;
+                case 4 -> generator.full ? 1 : 0;
+                default -> generator.energy.shutdownSeconds();
             };
         }
 
@@ -75,6 +76,11 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
 
     @Override
     public void serverTick(ServerLevel level) {
+        this.output = 0;
+        if (this.energy.isShutDown()) {
+            this.setLit(false);
+            return;
+        }
         int perTick = PowerConfig.generatorOutput();
         boolean room = this.energy.getAmountAsLong() + perTick <= this.energy.getCapacityAsLong();
         this.full = !room;
@@ -91,7 +97,6 @@ public class CombustionGeneratorBlockEntity extends MachineBlockEntity {
                 this.setChanged();
             }
         }
-        this.output = 0;
         if (this.burnTime > 0 && room) {
             this.burnTime--;
             this.energy.set(this.energy.getAmountAsInt() + perTick);

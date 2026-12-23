@@ -3,7 +3,9 @@
   "package": "com.cornspies.fusionfactions.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ClientboundSetEquipmentPacketMixin"
+    "ClientboundSetEquipmentPacketMixin",
+    "mekanism.BasicEnergyContainerMixin",
+    "mekanism.MatrixEnergyContainerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

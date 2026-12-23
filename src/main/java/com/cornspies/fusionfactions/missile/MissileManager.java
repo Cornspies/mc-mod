@@ -79,6 +79,9 @@ public final class MissileManager {
             tickFlight(server, data, flight, now);
         }
         breakBlocks(server, data);
+        for (ServerLevel level : server.getAllLevels()) {
+            EmpZone.tick(level);
+        }
     }
 
     // Starts a flight from launchPos to target. The caller has checked range, power and raid windows.

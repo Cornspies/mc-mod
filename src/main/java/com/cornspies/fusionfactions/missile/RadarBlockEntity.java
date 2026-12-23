@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.config.MissileConfig;
+import com.cornspies.fusionfactions.power.EnergyBuffer;
 import com.cornspies.fusionfactions.registry.ModBlockEntityTypes;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.util.Compass;
@@ -35,8 +36,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 // Radar (D54, DESIGN.md §6.9). Once a second it looks for missiles in its range: on the climb, in cruise (their
 // point on the line from launch to target) and on the way down. On first contact with a missile it alerts the team
@@ -66,14 +65,8 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     // Data slots: status, its value, energy per mille, contact count, then dx, dz and impact seconds per contact.
     public static final int DATA_COUNT = 4 + SHOWN_CONTACTS * 3;
 
-    private final SimpleEnergyHandler energy = new SimpleEnergyHandler(ENERGY_CAPACITY, ENERGY_MAX_INSERT, 0) {
-        @Override
-        protected void onEnergyChanged(int previousAmount) {
-            RadarBlockEntity.this.setChanged();
-        }
-    };
+    private final EnergyBuffer energy = new EnergyBuffer(this, ENERGY_CAPACITY, ENERGY_MAX_INSERT, 0);
     private final BlockOwner owner = new BlockOwner();
-    private long disabledUntil;
     // Game time from which a freshly placed radar works.
     private long startsAt;
     private Status status = Status.ACTIVE;
@@ -91,7 +84,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
             return switch (index) {
                 case 0 -> radar.status.ordinal();
                 case 1 -> radar.level == null ? 0 : (int) ((radar.pauseTicks(radar.level.getGameTime()) + 19) / 20);
-                case 2 -> (int) (1000L * radar.energy.getAmountAsLong() / ENERGY_CAPACITY);
+                case 2 -> radar.energy.perMille();
                 case 3 -> radar.contacts.size();
                 default -> {
                     int contact = (index - 4) / 3;
@@ -123,7 +116,8 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         this.dishAngle = this.previousDishAngle = Math.floorMod(pos.hashCode(), 360);
     }
 
-    public EnergyHandler energy() {
+    @Override
+    public EnergyBuffer energy() {
         return this.energy;
     }
 
@@ -140,7 +134,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
 
     // Ticks until it is back after an EMP, or has started up.
     private long pauseTicks(long now) {
-        long disabled = EmpTarget.remaining(this.disabledUntil, now);
+        long disabled = this.energy.shutdownTicks();
         return disabled > 0 ? disabled : EmpTarget.remaining(this.startsAt, now, MissileConfig.startupTicks(null));
     }
 
@@ -179,7 +173,7 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     }
 
     private void scan(ServerLevel level) {
-        if (EmpTarget.remaining(this.disabledUntil, level.getGameTime()) > 0) {
+        if (this.energy.isShutDown()) {
             this.setStatus(level, Status.DISABLED, List.of());
             return;
         }
@@ -272,14 +266,6 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
         return new int[] { minX, minX + width, minZ, minZ + width };
     }
 
-    // An EMP drains the radar and blinds it for a while.
-    @Override
-    public void empHit(long disabledUntil) {
-        this.energy.set(0);
-        this.disabledUntil = EmpTarget.extend(this.disabledUntil, disabledUntil, this.level.getGameTime());
-        this.setChanged();
-    }
-
     @Override
     public Component getDisplayName() {
         return Component.translatable("container." + FusionFactions.MODID + ".radar");
@@ -298,18 +284,16 @@ public class RadarBlockEntity extends BlockEntity implements MenuProvider, EmpTa
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        this.energy.serialize(output.child("Energy"));
+        this.energy.save(output);
         this.owner.save(output);
-        output.putLong("DisabledUntil", this.disabledUntil);
         output.putLong("StartsAt", this.startsAt);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        input.child("Energy").ifPresent(this.energy::deserialize);
+        this.energy.load(input);
         this.owner.load(input);
-        this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
         this.startsAt = input.getLongOr("StartsAt", 0L);
     }
 }

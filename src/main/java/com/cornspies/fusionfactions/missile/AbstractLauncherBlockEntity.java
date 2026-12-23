@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.MissileConfig;
+import com.cornspies.fusionfactions.power.EnergyBuffer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -30,8 +31,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 // What the missile launcher and the silo controller share (D55): missile slots and a designator slot, an FE
 // buffer, and the checks before a launch. Anyone can use them (D58). Every launch is checked here, on the server
@@ -51,10 +50,9 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
     // Missile slots, in launch order.
     private final int[] missileSlots;
     private NonNullList<ItemStack> items;
-    private final SimpleEnergyHandler energy;
-    // Game time from which the launcher can fire again, and until which an EMP keeps it shut down.
+    private final EnergyBuffer energy;
+    // Game time from which the launcher can fire again.
     private long cooldownUntil;
-    private long disabledUntil;
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -62,8 +60,7 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
             return switch (index) {
                 case 0 -> AbstractLauncherBlockEntity.this.cachedStatus().check().ordinal();
                 case 1 -> AbstractLauncherBlockEntity.this.cachedStatus().syncedValue();
-                default -> (int) (1000L * AbstractLauncherBlockEntity.this.energy.getAmountAsLong()
-                        / AbstractLauncherBlockEntity.this.energy.getCapacityAsLong());
+                default -> AbstractLauncherBlockEntity.this.energy.perMille();
             };
         }
 
@@ -86,12 +83,7 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         super(type, pos, state);
         this.missileSlots = missileSlots(missiles);
         this.items = NonNullList.withSize(missiles + 1, ItemStack.EMPTY);
-        this.energy = new SimpleEnergyHandler(energyCapacity, ENERGY_MAX_INSERT, 0) {
-            @Override
-            protected void onEnergyChanged(int previousAmount) {
-                AbstractLauncherBlockEntity.this.setChanged();
-            }
-        };
+        this.energy = new EnergyBuffer(this, energyCapacity, ENERGY_MAX_INSERT, 0);
     }
 
     // The slots of a magazine for that many missiles, in launch order.
@@ -137,7 +129,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         return this.cachedStatus;
     }
 
-    public EnergyHandler energy() {
+    @Override
+    public EnergyBuffer energy() {
         return this.energy;
     }
 
@@ -198,9 +191,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         if (!level.canSeeSky(site.skyPos())) {
             return LaunchStatus.of(LaunchStatus.Check.SKY_BLOCKED);
         }
-        long disabled = EmpTarget.remaining(this.disabledUntil, level.getGameTime());
-        if (disabled > 0) {
-            return new LaunchStatus(LaunchStatus.Check.DISABLED, (int) ((disabled + 19) / 20));
+        if (this.energy.isShutDown()) {
+            return new LaunchStatus(LaunchStatus.Check.DISABLED, this.energy.shutdownSeconds());
         }
         if (starting) {
             long cooldown = EmpTarget.remaining(this.cooldownUntil, level.getGameTime(), this.cooldownTicks());
@@ -279,14 +271,6 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         return TargetDesignatorItem.target(this.items.get(DESIGNATOR_SLOT));
     }
 
-    // An EMP drains the buffer and shuts the launcher down for a while.
-    @Override
-    public void empHit(long disabledUntil) {
-        this.energy.set(0);
-        this.disabledUntil = EmpTarget.extend(this.disabledUntil, disabledUntil, this.level.getGameTime());
-        this.setChanged();
-    }
-
     public ContainerData data() {
         return this.data;
     }
@@ -300,9 +284,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, this.items);
-        this.energy.serialize(output.child("Energy"));
+        this.energy.save(output);
         output.putLong("CooldownUntil", this.cooldownUntil);
-        output.putLong("DisabledUntil", this.disabledUntil);
     }
 
     @Override
@@ -310,9 +293,8 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
         super.loadAdditional(input);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, this.items);
-        input.child("Energy").ifPresent(this.energy::deserialize);
+        this.energy.load(input);
         this.cooldownUntil = input.getLongOr("CooldownUntil", 0L);
-        this.disabledUntil = input.getLongOr("DisabledUntil", 0L);
     }
 
     @Override

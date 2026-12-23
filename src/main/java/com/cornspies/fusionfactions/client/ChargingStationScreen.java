@@ -44,6 +44,9 @@ public class ChargingStationScreen extends MachineScreen {
 
     @Override
     protected List<Line> lines() {
+        if (this.menu.data(3) > 0) {
+            return List.of(shutDown(this.menu.data(3)));
+        }
         int charge = this.menu.data(1);
         int rate = this.menu.data(2);
         List<Line> lines = new ArrayList<>();

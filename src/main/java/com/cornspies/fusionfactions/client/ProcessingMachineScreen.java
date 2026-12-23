@@ -280,6 +280,7 @@ public class ProcessingMachineScreen extends MachineScreen {
                     ? "fusionfactions.machine.idle" : "fusionfactions.machine.waiting"), DIM));
             case NO_POWER -> lines.add(new Line(Component.translatable("fusionfactions.machine.no_power"), WARNING));
             case OUTPUT_FULL -> lines.add(new Line(Component.translatable("fusionfactions.machine.output_full"), WARNING));
+            case SHUT_DOWN -> lines.add(shutDown(this.menu.data(6)));
             case WORKING -> {
                 lines.add(new Line(Component.translatable("fusionfactions.machine.working"), TEXT));
                 lines.add(new Line(Component.translatable("fusionfactions.machine.rate", this.menu.data(4)), TEXT));

@@ -1,11 +1,11 @@
 package com.cornspies.fusionfactions.missile;
 
 import com.cornspies.fusionfactions.config.MissileConfig;
+import com.cornspies.fusionfactions.power.EnergyBuffer;
 
-// A block entity that an EMP missile hits (DESIGN.md §6.6): it loses its FE, and missile blocks stop working until the
-// given game time.
+// One of our block entities that an EMP shuts down (D89, DESIGN.md §6.6): all that have an FE buffer.
 public interface EmpTarget {
-    void empHit(long disabledUntil);
+    EnergyBuffer energy();
 
     // Ticks until a block works again, 0 if it does.
     static long remaining(long disabledUntil, long now) {
@@ -17,10 +17,5 @@ public interface EmpTarget {
     static long remaining(long until, long now, long longest) {
         long remaining = until - now;
         return remaining > longest ? 0L : Math.max(remaining, 0L);
-    }
-
-    // The new end for a block that is hit again.
-    static long extend(long disabledUntil, long hitUntil, long now) {
-        return remaining(disabledUntil, now) > hitUntil - now ? disabledUntil : hitUntil;
     }
 }
