@@ -1,16 +1,77 @@
 # Fusion Factions: server guide
 
-For server admins running Fusion Factions 0.3.1 on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer (0.3.0 runs on Minecraft 26.3 with NeoForge 26.3.0.86 or newer).
+For server admins. This guide describes the version after 0.3.1, which isn't released yet. It needs Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer and Mekanism 10.8.0 in our own build. (0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer and without Mekanism; its guide is in the tag `v0.3.1`.)
 
-Install the mod jar on the server **and** on every client. It has no other mod dependencies.
+Install the mod jar and the Mekanism jar on the server **and** on every client (see [Mekanism](#mekanism)).
 
-**JEI** is optional. With it, players see the machine recipes (crushing, mixing, fabricating, assembling) in JEI, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server too.
+**JEI** is optional. With it, players see the recipes of our machines and of Mekanism's in JEI, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server too.
+
+## Mekanism
+
+[Mekanism](https://github.com/mekanism/Mekanism) 10.8.0 is required on the server and on every client. It isn't published for Minecraft 26.x yet, only its source code is. So we build it ourselves, from one fixed commit (`5839cd90`). Our mod accepts exactly that build, and says so at the start if another one is installed.
+
+- **Where to get it:** on a computer with git, Python 3 and Java 25, run `python3 tools/build_mekanism.py` in a copy of this project. The file for the server and the players is then `.mekanism/maven/mekanism/Mekanism/26.4.1-10.8.0-5839cd90.homebaked/Mekanism-26.4.1-10.8.0-5839cd90.homebaked.jar`. Its MIT license allows you to pass it on to your players.
+- **It is an alpha version.** Its authors may still change how it saves things. Better wait with a live server until they have released 10.8.0.
+- **Mekanism: Generators, Additions and Tools** are optional. Their jars are in the same folder. If the server has one of them, every player needs it too.
+
+### What we change in Mekanism
+
+Mekanism would otherwise get around parts of the game. All of this is in data files, which a datapack can replace:
+
+| Change | File |
+|---|---|
+| A charged MekaSuit absorbs 75% of a bullet's damage, 50% of a rocket's and 15% of a missile's, instead of everything | `data/mekanism/data_maps/damage_type/mekasuit_absorption.json` |
+| The Digital Miner leaves our blocks (except ores), obsidian, chests, barrels and shulker boxes alone | `data/mekanism/tags/block/miner_blacklist.json` |
+| Cardboard boxes don't pick up missile blocks and the parts of Mekanism's multiblocks | `data/c/tags/block/relocation_not_supported.json`, `data/mekanism/tags/block/cardboard_blacklist.json` |
+| Teleporters don't move falling crates, missiles, rockets and bullets | `data/c/tags/entity_type/teleporting_not_supported.json` |
+| Salt water gives no lithium dust, and flint and sulfur spikes no gunpowder | the recipes `mekanism:crystallizing/lithium`, `mekanism:crushing/flint_to_gunpowder` and `mekanism:enriching/conversion/sulfur/spike_to_gunpowder` |
+
+If you switch off more of Mekanism's recipes in a datapack, also switch off the advancement that unlocks each of them (`data/mekanism/advancement/recipes/…`). Otherwise the server doesn't start.
+
+### Settings worth a look
+
+In the folder `config/Mekanism`:
+
+| Option | File | Why |
+|---|---|---|
+| `security.allowProtection` | `general.toml` | Leave it `true`. Mekanism's screens only check whether a block is locked, not how far away the player is. Without locks, a modified client could empty every Mekanism block in loaded land. |
+| `radiation.enabled` | `general.toml` | A missile that hits a full barrel of nuclear waste poisons up to 80 blocks around it for hours. `false` switches radiation off. |
+| `aestheticWorldDamage` | `general.toml` | Charged lasers cut through any wall, obsidian included. `false` stops them from breaking blocks. |
+| `allowChunkloading` | `general.toml` | Anchor upgrades and dimensional stabilizers keep bases running while nobody is near. `false` stops that. |
+| `digital_miner.maxRadius` | `general.toml` | How far a Digital Miner reaches (32 blocks). |
+| `cardboard_box.modBlacklist` | `general.toml` | Mods whose blocks can't be boxed at all, for example `["mekanism"]`. |
+| `portable_teleporter.delay` | `gear.toml` | Ticks until a portable teleporter takes its user out of a fight. Only the player's own game enforces it, so a modified client can ignore it. |
+| `mekasuit.geothermalChargingRate` | `generators-gear.toml` | Fire charges a MekaSuit with geothermal units, also the fire of an incendiary missile. |
+| `fission_reactor.meltdowns.enabled` | `generators.toml` | A fission reactor whose cooling fails can blow up a minute or two later, for example because an EMP stopped its pumps. With `false` it shuts down instead. |
+| `obsidian_tnt.blastRadius` | `additions.toml` | Obsidian TNT has three times the blast radius of TNT (12 instead of 4) and, unlike missiles, keeps to no raid times. |
+
+### What players should know about it
+
+- Mekanism's blocks, QIO networks and teleporters are open to everyone until their owner locks them. An open QIO drive array can be emptied in seconds.
+- What is set at a Security Desk can get lost at a server restart in this version of Mekanism.
+- Our cables, generators and machines work with Mekanism's, in both directions.
 
 ## Updating from 0.3.1
 
-For the version after 0.3.1, which isn't released yet:
+Back up the world first. This update changes a lot.
 
 - **Minecraft 26.4.1 and NeoForge 26.4.1.5-beta or newer** are needed on the server and on every client (0.3.1 ran on Minecraft 26.4). Players with 0.3.1 can't join.
+- **Mekanism is required**, in exactly the build this version was made with (see [Mekanism](#mekanism)).
+- **Before the first start with Mekanism, let it add its ores to the land that already exists.** Otherwise osmium, tin, lead, uranium and fluorite only generate in land that nobody has visited yet, and Mekanism's machines need all of them. Create the file `config/Mekanism/world.toml` with these two lines (Mekanism adds the rest at the start):
+
+  ```toml
+  enableRegeneration = true
+  userWorldGenVersion = 1
+  ```
+
+  Every old chunk gets the ores when it is loaded the next time, once, with a line in the log. They replace natural stone, also where players used it in walls. If you do this later instead, land that was generated with Mekanism in the meantime gets the ores twice. Our own ores can't be added this way (see [Ores](#ores)).
+- **The crusher and the chemical mixer are retired.** Mekanism's enrichment chamber, crusher and metallurgic infuser do their work. Placed ones keep working in this version, but can't be built any more; the next version removes them.
+- **Recipes changed:** chips take Mekanism's control circuits, airframes and silo casing take steel, launchers a steel casing, silo casing refined obsidian, and tier II missiles a second fuel from a pressurized reaction chamber. Gunpowder can be made from niter, sulfur and charcoal. What players already have keeps working; lithium dust turns into Mekanism's.
+- **Missiles hurt people now.** Up to 0.3.1 a missile that hit the block it was aimed at did next to no damage to anyone around it. If they are too strong for your server, lower `explosivePower`, `breachingPower` and `incendiaryPower`.
+- **EMPs cut off all power** in their radius for a while, Mekanism's machines and generators included, and drain what players carry. `empDisableSeconds` counts for all of it now, not only for launchers, silos, radars and interceptors.
+- **Freshly placed launchers, silos, radars and interceptors wait** before they work, so breaking and placing one no longer clears its cooldown.
+- **New options** are added to your config file with their defaults: `[weapons] switchTicks` and `shieldDurabilityPerBullet`, `[missiles] startupSeconds` and `empGearDrainPercent`. The rocket launcher accepts upgrade parts now (`[weaponUpgrades.fields] rocket_launcher`).
+- **Edits of `fusionfactions-synced.toml` apply as soon as you save the file.** Earlier guides asked for a restart.
 
 ## Updating from 0.3.0
 
@@ -36,7 +97,7 @@ For the version after 0.3.1, which isn't released yet:
 | `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | At once when you save the file. |
 | `config/fusionfactions-startup.toml` | Heavy weapon recipes | Restart the server. Also applies to the whole server, not per world. |
 
-Every option is commented in the file itself. Delete a file (or a section) to get the defaults back.
+Every option is commented in the file itself. Delete a file (or a section) to get the defaults back. Take care when editing while the server runs: a file that can't be read, for example because of a missing quotation mark, is put aside as `.bak` and replaced with the defaults at once.
 
 ### Supply crates: `[supplyCrates]`
 
@@ -51,14 +112,21 @@ Every option is commented in the file itself. Delete a file (or a section) to ge
 | `countdownSeconds` | `60` | Time between the announcement and the crate starting to fall. |
 | `despawnMinutes` | `30` | A landed crate that nobody empties disappears after this long, with its contents. |
 | `announcePrecision` | `EXACT` | `EXACT` coordinates, `ROUNDED` to 50 blocks, or `DIRECTION` (compass direction and rough distance from spawn). |
-| `dimension` | `minecraft:overworld` | Dimension crates drop in. |
+| `dimension` | `minecraft:overworld` | Dimension crates drop in. Dimensions with a roof, like the Nether, get no crates. |
 | `rarityWeights.common` / `.rare` / `.legendary` | `60` / `30` / `10` | Relative chance of each crate rarity. `0` disables a rarity. |
 
 Crates are unbreakable until emptied or despawned. While a crate is falling or waiting, its chunk is kept loaded.
 
 ### Weapon stats: `[weapons]`
 
-New in 0.3.1. Every weapon has its own section, `[weapons.pistol]`, `[weapons.auto_pistol]`, `[weapons.smg]`, `[weapons.shotgun]`, `[weapons.sniper_rifle]`, `[weapons.gatling_gun]` and `[weapons.rocket_launcher]`, with these options. An existing config file gets the section with the defaults below when the server first starts with this version. Upgrade parts change the values further (see `[weaponUpgrades]`).
+Two options count for all guns:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `switchTicks` | `8` | Ticks after a shot before a different kind of gun can fire (20 ticks = 1 s). Guns of the same kind share the pause between their shots, so a hotbar full of shotguns fires no faster than one. |
+| `shieldDurabilityPerBullet` | `5` | Durability every bullet costs the shield that stops it, at least. A new shield has 336. With `0`, a shield stops small bullets forever, as in vanilla. |
+
+Every weapon has its own section, `[weapons.pistol]`, `[weapons.auto_pistol]`, `[weapons.smg]`, `[weapons.shotgun]`, `[weapons.sniper_rifle]`, `[weapons.gatling_gun]` and `[weapons.rocket_launcher]`, with these options. Upgrade parts change the values further (see `[weaponUpgrades]`).
 
 | Option | Meaning |
 |---|---|
@@ -129,17 +197,19 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `range` | `[500, 1000, 2000]` | Maximum distance to the target for missile tiers I, II and III, in blocks. |
 | `minRange` | `64` | Minimum distance to the target, in blocks. |
 | `flightSpeed` | `25.0` | Blocks per second on the way to the target. Flight time is this plus a 3 s climb and a 4 s descent. |
-| `launcherCooldownSeconds` | `60` | Time a launcher needs between launches. |
+| `launcherCooldownSeconds` | `60` | Time a launcher needs between launches, and after it was placed. |
 | `launchEnergy` | `[50000, 100000, 200000]` | FE per launch by tier, if `requirePower` is on. |
 | `designatorRange` | `256` | How far away the target designator can mark a block. |
 | `hardBlockResistance` | `600.0` | Blocks with at least this blast resistance (obsidian is 1200) stop missile blasts. |
 | `explosivePower` | `[6, 9, 12]` | Blast power of explosive missiles by tier (TNT is 4). |
-| `siloCooldownSeconds` | `120` | Time a missile silo needs after a salvo. |
+| `siloCooldownSeconds` | `120` | Time a missile silo needs after a salvo, and after its controller was placed. |
+| `startupSeconds` | `30` | Time a radar or interceptor needs to start up after a player has placed it. Blocks placed in creative mode work at once. |
 | `siloCountdownSeconds` | `5` | How long a silo counts down, with an alarm and its doors opening, before its first missile leaves. |
 | `siloSalvoTicks` | `20` | Ticks (20 = 1 s) between two missiles of a silo's salvo. |
 | `breachingPower` | `[4, 5, 6]` | Blast power of breaching missiles by tier. They also break hard blocks like obsidian. |
-| `empRadius` | `[8, 12, 16]` | Radius in which EMP missiles drain all FE, by tier. |
-| `empDisableSeconds` | `[30, 60, 90]` | How long EMP missiles shut down missile launchers, silos, radars and interceptors in their radius, by tier. |
+| `empRadius` | `[8, 12, 16]` | Radius in which EMP missiles cut off all power, by tier. |
+| `empDisableSeconds` | `[30, 60, 90]` | How long everything of ours and of Mekanism in that radius stays without power, by tier. |
+| `empGearDrainPercent` | `[25, 50, 75]` | How much of its charge everything loses that players in the radius wear and carry, by tier, in percent. |
 | `incendiaryPower` | `[2, 3, 4]` | Blast power of incendiary missiles by tier. |
 | `incendiaryFireRadius` | `[6, 8, 10]` | Radius incendiary missiles set on fire, by tier. |
 | `missileHealth` | `[10, 20, 40]` | Health of a missile on its way down, by tier. Bullets and interceptors damage it. |
@@ -153,7 +223,11 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `interceptor.reloadTicks` | `40` | Ticks an interceptor needs to load one of its tubes. |
 | `interceptor.energyPerShot` | `10000` | FE per interceptor rocket. Interceptors always need it, and one interceptor rocket per shot. |
 
-Missile blasts break blocks without dropping them; containers spill their contents. Blocks in the block tag `fusionfactions:missile_immune` never break (bedrock, barriers, portals, command blocks and supply crates by default). Add your own with a datapack at `data/fusionfactions/tags/block/missile_immune.json`. Protection and claim mods that stop explosions also stop missiles.
+Missile blasts break blocks without dropping them. Containers and Mekanism's machines spill their contents; items that lie on the ground survive the blast, but not fire. Storage blocks in the block tag `fusionfactions:missile_drops` drop as an item with everything in them: shulker boxes and Mekanism's bins, tanks, energy cubes, personal chests and barrels, cardboard boxes and QIO drive arrays by default. If you use another storage mod, add its blocks with a datapack at `data/fusionfactions/tags/block/missile_drops.json`, or missiles may delete what is in them.
+
+Blocks in the block tag `fusionfactions:missile_immune` never break (bedrock, barriers, portals, command blocks and supply crates by default). Add your own with a datapack at `data/fusionfactions/tags/block/missile_immune.json`. Protection and claim mods that stop explosions also stop missiles, EMPs included.
+
+**EMP missiles** break nothing. They empty every block of ours and of Mekanism in their radius that holds energy, and no energy gets in or out of these blocks until `empDisableSeconds` are over, also if they are broken and placed again. An induction matrix keeps its store but gives nothing for that time. Blocks of other mods lose the FE they hold, once. **Lead** between the impact and a block, or a player, keeps the EMP out: any mod's block of lead, or whatever you put into the block tag `fusionfactions:emp_shielding`. A server restart ends the blackout for Mekanism's blocks, not for ours.
 
 Tier III missiles only come from legendary supply crates and need a **missile silo**: a 3×3 shaft, 4 blocks deep. Bottom layer: 9 silo casing. The two layers above: 8 casing around an empty middle. Top layer: 8 casing around a silo hatch. Replace any one casing of the three upper layers with the silo controller. The sky above the hatch must be open. In game, place the controller first and hold a silo block: outlines show where the others go. Right click on any block of the finished silo opens its menu.
 
@@ -190,19 +264,35 @@ New in 0.3.0. How the rocket launcher locks on, how its rockets steer and what t
 
 ### Machines and recipes
 
-New in 0.3.0. Missiles, the missile blocks and the weapons' parts (barrel, grip, fusion core) are no longer crafted: they come out of four machines that need power (crusher, chemical mixer, circuit fabricator, assembler). Their recipes are datapack recipes of the types `fusionfactions:crushing`, `mixing`, `fabricating` and `assembling`; replace or add them with a datapack in `data/<namespace>/recipe/`, for example:
+Mekanism's machines turn our ores into dusts, silicon and fuel. Two machines of ours build the rest: the **circuit fabricator** makes wafers and chips, the **assembler** makes missiles, rockets, the missile blocks and the weapons' parts (barrel, grip, fusion core). Both can be set to one recipe with the button in their menu. Then they build only that, and hoppers and pipes bring only what it needs. Without a choice they build whatever fits, so with pipes a machine that runs out of one ingredient may turn the rest into something else.
+
+| Material | Made in |
+|---|---|
+| Aluminum, rare earth and lithium dust | Mekanism's enrichment chamber: 2 per ore block, 4 per 3 raw |
+| Silicon | Metallurgic infuser: quartz dust or sand with carbon |
+| Rocket fuel (2) | Metallurgic infuser: aluminum dust with niter |
+| Composite fuel, for tier II missiles | Pressurized reaction chamber: rocket fuel with 100 mB ethene and 100 mB oxygen |
+| Basic, advanced and military chip | Circuit fabricator, from Mekanism's basic, advanced and elite control circuits |
+| Gunpowder (4) | Crafting table: 3 niter, sulfur dust, charcoal |
+
+All of it is datapack recipes: `fusionfactions:fabricating` and `assembling` for our machines, Mekanism's own types for the others (in our jar under `data/fusionfactions/recipe/mekanism/`). Replace or add them with a datapack in `data/<namespace>/recipe/`, for example:
 
 ```json
 {
-  "type": "fusionfactions:crushing",
-  "inputs": [{ "ingredient": "fusionfactions:raw_bauxite", "count": 1 }],
-  "result": { "id": "fusionfactions:aluminum_dust", "count": 2 },
+  "type": "fusionfactions:assembling",
+  "inputs": [
+    { "ingredient": "#c:ingots/aluminum", "count": 4 },
+    { "ingredient": "#c:ingots/steel", "count": 1 }
+  ],
+  "result": { "id": "fusionfactions:airframe" },
   "ticks": 100,
-  "energy_per_tick": 20
+  "energy_per_tick": 40
 }
 ```
 
 A recipe matches when the machine's input slots hold at least its inputs and nothing else. `ticks` and `energy_per_tick` are optional (each machine has a default).
+
+The retired crusher and chemical mixer still use the types `fusionfactions:crushing` and `mixing`.
 
 ### Ores
 
@@ -218,6 +308,8 @@ New in 0.3.0. Four ores generate in the overworld:
 **Ores only generate in new chunks.** In a world that already exists, players find them only in areas nobody has visited yet. To get them near spawn, pre-generate or reset those regions.
 
 The biomes for each ore are the biome tags `fusionfactions:has_ore/bauxite`, `…/niter`, `…/rare_earth` and `…/lithium`. Change them, or replace the features in `data/fusionfactions/worldgen/`, with a datapack. The items carry common `c:` tags (`c:ingots/aluminum`, `c:dusts/niter`, …), so other mods' aluminum works in our recipes and ours in theirs.
+
+Lithium dust is Mekanism's, and it only comes from ore, so the deserts stay worth a fight. Salt water still gives lithium gas for fusion reactors, but no dust any more.
 
 ### Heavy weapon recipes: `fusionfactions-startup.toml`
 
@@ -255,11 +347,12 @@ Permission level 2 (operators).
 ## Things players should know
 
 - **Left click** fires, **right click** (hold) aims down sights, **R** reloads, **Z** or the mouse wheel switches the sniper's zoom while scoped. Keys can be changed under Controls → Fusion Factions.
-- With a gun in hand, left click doesn't hit or break blocks.
-- Weapon damage counts as the shooter's attack, so vanilla team friendly-fire settings and PvP-protection mods apply.
-- Missiles: mark a target with the target designator (right click a block, up to 256 blocks away), put it and a missile into a missile launcher under open sky, and press Launch. Anyone can use any launcher. Explosive missiles blow craters, breaching missiles also break obsidian, EMP missiles drain power and shut down launchers, radars and interceptors, incendiary missiles set fires.
+- With a gun in hand, left click doesn't hit or break blocks. Guns don't fire while you hold up a shield or eat.
+- Shields stop bullets, but every bullet wears them down: a new one holds off a gatling gun for about three seconds.
+- Weapon damage counts as the shooter's attack, so vanilla team friendly-fire settings and PvP-protection mods apply. With friendly fire off, bullets fly through team mates. The rocket launcher never locks on to team mates.
+- Missiles: mark a target with the target designator (right click a block, up to 256 blocks away), put it and a missile into a missile launcher under open sky, and press Launch. Anyone can use any launcher. Explosive missiles blow craters, breaching missiles also break obsidian, EMP missiles cut off all power around them for 30 to 90 seconds and take part of the charge of what people there wear and carry (blocks of lead keep that out), incendiary missiles set fires.
 - Power: combustion generators burn anything a furnace burns, solar panels work by day. FE cables carry the power to launchers, radars, interceptors and machines, split evenly between them. Any mod's FE cables work too.
-- Production: ores go through the crusher (two dusts each), quartz becomes silicon, the circuit fabricator makes wafers and the three chips, the chemical mixer makes rocket fuel (which also burns well in generators), and the assembler builds airframes, batteries, weapon parts, missile blocks and missiles. Ammo is copper, niter and redstone at a crafting table.
+- Production: Mekanism's enrichment chamber turns our ores into dust. Its metallurgic infuser makes silicon (quartz dust with carbon) and rocket fuel (aluminum dust with niter, which also burns well in generators). The circuit fabricator makes wafers and the three chips, which take Mekanism's control circuits, and the assembler builds airframes, batteries, weapon parts, missile blocks and missiles. Choose a recipe in the menu of these two if pipes feed them. Tier II missiles need composite fuel from a pressurized reaction chamber. Ammo is copper, niter and redstone at a crafting table.
 - Rocket launcher (from legendary crates): hold right click on a player to lock on (a tone, then brackets that close in and turn red), then left click. The rocket homes on them but turns slowly, so a sharp dodge or cover can beat it. It hurts players and mobs, never blocks. Rockets are its ammo, built in the assembler.
 - Lock warnings: only a tactical helmet with a threat-warning implant (installed at the weapon workbench, like an upgrade part) or a charged handheld radar held in either hand warns you that someone is locking on, has locked on, or that a rocket is coming, with tones and an arrow pointing at the threat. The radar is charged at the charging station. Without the gear, all you get is the rocket's sound and smoke.
 - Defense: a radar alerts your `/team` in chat when a missile comes into its range, with the area it was launched from; its dish stops turning while it is shut down. Interceptors shoot down missiles coming down near them, one interceptor rocket per shot (built in the assembler; load them in the interceptor's menu or with a hopper), and a missile on its way down can be shot with any weapon.

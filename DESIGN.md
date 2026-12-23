@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4) · **Last updated:** 2026-12-19
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); M17 (Mekanism, fixes) built, not released · **Last updated:** 2026-12-23
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -26,6 +26,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 - **Phase 1:** sci-fi "fusion" style firearms, and **supply crates** that fall from the sky at intervals, announced to the whole server, so teams converge and fight over the loot.
 - **Phase 2:** a **missile launcher** for long-range raiding, designed to sit alongside Mekanism.
 - **Phase 3:** **industry** (ores, power, machines, materials) that missiles and weapons are built from, and a guided **rocket launcher**.
+- **Since M17, Mekanism is part of the game** (D81): its machines process our materials, and its power, machines and storage are what raids are about.
 
 **Inspiration:** *Fusion Warfare* by TeamMonumental (Minecraft 1.7.10, last updated April 2016, GPLv2), <https://github.com/TeamMonumental/FusionWarfare>. We take the *feel* of its weapons and its falling supply crate. This is **not a port**: no code is copied and models are not reproduced 1:1. Appendix A summarizes what the original did, as reference only.
 
@@ -55,7 +56,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D18 | Crates drop in the **overworld only** | Was OD-21. The dimension is a config option. |
 | D19 | Ballistics: **fast projectile entities** for all v1 weapons | Was OD-04. Revisit for the sniper. |
 | D20 | Ammo: **one shared ammo item** for every weapon | Was OD-05. |
-| D21 | Weapon damage **bypasses the hurt cooldown** (i-frames), via the `minecraft:bypasses_cooldown` damage-type tag on our damage type only | Was OD-07. Other damage keeps vanilla i-frames. |
+| D21 | Weapon damage **bypasses the hurt cooldown** (i-frames), via the `minecraft:bypasses_cooldown` damage-type tag on our damage type only | Was OD-07. Other damage keeps vanilla i-frames. Since D85 also for rockets. |
 | D22 | Latency: **server authority plus a cosmetic client tracer** (muzzle flash, tracer, recoil) on the shooter's client | Was OD-12. **Amended by D76:** no muzzle flash or tracer any more; the client still plays the recoil and the fire sound right away. |
 | D23 | v1 roster: **pistol, auto pistol, SMG, shotgun, sniper rifle, gatling gun** | Was OD-03. Rocket launcher and grenades later. |
 | D24 | Damage is **rebalanced around vanilla armor, with partial armor piercing**: bullets ignore part of the armor | Was OD-06. Numbers are in §4.3 and §10. |
@@ -86,7 +87,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D49 | Targets are set with a **designator item** | Was OD-26. Someone has to scout the target. |
 | D50 | **Range by tier**, configurable (default 500 / 1000 / 2000 blocks) | Was OD-26. |
 | D51 | **Blast resistance counts**: missiles are stronger than TNT, but obsidian-class blocks only break to breaching missiles. Bedrock and a configurable block tag never break | Was OD-27. Claim mods that block explosions keep working (§6.6). |
-| D52 | Destroyed blocks **drop nothing**, but **containers spill their contents** | Was OD-27. No lag from item floods; raiding still pays. |
+| D52 | Destroyed blocks **drop nothing**, but **containers spill their contents** | Was OD-27. No lag from item floods; raiding still pays. **Amended by D88.** |
 | D53 | Counterplay: **launch cooldown**, **interceptor block**, missiles can be **shot down** with weapons, and a **radar block** instead of a plain warning | Was OD-28. |
 | D54 | The **radar** sees every missile whose route enters its range, reports the launch spot as a **fixed-size area** (default ±100 blocks) that contains it, and alerts the **team of the player who placed it** | Owner, 2026-10-08. |
 | D55 | **Missile launcher block** for tiers I–II, **missile silo multiblock** for tier III | Owner, 2026-10-08. |
@@ -95,7 +96,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D58 | **Anyone can use** a launcher, silo, radar or interceptor | Owner, 2026-10-08. Capturing an enemy launcher is part of the game. |
 | D59 | Power: the blocks take **FE**, but `requirePower` is **off by default** until the server has a tech mod | Owner, 2026-10-08. Vanilla has no power source and D9 rules out our own generators. |
 | D60 | **Phase 3 scope:** a guided rocket launcher, resources generated in the world, materials made from them, machines to process them and the power to run them | Owner, 2026-10-16. Amends D9 (ore generation, machines, generators, cables, armor). |
-| D61 | Rocket launcher **locks on by aiming**: hold aim on a player to lock, then the rocket homes on them with a **limited turn rate** | Owner, 2026-10-16. |
+| D61 | Rocket launcher **locks on by aiming**: hold aim on a player to lock, then the rocket homes on them with a **limited turn rate** | Owner, 2026-10-16. **Amended by D83.** |
 | D62 | **Lock warning** only for players with gear: a **helmet with a threat-warning implant**, or a **handheld radar** held in a hand that **needs FE** | Owner, 2026-10-16. Without the gear, no warning. |
 | D63 | The warning helmet is **strong armor** (diamond-level); the implant is installed into it at the weapon workbench | Owner, 2026-10-16. OD-30 (weapon knockback) stays open. |
 | D64 | Rockets **damage entities only**, no blocks | Owner, 2026-10-16. |
@@ -103,9 +104,9 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D66 | The **interceptor needs FE and ammo**: its own crafted **interceptor rockets** | Owner, 2026-10-16. |
 | D67 | Power: **combustion generator and solar panel**, our **own FE cable**, a **charging station**; `requirePower` **defaults to true** for every missile block and machine | Owner, 2026-10-16. Amends D59. |
 | D68 | Missile inventory icons redrawn, clearer: at **32×32**, in a Minecraft pixel style | Owner, 2026-10-16; 32×32 instead of the first 64×64 on 2026-10-17. |
-| D69 | Ores: **bauxite** (aluminum), **niter** (oxidizer), **rare earth**, **lithium**. Bauxite and niter everywhere; rare earth and lithium only in some biomes | Owner, 2026-10-16. Contested regions. |
-| D70 | Machines: **crusher, chemical mixer, circuit fabricator, assembler** | Owner, 2026-10-16. |
-| D71 | **Three chip tiers**: basic, advanced, military, for missile tiers I / II / III | Owner, 2026-10-16. |
+| D69 | Ores: **bauxite** (aluminum), **niter** (oxidizer), **rare earth**, **lithium**. Bauxite and niter everywhere; rare earth and lithium only in some biomes | Owner, 2026-10-16. Contested regions. Lithium dust is Mekanism's since D92. |
+| D70 | Machines: **crusher, chemical mixer, circuit fabricator, assembler** | Owner, 2026-10-16. **Amended by D92:** crusher and chemical mixer are retired, Mekanism's machines do their work. |
+| D71 | **Three chip tiers**: basic, advanced, military, for missile tiers I / II / III | Owner, 2026-10-16. Built on Mekanism's control circuits since D92. |
 | D72 | The new materials are needed by **missiles, missile blocks and weapons, every part** (barrel, grip, core and ammo) | Owner, 2026-10-16. |
 | D73 | Build order: **industry first** (M11–M13), then the rocket launcher (M14), then interceptor ammo, icons and the release (M15) | Owner, 2026-10-16. |
 | D74 | Missiles, rockets and missile blocks are built in the **assembler** instead of the crafting table | Owner, 2026-10-16 (part of D70). |
@@ -116,8 +117,17 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D79 | **The missile silo fires salvos**: up to six missiles of any tier, one after another, after a countdown with an alarm and opening doors. A complete silo's walls **only break to breaching missiles** | Owner, 2026-12-11. Gives the silo a purpose besides tier III (D57 stays): a salvo gets through air defense that would stop single missiles. |
 | D80 | **The interceptor is a turret**: it turns towards missiles and fires bursts of rockets, which **can miss**, and it reports its kills | Owner, 2026-12-11. One turret stops a single missile, several stop a salvo. |
 | D81 | **Mekanism is a required dependency.** Until it is published for Minecraft 26.x we build it from source, from one pinned commit, and our mod accepts exactly that build. Its optional modules (Generators, Additions, Tools) stay optional | Owner, 2026-12-23. Replaces D47. |
+| D82 | **Guns of the same kind share the pause between shots.** Another kind of gun has to wait 0.4 s after a shot | Owner, 2026-12-23. The pause belonged to each gun, so a hotbar full of loaded shotguns fired without one. `[weapons] switchTicks`. |
+| D83 | **No lock and no bullets on people the shooter can't hurt:** the rocket launcher doesn't lock on to team mates, creative players and invisible ones, and with friendly fire off bullets fly through team mates | Owner, 2026-12-23. |
+| D84 | **Every bullet a shield stops costs it at least 5 durability**, small ones too | Owner, 2026-12-23: a simple vanilla item shouldn't stop an expensive weapon for long. A new shield (336) holds off a gatling for about 3.4 s. `[weapons] shieldDurabilityPerBullet`. |
+| D85 | **Rockets ignore the short protection after a hit**, like bullets (D21) | Owner, 2026-12-23. |
+| D86 | **Freshly placed missile blocks wait:** launchers and silos their normal cooldown, radars and interceptors a start-up of 30 s | Owner, 2026-12-23. Breaking and placing one again cleared its cooldown and an EMP. Not for creative players. `[missiles] startupSeconds`. |
+| D87 | **The assembler and the circuit fabricator can be set to one recipe.** Then they build nothing else, and hoppers and pipes bring only its ingredients | Owner, 2026-12-23. A machine that ran out of one ingredient turned the rest into something else. |
+| D88 | **Storage blocks of other mods come out of a missile's blast as an item with their contents**, like shulker boxes; Mekanism's machines spill their items. Blasts no longer destroy items on the ground | Owner, 2026-12-23 (the last part is the agent's, *provisional*). Amends D52. Block tag `fusionfactions:missile_drops`. |
+| D89 | **An EMP is a blackout.** For 30 / 60 / 90 s nothing in its radius has power, Mekanism's machines, generators and storage included, and it takes 25 / 50 / 75% of the charge of what players there wear and carry. **Lead** keeps it out | Owner, 2026-12-23. An induction matrix keeps its store but gives nothing for that time (agent, *provisional*). |
 | D90 | **A charged MekaSuit is very good armor, not immunity:** it absorbs 75% of what a bullet does after armor, 50% of a rocket and 15% of a missile, whose direct hit still kills | Owner, 2026-12-23. A data map (`data/mekanism/data_maps/damage_type/mekasuit_absorption.json`), so a datapack can change it. |
 | D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks but ores, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. |
+| D92 | **One chain of materials with Mekanism.** Our chips are built on its control circuits; airframes, launchers and silos need its steel and refined obsidian; tier II missiles burn a fuel from its reaction chamber. Our crusher and chemical mixer retire (placed ones work for one more version). Lithium dust only comes from ore, gunpowder from niter, sulfur and charcoal | Owner, 2026-12-23. Without it the dependency would have done nothing for the players. §6b.2–§6b.5. |
 
 ---
 
@@ -157,7 +167,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 
 ### 3.4 Integration policy
 
-- **Mekanism is required** (D81), exactly the build that `gradle.properties` pins. Recipes, tags and data files may use its items and chemicals freely. Code uses its API (`mekanism.api`) where that is enough; whatever has to reach into its internals (`mekanism.common`) stays in the `compat.mekanism` package, so an update of Mekanism can only break things there.
+- **Mekanism is required** (D81), exactly the build that `gradle.properties` pins. Recipes, tags and data files may use its items and chemicals freely. Code uses its API (`mekanism.api`) where that is enough; whatever has to reach into its internals (`mekanism.common`) stays in the `compat.mekanism` package, and mixins into it in `mixin.mekanism`, so an update of Mekanism can only break things there. Game tests and data generation may use its internals.
 - Every other third-party mod is an **optional (soft) dependency**. Its code lives in an isolated `compat` package that is loaded only when the other mod is present. Our mod must work without it.
 - Prefer NeoForge's standard **energy capability (FE)** and common `c:` item tags. Mekanism and most tech mods interoperate through these.
 
@@ -182,7 +192,8 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 
 ### 4.2 Behaviour (baseline)
 
-- **Firing** *(D37)*: the attack button (left click, or whatever it is bound to) is the trigger. The client sends only "trigger pressed" / "trigger released" (`TriggerPayload`); the **server** fires on its own ticks while the trigger is held (`Trigger`), at the weapon's fire rate. Weapons are either semi-auto (one shot per pull) or full-auto (fires while held). With a weapon in hand the attack button no longer hits or mines.
+- **Firing** *(D37)*: the attack button (left click, or whatever it is bound to) is the trigger. The client sends only "trigger pressed" / "trigger released" (`TriggerPayload`); the **server** fires on its own ticks while the trigger is held (`Trigger`), at the weapon's fire rate. Weapons are either semi-auto (one shot per pull) or full-auto (fires while held). With a weapon in hand the attack button no longer hits or mines. Guns don't fire while the off hand is busy (a raised shield, eating).
+  - **Pauses** *(D82)*: the pause after a shot belongs to the player, not to the gun. Guns of the same kind share it, and a gun of another kind has to wait `switchTicks` (8 ticks).
   - **Spin-up** (the gatling): its spin-up sound plays only while the trigger is held. Releasing it during the spin-up crossfades into a spin-down sound: the same whine gliding smoothly down while the rattle slows, as the barrels coast to a stop. It starts at the pitch the spin-up's whine had reached and is quieter after a short spin; the spin-up fades to silence over 3 ticks under it. A tap too short to turn the barrels (under about 0.2 s) just fades. Pulling again starts a new spin-up, so tapping never stacks full-length sounds. The shooter's client follows its own trigger; others hear it through `SpinPayload` (start with the spin-up, stop on release), within 32 blocks. The sound is pitched to the configured `spinUpTicks` (made for 20), between 0.5× and 2× (`client.SpinSounds`).
 - **Ammo:** the magazine count is a data component on the weapon. **Reload** is a keybind (default **R**). The client sends a "reload" intent and the server consumes ammo from the player's inventory over the reload time. *(One shared ammo item: D20.)*
   - **26.3 caveat:** input moved from GLFW to SDL and key codes changed. Define default keys with the `InputConstants` constants, not raw numbers.
@@ -190,6 +201,8 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
   - **Look** *(D76)*: clients draw a bullet as a small pellet in the guns' fusion cyan and nothing else: a round, shaded quad that faces the camera (`client.BulletRenderer`, texture from `tools/bullet_texture.py`, colors from the weapon palette), at full brightness, 0.0625 blocks across (half its hitbox; hits still use the whole hitbox). No trail, tracer, muzzle flash or impact smoke; underwater the bubbles stay. Pellets closer than 1 block to the camera aren't drawn, and closer than 4 blocks they are drawn smaller, so one passing the camera never fills the view. In first person the shooter's own pellets start at the muzzle and join their real path within 6 blocks (not while aiming, when the gun is in the middle).
 - **Spread** is calculated on the server. **Recoil** is a cosmetic camera kick on the client.
 - **Invulnerability frames:** vanilla's hurt cooldown would swallow rapid-fire hits, so our damage type bypasses it *(D21)*.
+- **Team mates** *(D83)*: if a team has friendly fire off, bullets fly through its members instead of stopping at them.
+- **Shields** *(D84)*: every bullet a shield stops costs it at least `shieldDurabilityPerBullet` (5) durability. Vanilla doesn't count hits of less than 3 damage, so a gatling never wore one down.
 - **HUD:** ammo counter while a weapon is held. The item durability bar shows the magazine level (Fusion Warfare did this).
 - **Knockback:** a per-weapon value (§4.3); knockback resistance reduces it. Armor that reduces or removes it is OD-30.
 - **Headshots** *(D25)* do 1.5× damage. A hit counts as a headshot if it lands no more than 0.3 blocks below the target's eyes. The shooter hears a hit marker on every hit, and a different one for headshots.
@@ -245,7 +258,7 @@ A sniper headshot kills an unarmored or iron-armored player in one hit.
 
 **Recipes** *(D27)*. Weapons are built from three parts (barrel, fusion core, grip). Up to v0.2.0 the parts were crafted from vanilla items; since Phase 3 they come out of the assembler, and ammo takes niter instead of gunpowder (§6b.5):
 
-- Weapons are shapeless. Pistol = barrel + core + grip. Auto pistol = pistol + core. SMG = auto pistol + barrel + grip. Shotgun = 2 barrels + core + grip.
+- Weapons are shapeless. Pistol = barrel + core + grip. Auto pistol = pistol + core. SMG = auto pistol + barrel + grip. Shotgun = 2 barrels + core + grip. A gun made from another gun keeps its upgrade parts (recipe type `fusionfactions:weapon_upgrade`).
 - Sniper rifle = 2 barrels + 2 cores + grip + spyglass, and gatling gun = 4 barrels + 2 cores + grip + iron block. These two only load when `heavyWeaponRecipes = true` in `config/fusionfactions-startup.toml` *(D26)*. It's a startup config, so changing it needs a server restart.
 
 ### 4.4 Assets
@@ -300,7 +313,7 @@ A sniper headshot kills an unarmored or iron-armored player in one hit.
 
 **Stats.** The installed parts are a data component on the weapon (`fusionfactions:upgrades`, type → tier). The server computes the effective stats from the base stats in `Weapons` plus the parts (`UpgradeRules`); the client uses the same calculation for cosmetic effects, the ammo HUD and tooltips. A weapon's tooltip lists its parts. Taking out a magazine upgrade drops the rounds that no longer fit.
 
-**Tuning (owner request).** The tier values and the fields per weapon are in the synced server config, section `[weaponUpgrades]` of `config/fusionfactions-synced.toml` (per world: `<world>/syncedconfig/`). Clients get the values when they join. Restart the server after editing. A config written by an older version keeps its old field lists: when a new upgrade type is added (like `sight`), add it to the lists by hand or delete the `[weaponUpgrades.fields]` section to get the new defaults. A part whose type is removed from a weapon's list stays on the weapon, shown as "no effect on this server", and can still be taken out at the workbench. The defaults live in `UpgradeType` (values) and `UpgradeConfig` (fields).
+**Tuning (owner request).** The tier values and the fields per weapon are in the synced server config, section `[weaponUpgrades]` of `config/fusionfactions-synced.toml` (per world: `<world>/syncedconfig/`). Changes apply as soon as the file is saved, for connected players too. A config written by an older version keeps its old field lists: when a new upgrade type is added (like `sight`), add it to the lists by hand or delete the `[weaponUpgrades.fields]` section to get the new defaults. A part whose type is removed from a weapon's list stays on the weapon, shown as "no effect on this server", and can still be taken out at the workbench. The defaults live in `UpgradeType` (values) and `UpgradeConfig` (fields).
 
 **Noise and hearing range.** Every weapon has a hearing range (48 blocks; the sniper 96). Shots are sent to players within that range by our own packet, and the sound fades out at that distance. The suppressor shortens the range.
 
@@ -316,7 +329,9 @@ A sniper headshot kills an unarmored or iron-armored player in one hit.
 1. **Schedule** *(D12)*: a server-side manager decides when the next drop happens. Store the next drop time and any active drops in **SavedData**, so restarts don't reset the timer or lose an active crate.
 2. **Pick a location** *(D16)* inside the drop zone:
    - Find the surface with a heightmap.
-   - Reject water, lava and unsafe spots. (Claimed land isn't checked in v0.1.0, D45.)
+   - Reject water, lava and unsafe spots, and the server's spawn protection, where only operators could open the crate. (Claimed land isn't checked, D45.)
+   - Chunks load in the background, so the search never stops the server.
+   - No drops in a dimension with a roof, such as the Nether: the crate would land on top of it.
    - Retry up to N times; if nothing valid is found, skip this drop and log it.
 3. **Announce** *(D14)* to all players: rarity, location, and a countdown (e.g. 60 seconds) with reminders. Optionally play a server-wide sound.
 4. **Force-load the landing chunk** (§3.2.5).
@@ -406,7 +421,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 ### 6.5 Launch and flight (D46, D49, D50, D53, D56)
 
 1. A player puts a missile and a designator into a launcher (or up to six missiles into a silo, §6.8) and presses **Launch**. The menu closes, so they see the launch.
-2. The **server** checks: a missile and a target in the same dimension; the target within the tier's range (I 500, II 1000, III 2000 blocks, horizontal) and at least 64 blocks away; the launcher can fire that tier; open sky above the launcher; the launcher's cooldown is over (launcher 60 s, silo 120 s); the current time is inside a raid window; enough power if `requirePower` is on. The status line says which check failed.
+2. The **server** checks: a missile and a target in the same dimension; the target within the tier's range (I 500, II 1000, III 2000 blocks, horizontal) and at least 64 blocks away; the launcher can fire that tier; open sky above the launcher; the launcher's cooldown is over (launcher 60 s, silo 120 s; one that was just placed waits as long, D86); the current time is inside a raid window; enough power if `requirePower` is on. The status line says which check failed.
 3. **Launch:** the missile takes off as an entity with a smoke trail and climbs for 3 seconds, through anything in its way. The launch chunk is held by a chunk ticket meanwhile.
 4. **Cruise:** above the sky the entity is removed and the flight becomes a record in SavedData (launch spot, target, type, tier, launching player, time of impact). Flight time is the 3 s climb, the distance at 25 blocks per second and the 4 s descent, so 1000 blocks take 47 s. Its position on the straight line between launch and target is what radars see. Flights survive a restart.
    - **Waking defenses** (D78): the missile force-loads every radar it comes in range of and, 10 s before impact, every interceptor within its range of the target, with the chunks between the two (its rockets fly through them). `AirDefenseData` (SavedData) knows where they all are. At most two chunks per tick, since forcing one loads it synchronously.
@@ -417,12 +432,14 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 
 **Who did it:** the launching player is the causing entity of the missile's damage (custom damage type `fusionfactions:missile`), so kill messages and friendly-fire rules work as for weapons.
 
-### 6.6 Block damage (D51, D52)
+### 6.6 Block damage and EMP (D51, D52, D88, D89)
 
 - The blast is computed like vanilla's explosion (rays from the center that lose strength through blocks by their blast resistance), with more power than TNT, so walls shield what's behind them.
 - **Hard blocks** (blast resistance ≥ 600: obsidian, crying obsidian, netherite and ancient debris, reinforced deepslate …) stop the rays and don't break, except to **breaching** missiles, which treat them as stone.
 - `#fusionfactions:missile_immune` (bedrock, barriers, portal frames, command blocks, …) never breaks, not even to breaching missiles. Admins can add blocks with a datapack.
-- Destroyed blocks drop nothing. **Containers spill** their contents (chests, barrels, shulker boxes keep their items as a shulker box item, furnaces …).
+- Destroyed blocks drop nothing. **Containers spill** their contents (chests, barrels, furnaces …), and so do Mekanism's machines; what else is in a machine (upgrades, fluids, chemicals) is lost.
+- **Storage blocks** in the block tag `#fusionfactions:missile_drops` drop as an item with their contents instead (D88): shulker boxes and Mekanism's bins, tanks, energy cubes, personal chests and barrels, cardboard boxes and QIO drive arrays. Somebody else's personal chest stays locked. `compat.mekanism.MekanismStorage` does what these blocks need before they go.
+- A blast pushes items on the ground but doesn't destroy them, so a salvo's next missile leaves what the first one knocked out. Fire still burns them.
 - The block list goes through NeoForge's explosion event before anything breaks, so **claim and protection mods that stop explosions** also stop missiles (D45 means no direct integration).
 - Blocks change in one batch per tick (large blasts spread over a few ticks), no per-block entities.
 
@@ -430,14 +447,25 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 |---|---|
 | Explosive | Blast power 6 / 9 / 12 (TNT is 4): craters roughly 5 / 7 / 9 blocks in radius. Hurts entities in range |
 | Breaching | Blast power 4 / 5 / 6, also breaks hard blocks. For bunkers |
-| EMP | No block damage. Drains all FE from blocks within 8 / 12 / 16 blocks, and shuts down launchers, silos, radars and interceptors there for 30 / 60 / 90 s |
+| EMP | No block damage. A blackout within 8 / 12 / 16 blocks for 30 / 60 / 90 s, and 25 / 50 / 75% of the charge of worn and carried gear (below) |
 | Incendiary | Blast power 2 / 3 / 4, then sets fire on flammable surfaces within 6 / 8 / 10 blocks and ignites entities |
+
+**EMP** (D89, `missile.EmpZone`): Mekanism's machines fill up again from their slots and cables within a tick, so draining them once would do nothing. An EMP leaves a zone behind instead:
+
+- Our blocks with an FE buffer (launchers, silos, radars, interceptors, machines, generators, the charging station) and Mekanism's machines, generators and energy cubes lose their energy, and no energy gets in or out of them until the time is over. The zone looks every 10 ticks, so what is placed or loaded there meanwhile is hit too. Dead blocks crackle with sparks, and our menus count down the seconds.
+- An **induction matrix** keeps its store, which can be a team's work of weeks, but gives and takes nothing. Mekanism's cables lose what is in them, and so does a quantum entangloporter's frequency; both go on working outside the zone.
+- Other mods' blocks only lose the FE they hold, once.
+- **Gear:** everything worn and carried by players in the radius loses its share of charge, except for creative players and those the shooter's team spares.
+- **Lead** between the impact and a block, or a player's eyes, keeps the EMP out: the block tag `#fusionfactions:emp_shielding`, by default the blocks of lead of any mod.
+- NeoForge's explosion event hears of every block and player first, so claim mods can keep an EMP out.
+- Zones aren't saved: a restart ends the blackout for Mekanism's blocks. Ours remember it (`power.EnergyBuffer`).
+- Two small mixins stop Mekanism's energy containers (`mixin.mekanism`).
 
 ### 6.7 Power (D47, D59)
 
 - The launcher, silo controller, radar and interceptor have an FE buffer and accept FE from any side (NeoForge's energy capability, so Mekanism cables work).
 - With `requirePower` (the default, D67): a launch costs 50k / 100k / 200k FE by tier, a silo's salvo the sum of its missiles (its buffer holds 1.2M FE, six tier III launches), the radar uses 20 FE per tick. An interceptor rocket always costs 10k FE (D66).
-- EMP missiles drain the buffers either way.
+- EMP missiles empty the buffers either way (§6.6).
 
 ### 6.8 Missile silo (D55, D79)
 
@@ -462,14 +490,14 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - Its menu shows a scope (north up) with a blip per contact and a list: distance, direction and the seconds to impact for missiles coming down in range (red), or "passing". While it has contacts it gives a redstone signal (for alarms).
 - A radar placed without a player (e.g. by a command) has no owner and alerts nobody; its menu still works. The launch area is the same for every radar, so two radars can't narrow it down.
 - It works with nobody near: a missile that comes in range loads it (D78, §6.5).
-- An EMP shuts it down like a launcher.
+- An EMP shuts it down like a launcher, and one that was just placed needs 30 s to start (D86).
 - Look: a low housing with a scope screen and a dish on a mast. The dish turns while the radar is online (faster while it sees missiles) and stops without power or after an EMP, so attackers can see that an EMP worked.
 
 **Interceptor:**
 
 - A turret with **four launch tubes** (D80). It turns towards the closest missile coming down within 96 blocks that it can see, which takes half a second, and fires a rocket every 0.3 s until enough are on their way. A tube takes 2 s to load.
 - Every rocket **hits with a chance of 50%** and deals 10 damage, so tier I / II / III missiles take 1 / 2 / 4 hits. One that misses streaks past and bursts behind the missile. Rockets on their way count with the damage they can be expected to do, so several interceptors share the work and don't all fire at one missile. A missile that was hit but not brought down burns and drags black smoke.
-- It **needs open sky** above it (anything in the way counts, glass and leaves too), power (D66) and rockets; its menu says what is missing.
+- It **needs open sky** above it (anything in the way counts, glass and leaves too), power (D66) and rockets; its menu says what is missing. One that was just placed needs 30 s to start (D86).
 - It works with nobody near: a missile loads the interceptors around its target (D78, §6.5).
 - **Reports:** a kill is announced in chat to the team of the player who placed it, and the player who launched the missile is told that it was shot down.
 - Look: a base (the block) and a head drawn by `client.InterceptorRenderer`: a yoke that turns and a pod that tilts in it, with the tip of a rocket in every loaded tube. Waiting, it looks around slowly; without power, rockets or sky, or after an EMP, it hangs its head, so attackers can see that an EMP worked. Its rockets leave smoke trails that hang in the sky for a few seconds.
@@ -510,70 +538,87 @@ Decided in D60–D74. As in Phase 2, the numbers below are first defaults, *prov
 
 ### 6b.2 Resources (D69)
 
-Each ore has a stone and a deepslate variant and drops a raw item (Fortune works like on vanilla ores). All items get `c:` tags (`c:ores/aluminum`, `c:raw_materials/aluminum`, `c:ingots/aluminum`, `c:dusts/…`), so aluminum or niter from other mods works in our recipes and ours in theirs (D47).
+Each ore has a stone and a deepslate variant and drops a raw item (Fortune works like on vanilla ores). All items get `c:` tags (`c:ores/aluminum`, `c:raw_materials/aluminum`, `c:ingots/aluminum`, `c:dusts/…`), so aluminum or niter from other mods works in our recipes and ours in theirs.
 
 | Ore | Drops | Where | Processed into |
 |---|---|---|---|
-| Bauxite | raw bauxite | everywhere, y −16 to 112 (most around 48), about as common as copper: 16 veins of up to 10 per chunk | aluminum ingot (furnace), aluminum dust (crusher, 2 per raw) |
-| Niter | 2–4 niter | everywhere, y 0 to 80, 8 veins of up to 8 per chunk | used as is: the oxidizer for rocket fuel and ammo |
-| Rare earth | raw rare earth | **only in mountain biomes** (`c:is_mountain`), y −32 to 160 so it also shows in the mountains themselves, 8 veins of up to 7 per chunk (about 5 blocks per chunk) | rare earth dust (crusher, 2 per raw) |
-| Lithium | raw lithium | **only in desert and badlands biomes** (`c:is_desert`, `c:is_badlands`), y −32 to 64, 3 veins of up to 7 per chunk (about 10 blocks per chunk) | lithium ingot (furnace), lithium dust (crusher) |
+| Bauxite | raw bauxite | everywhere, y −16 to 112 (most around 48), about as common as copper: 16 veins of up to 10 per chunk | aluminum ingot (furnace), aluminum dust |
+| Niter | 2–4 niter | everywhere, y 0 to 80, 8 veins of up to 8 per chunk | used as is: the oxidizer for rocket fuel, ammo and gunpowder |
+| Rare earth | raw rare earth | **only in mountain biomes** (`c:is_mountain`), y −32 to 160 so it also shows in the mountains themselves, 8 veins of up to 7 per chunk (about 5 blocks per chunk) | rare earth dust |
+| Lithium | raw lithium | **only in desert and badlands biomes** (`c:is_desert`, `c:is_badlands`), y −32 to 64, 3 veins of up to 7 per chunk (about 10 blocks per chunk) | lithium ingot (furnace), lithium dust (Mekanism's) |
 
-Bauxite and niter need a stone pickaxe, rare earth and lithium an iron one. Raw bauxite and raw lithium (and the ores and dusts) smelt into ingots; raw rare earth is only ground in the crusher (M13). Where an ore generates is the biome tag `fusionfactions:has_ore/<ore>`, which a datapack can change.
+Bauxite and niter need a stone pickaxe, rare earth and lithium an iron one. Raw bauxite and raw lithium (and the ores and dusts) smelt into ingots; raw rare earth is only ground. Where an ore generates is the biome tag `fusionfactions:has_ore/<ore>`, which a datapack can change.
 
-Silicon comes from vanilla materials: the crusher grinds nether quartz into 2 silicon dust (sand into 1, slowly), which smelts into silicon.
+**Mekanism's machines** process all of it (D92; recipes `fusionfactions:mekanism/…`, generated by `ModRecipeProvider`):
+
+| Machine | Does |
+|---|---|
+| Enrichment chamber | an ore block → 2 dust, 3 raw → 4 dust (Mekanism's usual rates); niter ore → 6 niter |
+| Crusher | aluminum or lithium ingot → dust |
+| Metallurgic infuser | quartz dust + 20 mB carbon, or sand + 40 mB carbon → silicon; aluminum dust + 20 mB niter → 2 rocket fuel |
+| Chemical oxidizer, or directly in a machine's slot | niter → 10 mB niter, a chemical of ours (`registry.ModChemicals`) |
+| Pressurized reaction chamber | rocket fuel + 100 mB ethene + 100 mB oxygen → composite fuel |
+
+**Lithium** (D92): there is only one lithium dust, Mekanism's. Ours turns into it (registry alias). Mekanism makes it from salt water anywhere, which would have emptied the deserts of their point, so the crystallizer recipe is switched off. Lithium gas from salt water still feeds fusion reactors.
+
+**Gunpowder** (D92): 3 niter + sulfur dust + charcoal → 4. Mekanism's recipes from flint and from sulfur spikes are switched off: with them, 9 cobblestone made a block of TNT.
 
 **Existing worlds:** ores only generate in chunks generated after the update. A server that has explored the area around spawn has to explore further out, or reset parts of the map.
 
 ### 6b.3 Power (D66, D67, D59 amended)
 
-- **Combustion generator:** burns furnace fuels into FE, 40 FE/t, for as long as a furnace would burn them. Coal lasts 1600 ticks (64k FE); rocket fuel (M13) will burn four times as long. Buffer 100k FE. It pauses while its buffer is full, so no fuel is wasted, and pushes up to 2000 FE/t into the blocks around it. A menu shows the fuel, the flame, its output and its energy.
+- **Combustion generator:** burns furnace fuels into FE, 40 FE/t, for as long as a furnace would burn them. Coal lasts 1600 ticks (64k FE); rocket fuel burns four times as long. Buffer 100k FE. It pauses while its buffer is full, so no fuel is wasted, and pushes up to 2000 FE/t into the blocks around it. A menu shows the fuel, the flame, its output and its energy.
 - **Solar panel:** a low panel; 8 FE/t under open sky by day (sky light 15, so glass is fine), half in rain, nothing at night. Buffer 10k FE; pushes into the blocks around it. Right click shows its output.
 - **FE cable:** one tier, connects automatically to cables and to any block with the energy capability (ours, Mekanism's, …), carries 2000 FE/t. Cables form a network; whatever is pushed into it is split evenly between the blocks on it that take FE, never back to the block it came from. Up to 4096 cables per network. Cables hold no FE.
 - **Charging station:** charges the FE item in its slot (the handheld radar, or any FE item from other mods) at 500 FE/t, from a 50k FE buffer. Hoppers can take items out once they are full.
 - `requirePower` now defaults to **true**: launchers, silo, radar, interceptor and all machines need FE. Existing config files keep their old value (`false`) until the admin changes it (`docs/SERVER.md` says so). The interceptor always needs FE (D66). Output, throughput and charging rate are in `[power]`.
 - Recipes (crafting table, so power comes before the machines): generator from iron, copper, a furnace and redstone; solar panel from glass panes, aluminum, a daylight detector and iron; 8 cables from copper and dried kelp; charging station from iron, copper, aluminum and a redstone block.
 
-### 6b.4 Machines (D70)
+### 6b.4 Machines (D70, D87, D92)
 
 Every machine is a block with a menu: input slots, an output slot, a progress arrow and an energy bar (50k FE buffer). It works only while powered (if `requirePower`), pausing without power. Hoppers and pipes insert from the top and sides and extract from the bottom; each input slot holds one kind of item, so a hopper can't fill every slot with the same thing. Machine recipes are datapack recipes (types `fusionfactions:crushing`, `mixing`, `fabricating`, `assembling`, generated with `runData`), so servers can change them.
 
-A recipe is shapeless: its inputs (with counts) can be in any input slots, and **nothing else may be in them**. So recipes differ in the kinds of items they take, not only in amounts (the barrel takes copper, the airframe doesn't). Changing the inputs to another recipe restarts the progress. The crusher, mixer and fabricator show their state in a readout; the assembler's 3×3 grid leaves no room, so its arrow's tooltip shows it.
+A recipe is shapeless: its inputs (with counts) can be in any input slots, and **nothing else may be in them**. So recipes differ in the kinds of items they take, not only in amounts (the barrel takes copper, the airframe doesn't). Changing the inputs to another recipe restarts the progress. **Recipe choice** (D87): the button in the assembler and the circuit fabricator lists their recipes. With one chosen, the machine builds only that, and hoppers and pipes only bring its ingredients, each into one slot; "Anything that fits" is the old behavior. JEI's transfer button switches the choice along. The crusher, mixer and fabricator show their state in a readout; the assembler's 3×3 grid leaves no room, so its arrow's tooltip shows it.
 
 | Machine | Does | FE/t, ticks |
 |---|---|---|
-| Crusher | raw bauxite, rare earth, lithium or their ore → 2 dusts; niter ore → 5 niter; quartz → 2 silicon dust; sand → 1 silicon dust (200 ticks); aluminum ingot → aluminum dust | 20, 100 |
-| Chemical mixer | 1 aluminum dust + 2 niter + 1 binder (slime ball or resin clump) → 2 rocket fuel | 40, 200 |
+| Crusher (*retired*) | raw bauxite, rare earth, lithium or their ore → 2 dusts; niter ore → 5 niter; quartz → 2 silicon dust; sand → 1 silicon dust (200 ticks); aluminum ingot → aluminum dust | 20, 100 |
+| Chemical mixer (*retired*) | 1 aluminum dust + 2 niter + 1 binder (slime ball or resin clump) → 2 rocket fuel | 40, 200 |
 | Circuit fabricator | silicon → 2 wafers; wafer + inputs → chip (below) | 60, 200 (wafers 100, advanced chip 300, military chip 400 at 100 FE/t) |
 | Assembler | builds missiles, rockets, interceptor rockets, the missile blocks and the weapons' parts from 3×3 inputs, like a powered crafting table with its own recipes | 40, 100 (missile blocks 200–300; missiles 80 FE/t, 200 / 400 ticks by tier) |
+
+**Retired** (D92): the crusher and the chemical mixer have no crafting recipe any more and are gone from the creative tab and JEI; their tooltips name the machine that took over. Placed ones keep working for one version, then they go, with silicon dust, which only they make.
 
 ### 6b.5 Materials (D71, D72)
 
 | Material | Recipe | Used for |
 |---|---|---|
 | Aluminum ingot / dust | bauxite, see 6b.2 | airframes, weapon barrels and grips, fuel |
-| Rocket fuel | chemical mixer | missiles, rockets, interceptor rockets; also generator fuel |
-| Silicon | silicon dust, smelted (`c:silicon`) | wafers |
+| Rocket fuel | metallurgic infuser: aluminum dust + niter → 2 | tier I missiles, rockets, interceptor rockets; also generator fuel |
+| Composite fuel | pressurized reaction chamber: rocket fuel + ethene + oxygen | tier II missiles (4 each) |
+| Silicon | metallurgic infuser: quartz dust or sand + carbon (`c:silicon`) | wafers |
 | Silicon wafer | circuit fabricator | chips |
-| Basic chip | fabricator: wafer + copper ingot + 2 redstone | tier I missiles, interceptor rockets, guided rockets, fusion core, designator |
-| Advanced chip | fabricator: basic chip + wafer + gold ingot + rare earth dust | tier II missiles, radar, launcher, handheld radar, implant |
-| Military chip | fabricator: advanced chip + 2 rare earth dust + diamond + lithium dust | silo controller (tier III missiles stay crate-only, D57) |
+| Basic chip | fabricator: wafer + basic control circuit + copper ingot | tier I missiles, interceptor rockets, guided rockets, fusion core, designator |
+| Advanced chip | fabricator: basic chip + advanced control circuit + gold ingot + rare earth dust | tier II missiles, radar, interceptor, launcher, tactical helmet, handheld radar, implant |
+| Military chip | fabricator: advanced chip + elite control circuit + 2 rare earth dust + lithium dust | silo controller (tier III missiles stay crate-only, D57) |
 | Battery | assembler: lithium ingot + copper ingot + redstone | handheld radar, guided rockets |
-| Airframe | assembler: 4 aluminum ingots + iron ingot | missiles (one per tier level), rockets |
+| Airframe | assembler: 4 aluminum ingots + steel ingot | missiles (one per tier level), rockets |
+
+The control circuits come from the tags `c:circuits/basic`, `/advanced` and `/elite`. Our chips aren't in these tags, or they would work as circuits in Mekanism's recipes.
 
 **Recipe changes (D72):**
 
-- **Missiles:** built in the assembler. Tier I: an airframe, 2 rocket fuel, a basic chip and the payload; tier II: 2 airframes, 4 rocket fuel, an advanced chip and a richer payload. Payloads I / II: explosive 2 / 4 TNT; breaching a diamond and TNT / 2 netherite scrap and 2 TNT; EMP 2 lightning rods / 2 lightning rods and 2 redstone blocks; incendiary 4 blaze powder and TNT / 4 blaze rods and 2 TNT. Tier III stays crate-only (D57) unless the owner decides otherwise.
-- **Missile blocks** (assembler): designator = spyglass, basic chip, 2 aluminum, redstone; launcher = 4 aluminum, 2 obsidian, an iron block, an advanced chip, a dispenser; 8 silo casing = 4 obsidian, 4 aluminum, an iron block; silo hatch = 2 casing, an iron trapdoor, 2 aluminum, redstone; silo controller = 2 casing, a launcher, a military chip, a redstone block; radar = 4 aluminum, a compass, 2 amethyst, an advanced chip, a redstone block; interceptor = 4 aluminum, 2 firework rockets, a dispenser, an advanced chip.
-- **Machines** (crafting table): crusher from iron, a grindstone, copper and a piston (no aluminum, so it can come first); chemical mixer from aluminum, glass, a cauldron, iron and a piston; circuit fabricator from aluminum, redstone, comparators, a diamond and iron; assembler from aluminum, pistons, a crafting table, iron and a redstone block.
+- **Missiles:** built in the assembler. Tier I: an airframe, 2 rocket fuel, a basic chip and the payload; tier II: 2 airframes, 4 composite fuel, an advanced chip and a richer payload. Payloads I / II: explosive 2 / 4 TNT; breaching a diamond and TNT / 2 netherite scrap and 2 TNT; EMP 2 lightning rods / 2 lightning rods and 2 redstone blocks; incendiary 4 blaze powder and TNT / 4 blaze rods and 2 TNT. Tier III stays crate-only (D57) unless the owner decides otherwise.
+- **Missile blocks** (assembler): designator = spyglass, basic chip, 2 aluminum, redstone; launcher = 4 aluminum, 2 obsidian, a steel casing, an advanced chip, a dispenser; 8 silo casing = 4 refined obsidian, 4 steel and 4 aluminum ingots (20 of each for a silo); silo hatch = 2 casing, an iron trapdoor, 2 aluminum, redstone; silo controller = 2 casing, a launcher, a military chip, a redstone block; radar = 4 aluminum, a compass, 2 amethyst, an advanced chip, a redstone block; interceptor = 4 aluminum, 2 firework rockets, a dispenser, an advanced chip.
+- **Machines** (crafting table): circuit fabricator from aluminum, redstone, comparators, a diamond and iron; assembler from aluminum, pistons, a crafting table, iron and a redstone block.
 - **Weapons, every part** (assembler): barrel = 2 aluminum + iron + copper; grip = 2 leather + aluminum; fusion core = basic chip + amethyst + aluminum; ammo (8) = copper ingot + niter + redstone, shapeless (niter replaces the gunpowder). Weapon recipes themselves stay as they are (built from the parts).
 
 ### 6b.6 Rocket launcher (D61–D65)
 
 - A seventh weapon, **legendary-crate-only** (like the sniper and gatling: 25% of legendary crates, on top of their other loot, M15). Its **rockets are their own ammo item** (D65, amends D20), built in the assembler from an airframe, rocket fuel, a basic chip, a battery and TNT → 4 rockets (60 FE/t, 200 ticks). Rockets stack to 16.
-- **Lock-on** (D61), decided by the server (`weapon.LockOn`): while a player aims down sights, the nearest other player within 96 blocks, within 5° of the crosshair (to their middle or their eyes) and in sight becomes the target. After 1.5 s of keeping them there the launcher locks on. Losing them for more than 0.5 s drops the target; the progress holds meanwhile. The shooter sees brackets close in on the target with "LOCKING n%" and hears beeps that speed up; once locked, red brackets, "LOCKED" and a fast tone. Only players can be locked on to.
+- **Lock-on** (D61), decided by the server (`weapon.LockOn`): while a player aims down sights, the nearest other player within 96 blocks, within 5° of the crosshair (to their middle or their eyes) and in sight becomes the target. After 1.5 s of keeping them there the launcher locks on. Losing them for more than 0.5 s drops the target; the progress holds meanwhile. The shooter sees brackets close in on the target with "LOCKING n%" and hears beeps that speed up; once locked, red brackets, "LOCKED" and a fast tone. Only players can be locked on to, and only those the shooter can hurt and see (D83): no team mates, creative or invisible players.
 - Fire with a lock: the rocket homes on that player, flying 1.5 blocks/tick and turning at most 6° per tick, so dodging sideways at the last moment or getting behind cover beats it. Without a lock it flies straight. It lives for 10 s and bursts when its fuel runs out. Firing leaves a back blast of smoke behind the shooter instead of a tracer.
-- **Blast:** entities only, no block damage (D64). 16 damage at the center, falling off over 3 blocks (measured to each entity's hitbox), reduced by cover like a vanilla explosion, and a push away from the center. Its own damage type `fusionfactions:rocket` (an explosion, so Blast Protection counts) with the shooter as the causing entity, so friendly fire rules apply. The shooter's own blast hurts them too.
+- **Blast:** entities only, no block damage (D64). 16 damage at the center, falling off over 3 blocks (measured to each entity's hitbox), reduced by cover like a vanilla explosion, and a push away from the center. Its own damage type `fusionfactions:rocket` (an explosion, so Blast Protection counts) with the shooter as the causing entity, so friendly fire rules apply. It ignores the short protection after a hit (D85). The shooter's own blast hurts them too.
 - Magazine 1, reload 3 s (60 ticks), one shot per second at most. Workbench fields: reload speed, range (on the launcher it raises the **lock range**, not the rocket's speed), sight. The sights sit on a rail on the seeker unit, left of the tube like on real launchers, so the tube doesn't fill the view while aiming. Third-person pose like the other weapons.
 - Lock-on numbers, the turn rate, the blast radius and the radar's use are in the synced config (`[rocketLauncher]`); the launcher's own stats (blast damage, magazine, reload, rocket speed and lifetime …) are in `[weapons.rocket_launcher]` like every weapon's (D75).
 
@@ -672,6 +717,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | Milestone | Deliverables |
 |---|---|
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
+| **M17 Mekanism and the review** *built 2026-12-23, waiting for the owner's playtest* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. On branch `m17-mekanism`. The version after it removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
 
 ---
 
@@ -848,6 +894,24 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Datagen:** `GatherDataEvent.createProvider` was renamed to `addProvider`, and `ModelProvider` now takes only `(PackOutput)`.
 - **JEI 32 on 26.4:** `jei-26.4-*` `32.5.0.14` required zero code changes to `client.compat.jei`, still initializes after `RecipesReceivedEvent`, and registers all 4 machine categories on a dedicated server.
 
+### Learned while building M17 (2026-12-23, verified against the 26.4.1 and Mekanism sources)
+
+- **Mixins:** `fusionfactions.mixins.json` is listed in `neoforge.mods.toml`; the names are readable, so there is no refmap. Mekanism's classes can be targets as well. `defaultRequire` 1 makes a mixin that no longer fits stop the game instead of doing nothing.
+- **Mouse buttons are numbered by SDL:** left is **1**, not 0. Use `InputConstants.MOUSE_BUTTON_LEFT`.
+- **Switching off another mod's recipe:** a file at the same path with `{"neoforge:conditions": [{"type": "neoforge:never"}]}`. Its unlock advancement is a hard reference to it, so that needs the same file, or the server refuses to start ("Unbound values in registry … recipe"). Our data files win because `neoforge.mods.toml` orders us `AFTER` Mekanism.
+- **Generated data that refers to another mod's datapack entries** (Mekanism's chemicals): look the key up while the world layer is built (`context.<Chemical>lookup(MekanismRegistries.Keys.CHEMICAL).getOrThrow(ChemicalIds.OXYGEN)`, `DataGenerators.chemicals`); the recipes built after it can then refer to it.
+- **Recipes that the recipe book can't show** should return `true` from `isSpecial()`, or the server logs a warning about each of them at the start.
+- **Container screens:** `SlotGroup` takes mouse clicks before the screen's own widgets, and the clicked slot is looked up after the click has been handled. A list drawn over slots has to take the click first and hide the slots (`Slot.isActive`).
+- **Held items are sent whole to every nearby client**, with all their components (`ClientboundSetEquipmentPacket`). What others shouldn't know (a designator's target, the rounds in a gun) has to be taken out there (`mixin.ClientboundSetEquipmentPacketMixin`).
+- **Shields:** `LivingShieldBlockEvent.shieldDamage()` is −1 as long as nobody has set it.
+- **Mekanism:**
+  - Machines refill from their slots, cables and neighbors within the same tick, so taking their energy away does nothing by itself (§6.6).
+  - Machines set by `/setblock` or `helper.setBlock` have no side settings, and larger machines lack their other parts: call the block's `setPlacedBy`. Personal storage is only placed while sneaking.
+  - What it does to a block when it is moved, mined or broken is decided by tags: `c:relocation_not_supported`, `mekanism:miner_blacklist`, `mekanism:cardboard_blacklist`, `c:teleporting_not_supported` (entities).
+  - Recipe builders for its machines are in `mekanism.api.datagen.recipe.builder` and need `unlockedBy`.
+  - Its generators give power only in front, the solar generator only below, the advanced solar and the wind generator on both sides.
+- **Dev server:** the whitelist is on by default since 26.4.1.
+
 ### Reference code
 
 - **Mekanism `26.4` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.4>. Real-world code for block entities, menus and screens, energy, models and data generation on 26.4.
@@ -967,6 +1031,15 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-19 | Minecraft 26.4, NeoForge 26.4.0.34-beta, JEI 32.5.0.14 | Owner asked to check status and update to Minecraft 26.4. Verified 26.3 baseline clean (56/56 game tests), then migrated to MC 26.4, NeoForge `26.4.0.34-beta`, ModDevGradle `2.0.151`, and JEI `32.5.0.14` (holding off on `26.4.1` because JEI `32.5.0.14` requires `[26.4]` strictly). Updated 44 Java files for 26.4 API changes (§9); zero deprecation warnings, all 348 datagen files byte-identical, all 56/56 game tests passing, dedicated server + offscreen client + live multiplayer join with JEI verified. Builds from 0.3.1 onward require Minecraft 26.4 and NeoForge `26.4.0.34-beta` or newer. | Owner |
 | 2026-12-19 | v0.3.1 | Merged `m16-silo-air-defense` and the Minecraft 26.4 migration into `main`, bumped version to `0.3.1`, and tagged `v0.3.1` (M16 silo salvos and air defense D78–D80, weapon config/pellets/sounds D75–D77, Minecraft 26.4). | Owner |
 | 2026-12-22 | Minecraft 26.4.1, NeoForge 26.4.1.5-beta, JEI 32.5.0.18, Gradle 9.9.4 | Owner asked to update everything. 26.4.1 is a hotfix: the code compiles unchanged without warnings, the generated data is identical and all 56 game tests pass. Builds from now on need Minecraft 26.4.1 and NeoForge `26.4.1.5-beta` or newer; the released 0.3.1 stays on 26.4. The CI uses the newest actions, with the Gradle action's open source cache (`cache-provider: basic`) instead of its closed-source default. | Owner |
+| 2026-12-23 | Review | The owner asked for a check of the whole project for bugs, security problems, performance and ideas. 126 findings, 97 of them checked a second time; all are fixed (branch `m17-mekanism`). The heavy ones: guns fired from behind a raised shield, crafting a gun destroyed the upgrade parts on the old one, missiles that hit the marked block hurt nobody, one press on Launch emptied a silo that was being refilled, the designator stopped the server for up to 0.2 s per click, cables next to a running generator got no power. | Owner / Agent |
+| 2026-12-23 | D82–D87 | Decided by the owner from the review's list. The shield costs 5 durability per bullet instead of the proposed 1. | Owner |
+| 2026-12-23 | Drops in the Nether | Dimensions with a roof get no supply drops, and launchers there say that missiles can't be launched in this dimension instead of "sky blocked". | Owner |
+| 2026-12-23 | Details of the fixes | `switchTicks` 8 and `startupSeconds` 30 are config options, as is the shield's durability. A chosen recipe is kept with the machine. Missile trails go out as one small packet per tick (`TrailPayload`), up to 512 blocks away. Idle machines look for a recipe once a second. Edits of the config apply as soon as the file is saved; the guide used to ask for a restart. *Provisional.* | Agent |
+| 2026-12-23 | D81 | Mekanism as a required dependency, built from source because nothing is published for 26.x. | Owner |
+| 2026-12-23 | D88–D91 | What has to come with Mekanism, or it would break parts of the game: suits that made players immune, a miner and a box that carried launchers away, EMPs without effect, storage deleted by missiles. | Owner |
+| 2026-12-23 | D88–D91 details | A MekaSuit absorbs 15% of a missile instead of the proposed 20%: at 20% its wearer survived a direct tier I hit. The miner leaves all our machines and all vanilla storage alone. Machines hit by a missile spill their items, but their upgrades, fluids and chemicals are lost. Items on the ground survive blasts, not fire. The matrix keeps its store during an EMP. *Provisional.* | Agent |
+| 2026-12-23 | D92 | One chain of materials with Mekanism; crusher and chemical mixer retire. | Owner |
+| 2026-12-23 | D92 details | Rates as in §6b.2–§6b.5. Salt water gives no lithium dust at all, instead of the proposed "less": fusion reactors burn the gas, so they don't need it. Raw ore gives 4 dust per 3 (2 each before), as for Mekanism's own metals, quartz 1 silicon instead of 2. Even the pistol now takes a control circuit, through the fusion core's basic chip. *Provisional* until the owner has played it. | Agent |
 
 ---
 
