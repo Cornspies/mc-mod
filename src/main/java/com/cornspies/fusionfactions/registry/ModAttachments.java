@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
+import com.cornspies.fusionfactions.compat.mekanism.TeleportLock;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.missile.EmpZone;
 import com.cornspies.fusionfactions.power.CableNetworks;
@@ -24,6 +25,10 @@ public final class ModAttachments {
     // A rocket launcher's lock-on (LockOn). Not saved.
     public static final Supplier<AttachmentType<LockOn.State>> LOCK_ON = ATTACHMENT_TYPES.register("lock_on",
             () -> AttachmentType.builder(LockOn.State::new).build());
+
+    // How long a player can't use Mekanism's teleporters after a fight (TeleportLock). Not saved.
+    public static final Supplier<AttachmentType<TeleportLock.Fight>> FIGHT = ATTACHMENT_TYPES.register("fight",
+            () -> AttachmentType.builder(TeleportLock.Fight::new).build());
 
     // Ticks a player has held a charged handheld radar since its last payment (HandheldRadarItem). Not saved.
     public static final Supplier<AttachmentType<Integer>> RADAR_TICKS = ATTACHMENT_TYPES.register("radar_ticks",

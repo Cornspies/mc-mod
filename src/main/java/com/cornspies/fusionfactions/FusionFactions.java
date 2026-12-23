@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 
 import com.cornspies.fusionfactions.command.Moderation;
 import com.cornspies.fusionfactions.command.ModCommands;
+import com.cornspies.fusionfactions.compat.mekanism.TeleportLock;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
@@ -127,6 +128,8 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(BattleReports::onDamage);
         NeoForge.EVENT_BUS.addListener(BattleReports::onDeath);
         NeoForge.EVENT_BUS.addListener(BattleReports::onLogin);
+        NeoForge.EVENT_BUS.addListener(TeleportLock::onDamage);
+        NeoForge.EVENT_BUS.addListener(TeleportLock::onTeleport);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onShieldBlock);
         NeoForge.EVENT_BUS.addListener(TacticalHelmetItem::onAnvilUpdate);

@@ -486,6 +486,9 @@
   "fusionfactions.configuration.teams": "Teams",
   "fusionfactions.configuration.playerTeams": "Players Can Make Teams",
   "fusionfactions.configuration.maxMembers": "Members per Team (0 = any number)",
+  "fusionfactions.configuration.combat": "Combat",
+  "fusionfactions.configuration.teleportLockSeconds": "Teleport Lock After a Fight (seconds, 0 = off)",
+  "fusionfactions.configuration.crateTeleportRadius": "No Teleports Around Supply Drops (blocks, 0 = off)",
   "commands.fusionfactions.goto": "Took %1$s to %2$s, %3$s, %4$s in %5$s.",
   "commands.fusionfactions.goto.hover": "Click to go there",
   "commands.fusionfactions.moderator.add": "%s can now use the moderator commands.",
@@ -561,5 +564,7 @@
   "fusionfactions.battle.count": "%1$sx %2$s",
   "fusionfactions.battle.hurt": "%1$s (%2$s damage)",
   "fusionfactions.battle.killed": "%s (killed)",
-  "fusionfactions.battle.away": "While you were away, %s ago:"
+  "fusionfactions.battle.away": "While you were away, %s ago:",
+  "fusionfactions.teleport.fight": "You can't teleport out of a fight. Wait %s.",
+  "fusionfactions.teleport.crate": "You can't teleport this close to a supply drop."
 }

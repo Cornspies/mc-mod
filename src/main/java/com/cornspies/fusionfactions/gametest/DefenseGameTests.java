@@ -80,7 +80,7 @@ public final class DefenseGameTests {
     }
 
     // Two missiles of one player are one report, for the attacker, the owner of the radar and, once they join, a member of
-    // the owner's team who wasn't there.
+    // the owner's team who wasn't there. The radar's owner also hears about the missiles of the tests around this one.
     private static void battleReport(GameTestHelper helper) {
         BlockPos top = MissileGameTests.platform(helper, 6, 6);
         helper.setBlock(top.above(), Blocks.CHEST);
@@ -94,15 +94,15 @@ public final class DefenseGameTests {
             MissileManager.launch(helper.getLevel(), MissileType.EXPLOSIVE, 1, helper.absolutePos(BlockPos.ZERO), helper.absolutePos(top), shooter);
         }
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(owner.wasTold("Battle Report"), "the owner should get a report"))
+                .thenWaitUntil(() -> helper.assertTrue(owner.wasTold("war_attacker attacked"), "the owner should get a report"))
                 .thenExecute(() -> {
-                    String report = owner.messages.stream().filter(message -> message.contains("Battle Report")).findFirst().orElseThrow();
-                    helper.assertTrue(report.contains("war_attacker") && report.contains("2x Explosive Missile I"), "it should say who fired what: " + report);
+                    String report = owner.messages.stream().filter(message -> message.contains("war_attacker attacked")).findFirst().orElseThrow();
+                    helper.assertTrue(report.contains("2x Explosive Missile I"), "it should say what was fired: " + report);
                     helper.assertTrue(report.contains("Hits: 2, shot down: 0"), "it should count the hits: " + report);
                     helper.assertTrue(report.contains("among them 1x Chest"), "it should name the chest: " + report);
-                    helper.assertValueEqual(attacker.count("Battle Report"), 1, "reports for the attacker");
+                    helper.assertValueEqual(attacker.count("war_attacker attacked"), 1, "reports for the attacker");
                     TestPlayer back = TestPlayers.joined(helper, "war_away", new BlockPos(40, 1, 38));
-                    helper.assertTrue(back.wasTold("While you were away") && back.count("Battle Report") == 1, "the member who was away should get it now");
+                    helper.assertTrue(back.wasTold("While you were away") && back.count("war_attacker attacked") == 1, "the member who was away should get it now");
                     back.leave();
                     attacker.leave();
                     Teams.disband(owner);
