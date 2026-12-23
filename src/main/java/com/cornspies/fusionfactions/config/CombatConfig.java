@@ -9,7 +9,7 @@ public final class CombatConfig {
 
     static void define(ModConfigSpec.Builder builder) {
         builder.comment("When nobody can teleport, neither with Mekanism (the teleporter, the portable one and the Meka-Tool's Teleportation Unit) nor",
-                "home with /ff team home. Ender pearls and other commands aren't affected.").push("combat");
+                "home with /ff home or /ff team home. Ender pearls and other commands aren't affected.").push("combat");
         teleportLockSeconds = builder
                 .comment("How long players can't teleport after they hurt another player or were hurt by one. 0 turns it off.")
                 .defineInRange("teleportLockSeconds", 15, 0, 300);

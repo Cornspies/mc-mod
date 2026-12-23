@@ -133,7 +133,7 @@ public final class MissileConfig {
                 .defineInRange("range", 256, 16, 4096);
         intruderRange = builder
                 .comment("How far a radar notices players of other teams, in blocks (horizontal, any height). It tells the team where they are, but",
-                        "not who. Other teams can't set a home there, either. 0 turns it off.")
+                        "not who. They can't set a home there, either. 0 turns it off.")
                 .defineInRange("intruderRange", 64, 0, 256);
         radarAreaSize = builder
                 .comment("Half the size of the square a radar reports as the launch area, in blocks. The launch spot is",

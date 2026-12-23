@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.home.Home;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -24,8 +25,7 @@ import net.minecraft.world.scores.PlayerTeam;
 public class TeamData extends SavedData {
     private static final Codec<TeamData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(Codec.STRING, NameAndId.CODEC).fieldOf("leaders").forGetter(data -> data.leaders),
-            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, TeamHomes.Home.CODEC)).optionalFieldOf("homes", Map.of())
-                    .forGetter(data -> Collections.unmodifiableMap(data.homes)))
+            Codec.unboundedMap(Codec.STRING, Home.MAP_CODEC).optionalFieldOf("homes", Map.of()).forGetter(data -> data.homes))
             .apply(instance, TeamData::new));
 
     public static final SavedDataType<TeamData> TYPE = new SavedDataType<>(FusionFactions.id("teams"), TeamData::new, CODEC);
@@ -33,19 +33,19 @@ public class TeamData extends SavedData {
     // By the team's name.
     private final Map<String, NameAndId> leaders;
     // By the team's name, then the home's.
-    private final Map<String, SortedMap<String, TeamHomes.Home>> homes = new HashMap<>();
+    private final Map<String, SortedMap<String, Home>> homes;
     // Not saved: open invitations, by the invited player, then the team's name, with the game time at which they end.
     final Map<UUID, Map<String, Long>> invitations = new HashMap<>();
-    // Not saved: the game time from which players can go home again.
-    final Map<UUID, Long> homeCooldowns = new HashMap<>();
+    // Not saved: the game time at which players last went to their team's home.
+    final Map<UUID, Long> lastTripsHome = new HashMap<>();
 
     private TeamData() {
         this(Map.of(), Map.of());
     }
 
-    private TeamData(Map<String, NameAndId> leaders, Map<String, Map<String, TeamHomes.Home>> homes) {
+    private TeamData(Map<String, NameAndId> leaders, Map<String, SortedMap<String, Home>> homes) {
         this.leaders = new HashMap<>(leaders);
-        homes.forEach((team, places) -> this.homes.put(team, new TreeMap<>(places)));
+        this.homes = new HashMap<>(homes);
     }
 
     public static TeamData get(MinecraftServer server) {
@@ -67,13 +67,13 @@ public class TeamData extends SavedData {
         this.setDirty();
     }
 
-    SortedMap<String, TeamHomes.Home> homes(PlayerTeam team) {
+    SortedMap<String, Home> homes(PlayerTeam team) {
         return Collections.unmodifiableSortedMap(this.homes.getOrDefault(team.getName(), Collections.emptySortedMap()));
     }
 
     // Null: the team has no home of that name any more.
-    void setHome(PlayerTeam team, String name, TeamHomes.@Nullable Home home) {
-        SortedMap<String, TeamHomes.Home> places = this.homes.computeIfAbsent(team.getName(), key -> new TreeMap<>());
+    void setHome(PlayerTeam team, String name, @Nullable Home home) {
+        SortedMap<String, Home> places = this.homes.computeIfAbsent(team.getName(), key -> new TreeMap<>());
         if (home == null) {
             places.remove(name);
         } else {

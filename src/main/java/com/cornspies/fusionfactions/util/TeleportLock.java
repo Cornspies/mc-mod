@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 // Nobody teleports out of a fight, and nobody comes to or leaves a supply crate that way (D100): crates are there to be fought
-// over on foot. Counts for Mekanism's teleporters (compat.mekanism.MekanismTeleports) and for going to the team's home
-// (team.TeamHomes), not for players in creative mode.
+// over on foot. Counts for Mekanism's teleporters (compat.mekanism.MekanismTeleports) and for going home (home.HomeTrip), not for
+// players in creative mode.
 public final class TeleportLock {
     // Game time until which a player is in a fight. Not saved, and gone after a death.
     public static final class Fight {

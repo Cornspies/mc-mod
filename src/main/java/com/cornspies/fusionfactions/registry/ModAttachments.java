@@ -5,9 +5,10 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.home.HomeTrip;
+import com.cornspies.fusionfactions.home.PlayerHomes;
 import com.cornspies.fusionfactions.missile.EmpZone;
 import com.cornspies.fusionfactions.power.CableNetworks;
-import com.cornspies.fusionfactions.team.TeamHomes;
 import com.cornspies.fusionfactions.util.TeleportLock;
 import com.cornspies.fusionfactions.weapon.LockOn;
 import com.cornspies.fusionfactions.weapon.Trigger;
@@ -31,9 +32,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<TeleportLock.Fight>> FIGHT = ATTACHMENT_TYPES.register("fight",
             () -> AttachmentType.builder(TeleportLock.Fight::new).build());
 
-    // Whether a player is waiting to go to their team's home (TeamHomes). Not saved.
-    public static final Supplier<AttachmentType<TeamHomes.State>> HOME_TRIP = ATTACHMENT_TYPES.register("home_trip",
-            () -> AttachmentType.builder(TeamHomes.State::new).build());
+    // Whether a player is waiting to go home (HomeTrip). Not saved.
+    public static final Supplier<AttachmentType<HomeTrip.State>> HOME_TRIP = ATTACHMENT_TYPES.register("home_trip",
+            () -> AttachmentType.builder(HomeTrip.State::new).build());
+
+    // A player's own homes (PlayerHomes). Saved, unless there is nothing to save, and kept after a death.
+    public static final Supplier<AttachmentType<PlayerHomes.Data>> HOMES = ATTACHMENT_TYPES.register("homes",
+            () -> AttachmentType.builder(() -> PlayerHomes.Data.NONE).serialize(PlayerHomes.Data.CODEC, data -> !data.equals(PlayerHomes.Data.NONE))
+                    .copyOnDeath().build());
 
     // Ticks a player has held a charged handheld radar since its last payment (HandheldRadarItem). Not saved.
     public static final Supplier<AttachmentType<Integer>> RADAR_TICKS = ATTACHMENT_TYPES.register("radar_ticks",

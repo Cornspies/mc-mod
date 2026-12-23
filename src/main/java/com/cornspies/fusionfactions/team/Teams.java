@@ -229,7 +229,7 @@ public final class Teams {
         return max > 0 && team.getPlayers().size() >= max;
     }
 
-    static long now(ServerPlayer player) {
+    private static long now(ServerPlayer player) {
         return player.level().getServer().overworld().getGameTime();
     }
 
