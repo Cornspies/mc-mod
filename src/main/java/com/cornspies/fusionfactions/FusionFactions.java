@@ -2,6 +2,8 @@ package com.cornspies.fusionfactions;
 
 import org.slf4j.Logger;
 
+import com.cornspies.fusionfactions.command.Moderation;
+import com.cornspies.fusionfactions.command.ModCommands;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
@@ -16,12 +18,12 @@ import com.cornspies.fusionfactions.gametest.ResourceGameTests;
 import com.cornspies.fusionfactions.gametest.RocketGameTests;
 import com.cornspies.fusionfactions.gametest.StorageGameTests;
 import com.cornspies.fusionfactions.gametest.SupplyDropGameTests;
+import com.cornspies.fusionfactions.gametest.TeamGameTests;
 import com.cornspies.fusionfactions.gametest.TriggerGameTests;
 import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponGameTests;
 import com.cornspies.fusionfactions.gear.TacticalHelmetItem;
-import com.cornspies.fusionfactions.missile.MissileCommands;
 import com.cornspies.fusionfactions.missile.MissileManager;
 import com.cornspies.fusionfactions.missile.RaidWindows;
 import com.cornspies.fusionfactions.registry.ModAttachments;
@@ -36,7 +38,6 @@ import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModMenuTypes;
 import com.cornspies.fusionfactions.registry.ModRecipes;
 import com.cornspies.fusionfactions.registry.ModSounds;
-import com.cornspies.fusionfactions.supplydrop.SupplyDropCommands;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropManager;
 import com.cornspies.fusionfactions.util.TrailPayload;
 import com.cornspies.fusionfactions.weapon.BulletEntity;
@@ -94,6 +95,7 @@ public class FusionFactions {
         MaterialGameTests.TEST_FUNCTIONS.register(modEventBus);
         EmpGameTests.TEST_FUNCTIONS.register(modEventBus);
         StorageGameTests.TEST_FUNCTIONS.register(modEventBus);
+        TeamGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);
@@ -112,9 +114,9 @@ public class FusionFactions {
         modEventBus.addListener(TrailPayload::register);
         modEventBus.addListener(WeaponGameTests::registerTests);
         NeoForge.EVENT_BUS.addListener(SupplyDropManager::onServerTick);
-        NeoForge.EVENT_BUS.addListener(SupplyDropCommands::register);
+        NeoForge.EVENT_BUS.addListener(ModCommands::register);
+        NeoForge.EVENT_BUS.addListener(Moderation::registerPermissions);
         NeoForge.EVENT_BUS.addListener(MissileManager::onServerTick);
-        NeoForge.EVENT_BUS.addListener(MissileCommands::register);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onShieldBlock);
         NeoForge.EVENT_BUS.addListener(TacticalHelmetItem::onAnvilUpdate);

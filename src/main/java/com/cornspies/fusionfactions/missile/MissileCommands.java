@@ -4,10 +4,10 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.command.GotoCommand;
+import com.cornspies.fusionfactions.command.Moderation;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
@@ -19,13 +19,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-// Admin commands, permission level 2 (DESIGN.md §6.10):
-//   /fusionfactions missile list | clear [<id>]
-//   /fusionfactions missile launch <type> <tier> <x z> [<from x z>]
+// For moderators (DESIGN.md §6.10):
+//   /ff missile list | clear [<id>]
+//   /ff missile launch <type> <tier> <x z> [<from x z>]
 public final class MissileCommands {
-    public static void register(RegisterCommandsEvent event) {
+    public static LiteralArgumentBuilder<CommandSourceStack> build() {
         LiteralArgumentBuilder<CommandSourceStack> launch = Commands.literal("launch");
         for (MissileType type : MissileType.values()) {
             launch.then(Commands.literal(type.getSerializedName())
@@ -38,14 +37,13 @@ public final class MissileCommands {
                                                     ColumnPosArgument.getColumnPos(context, "target"), ColumnPosArgument.getColumnPos(context, "from")))))));
         }
 
-        event.getDispatcher().register(Commands.literal(FusionFactions.MODID)
-                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("missile")
-                        .then(launch)
-                        .then(Commands.literal("list").executes(context -> list(context.getSource())))
-                        .then(Commands.literal("clear").executes(context -> clear(context.getSource()))
-                                .then(Commands.argument("id", IntegerArgument.integer(1))
-                                        .executes(context -> cancel(context.getSource(), IntegerArgument.getInteger(context, "id")))))));
+        return Commands.literal("missile")
+                .requires(Moderation.required())
+                .then(launch)
+                .then(Commands.literal("list").executes(context -> list(context.getSource())))
+                .then(Commands.literal("clear").executes(context -> clear(context.getSource()))
+                        .then(Commands.argument("id", IntegerArgument.integer(1))
+                                .executes(context -> cancel(context.getSource(), IntegerArgument.getInteger(context, "id")))));
     }
 
     // Ignores raid windows, range and power. Launches from the given column's surface, or from the source's position.
@@ -56,7 +54,7 @@ public final class MissileCommands {
         MissileFlight flight = MissileManager.launch(level, type, tier, launchPos, targetPos, Shooter.of(source.getEntity()));
         long seconds = (flight.impactTime() - flight.launchTime()) / 20;
         source.sendSuccess(() -> Component.translatable("commands.fusionfactions.missile.launch", flight.id(), missileName(flight),
-                position(targetPos), seconds), true);
+                GotoCommand.position(flight.dimension(), targetPos), seconds), true);
         return flight.id();
     }
 
@@ -79,7 +77,8 @@ public final class MissileCommands {
         for (MissileFlight flight : flights) {
             long seconds = Math.max(0, flight.impactTime() - now) / 20;
             source.sendSuccess(() -> Component.translatable("commands.fusionfactions.missile.list.entry", flight.id(), missileName(flight),
-                    position(flight.launchPos()), position(flight.target()), flight.dimension().identifier().toString(), seconds), false);
+                    GotoCommand.position(flight.dimension(), flight.launchPos()),
+                    GotoCommand.position(flight.dimension(), flight.target()), flight.dimension().identifier().toString(), seconds), false);
         }
         return flights.size();
     }
@@ -101,10 +100,6 @@ public final class MissileCommands {
 
     private static Component missileName(MissileFlight flight) {
         return Component.translatable("item.fusionfactions." + flight.type().getSerializedName() + "_missile_" + flight.tier());
-    }
-
-    private static Component position(BlockPos pos) {
-        return Component.translatable("commands.fusionfactions.drop.position", pos.getX(), pos.getY(), pos.getZ());
     }
 
     private MissileCommands() {

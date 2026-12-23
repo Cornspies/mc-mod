@@ -2,6 +2,8 @@ package com.cornspies.fusionfactions.missile;
 
 import java.util.Locale;
 
+import com.cornspies.fusionfactions.util.Durations;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
@@ -44,15 +46,8 @@ public record LaunchStatus(Check check, int value) {
     public Component message() {
         boolean noRaids = this.check == Check.RAID_WINDOW_CLOSED;
         return (noRaids && this.value == 0 ? Component.translatable(this.check.translationKey() + ".never")
-                : Component.translatable(this.check.translationKey(), noRaids ? duration(this.value) : this.value))
+                : Component.translatable(this.check.translationKey(), noRaids ? Durations.ofMinutes(this.value) : this.value))
                 .withStyle(this.isReady() ? ChatFormatting.GREEN : ChatFormatting.RED);
-    }
-
-    private static Component duration(int minutes) {
-        int hours = minutes / 60;
-        return hours >= 24 ? Component.translatable("fusionfactions.raid_wait.days", hours / 24, hours % 24)
-                : hours > 0 ? Component.translatable("fusionfactions.raid_wait.hours", hours, minutes % 60)
-                : Component.translatable("fusionfactions.raid_wait.minutes", minutes);
     }
 
     // Menus sync data slots as shorts.

@@ -94,6 +94,7 @@ public final class WeaponGameTests {
         functions.addAll(PowerGameTests.TESTS);
         functions.addAll(RocketGameTests.TESTS);
         functions.addAll(MekanismGameTests.TESTS);
+        functions.addAll(TeamGameTests.TESTS);
         for (DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> function : functions) {
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment, Level.OVERWORLD, Identifier.withDefaultNamespace("empty"),
                     MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, PADDING);

@@ -1,0 +1,37 @@
+package com.cornspies.fusionfactions.command;
+
+import java.util.List;
+
+import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.missile.MissileCommands;
+import com.cornspies.fusionfactions.supplydrop.SupplyDropCommands;
+import com.cornspies.fusionfactions.team.TeamCommands;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+// All commands of the mod, under /fusionfactions and, shorter, /ff. The root is open to everyone; every part checks for itself
+// who may use it: team is for players, the rest for moderators (Moderation).
+public final class ModCommands {
+    private static final List<String> NAMES = List.of(FusionFactions.MODID, "ff");
+
+    public static void register(RegisterCommandsEvent event) {
+        for (String name : NAMES) {
+            event.getDispatcher().register(tree(name));
+        }
+    }
+
+    public static LiteralArgumentBuilder<CommandSourceStack> tree(String name) {
+        return Commands.literal(name)
+                .then(TeamCommands.build())
+                .then(SupplyDropCommands.build())
+                .then(MissileCommands.build())
+                .then(GotoCommand.build())
+                .then(ModeratorCommands.build());
+    }
+
+    private ModCommands() {
+    }
+}

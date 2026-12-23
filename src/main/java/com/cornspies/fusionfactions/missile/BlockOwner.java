@@ -6,10 +6,11 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.util.PlayerNames;
+
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.ValueInput;
@@ -34,7 +35,7 @@ final class BlockOwner {
         if (this.id == null || this.name == null) {
             return List.of();
         }
-        PlayerTeam team = server.getScoreboard().getPlayersTeam(this.currentName(server));
+        PlayerTeam team = server.getScoreboard().getPlayersTeam(PlayerNames.current(server, this.id, this.name));
         List<ServerPlayer> result = new ArrayList<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (team != null ? team.getPlayers().contains(player.getScoreboardName()) : player.getUUID().equals(this.id)) {
@@ -42,12 +43,6 @@ final class BlockOwner {
             }
         }
         return result;
-    }
-
-    // Teams list their members by name, and players can change theirs.
-    private String currentName(MinecraftServer server) {
-        ServerPlayer player = server.getPlayerList().getPlayer(this.id);
-        return player != null ? player.getScoreboardName() : server.services().nameToIdCache().get(this.id).map(NameAndId::name).orElse(this.name);
     }
 
     void save(ValueOutput output) {
