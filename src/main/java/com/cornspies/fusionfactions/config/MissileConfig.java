@@ -16,6 +16,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MissileConfig {
     private static ModConfigSpec.ConfigValue<List<? extends String>> raidWindows;
     private static ModConfigSpec.ConfigValue<String> raidTimeZone;
+    private static ModConfigSpec.BooleanValue announceRaids;
     private static ModConfigSpec.BooleanValue requirePower;
     private static ModConfigSpec.ConfigValue<List<? extends Number>> range;
     private static ModConfigSpec.IntValue minRange;
@@ -60,6 +61,9 @@ public final class MissileConfig {
         raidTimeZone = builder
                 .comment("Time zone for raidWindows, e.g. Europe/Berlin or America/New_York. Empty: the server's time zone.")
                 .define("raidTimeZone", "");
+        announceRaids = builder
+                .comment("Tell everyone when raids open and close, and ten minutes before. /ff status always says it.")
+                .define("announceRaids", true);
         requirePower = builder
                 .comment("Whether launchers, silos, radars and machines need FE (Forge Energy) from generators and cables,",
                         "ours or another mod's. Interceptors always need FE. A config file from 0.2.0 or older keeps its old value (false).")
@@ -174,6 +178,10 @@ public final class MissileConfig {
 
     public static ZoneId raidTimeZone() {
         return RaidWindows.parseZone(get(raidTimeZone));
+    }
+
+    public static boolean announceRaids() {
+        return get(announceRaids);
     }
 
     public static boolean requirePower() {

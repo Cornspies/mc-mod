@@ -190,6 +190,7 @@
   "fusionfactions.configuration.missiles": "Missiles",
   "fusionfactions.configuration.raidWindows": "Raid Windows",
   "fusionfactions.configuration.raidTimeZone": "Raid Time Zone",
+  "fusionfactions.configuration.announceRaids": "Announce Raids",
   "fusionfactions.configuration.requirePower": "Require Power (FE)",
   "fusionfactions.configuration.minRange": "Minimum Range (blocks)",
   "fusionfactions.configuration.flightSpeed": "Flight Speed (blocks per second)",
@@ -515,5 +516,19 @@
   "fusionfactions.team.kicked": "%s was removed from the team.",
   "fusionfactions.team.you_were_kicked": "You were removed from the team %s.",
   "fusionfactions.team.new_leader": "%s leads the team now.",
-  "fusionfactions.team.disbanded": "The team %s was disbanded."
+  "fusionfactions.team.disbanded": "The team %s was disbanded.",
+  "container.fusionfactions.missile_launcher.status.raids_stopped": "A moderator has stopped raids",
+  "fusionfactions.raid.prefix": "[Raids]",
+  "fusionfactions.raid.open": "Raids are open.",
+  "fusionfactions.raid.open.until": "Raids are open for another %s.",
+  "fusionfactions.raid.closed": "Raids are closed.",
+  "fusionfactions.raid.closed.until": "Raids are closed. They open in %s.",
+  "fusionfactions.raid.soon.open": "Raids open in %s!",
+  "fusionfactions.raid.soon.close": "Raids close in %s.",
+  "commands.fusionfactions.raid.open": "Opened raids by hand: %s",
+  "commands.fusionfactions.raid.closed": "Stopped raids by hand: %s",
+  "commands.fusionfactions.raid.auto": "Raids go by the raid windows in the config: %s",
+  "commands.fusionfactions.status.drop.countdown": "A %1$s supply crate will drop %2$s in %3$s.",
+  "commands.fusionfactions.status.drop.falling": "A %1$s supply crate is falling %2$s.",
+  "commands.fusionfactions.status.drop.landed": "A %1$s supply crate is waiting %2$s, for another %3$s."
 }

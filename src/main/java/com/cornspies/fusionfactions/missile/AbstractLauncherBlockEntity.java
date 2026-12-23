@@ -1,9 +1,7 @@
 package com.cornspies.fusionfactions.missile;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -199,10 +197,9 @@ public abstract class AbstractLauncherBlockEntity extends BaseContainerBlockEnti
             if (cooldown > 0) {
                 return new LaunchStatus(LaunchStatus.Check.COOLDOWN, (int) ((cooldown + 19) / 20));
             }
-            Optional<Duration> untilOpen = RaidWindows.untilOpen(RaidWindows.configured(), RaidWindows.now());
-            if (untilOpen.isPresent()) {
-                // 0 if none ever opens.
-                return new LaunchStatus(LaunchStatus.Check.RAID_WINDOW_CLOSED, (int) ((untilOpen.get().toSeconds() + 59) / 60));
+            LaunchStatus raids = Raids.launchStatus(level.getServer());
+            if (!raids.isReady()) {
+                return raids;
             }
         }
         // A full buffer is always enough to start, however expensive the config makes launches. After that, only the next

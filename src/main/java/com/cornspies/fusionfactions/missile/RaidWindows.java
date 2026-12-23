@@ -42,8 +42,18 @@ public final class RaidWindows {
             }
             return this.days.contains(day) && !clock.isBefore(this.start) && clock.isBefore(this.end);
         }
+
+        // When the window that contains this time ends. Always later, also on the night the clocks are changed.
+        private ZonedDateTime endAfter(ZonedDateTime time) {
+            LocalTime clock = time.toLocalTime();
+            boolean nextDay = !this.end.isAfter(this.start) && this.days.contains(time.getDayOfWeek()) && !clock.isBefore(this.start);
+            ZonedDateTime end = time.truncatedTo(ChronoUnit.DAYS).plusDays(nextDay ? 1 : 0).with(this.end);
+            return end.isAfter(time) ? end : time.plusMinutes(1);
+        }
     }
 
+    // The windows repeat every week: open for longer than that is open for good.
+    private static final int MAX_OPEN_DAYS = 8;
     private static final Window NEVER = new Window(Set.of(), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT);
     // Entries the log has already complained about.
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
@@ -177,6 +187,23 @@ public final class RaidWindows {
             }
         }
         return Optional.of(next == null ? Duration.ZERO : Duration.between(time, next));
+    }
+
+    // Time until no window is open any more, or empty if that never happens. Windows that follow each other, or overlap, count as
+    // one.
+    public static Optional<Duration> untilClose(List<Window> windows, ZonedDateTime time) {
+        if (windows.isEmpty()) {
+            return Optional.empty();
+        }
+        ZonedDateTime end = time;
+        while (isOpen(windows, end)) {
+            ZonedDateTime from = end;
+            end = windows.stream().filter(window -> window.contains(from)).map(window -> window.endAfter(from)).max(ZonedDateTime::compareTo).orElseThrow();
+            if (end.isAfter(time.plusDays(MAX_OPEN_DAYS))) {
+                return Optional.empty();
+            }
+        }
+        return Optional.of(Duration.between(time, end));
     }
 
     // The configured time zone. Empty, or with a mistake in it: the server's own.

@@ -1,5 +1,8 @@
 package com.cornspies.fusionfactions.gametest;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -7,6 +10,9 @@ import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.command.ModCommands;
 import com.cornspies.fusionfactions.command.ModeratorData;
 import com.cornspies.fusionfactions.gametest.TestPlayers.TestPlayer;
+import com.cornspies.fusionfactions.missile.RaidData;
+import com.cornspies.fusionfactions.missile.Raids;
+import com.cornspies.fusionfactions.missile.RaidWindows;
 import com.cornspies.fusionfactions.team.Teams;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 
@@ -27,7 +33,8 @@ public final class TeamGameTests {
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("team_life", () -> TeamGameTests::teamLife),
             TEST_FUNCTIONS.register("team_leader_only", () -> TeamGameTests::leaderOnly),
-            TEST_FUNCTIONS.register("team_commands_without_op", () -> TeamGameTests::commandsWithoutOp));
+            TEST_FUNCTIONS.register("team_commands_without_op", () -> TeamGameTests::commandsWithoutOp),
+            TEST_FUNCTIONS.register("raid_switch", () -> TeamGameTests::raidSwitch));
 
     // From founding it to the last member leaving: only with an invitation, one team at a time, and the leader's place is handed on.
     private static void teamLife(GameTestHelper helper) {
@@ -107,6 +114,33 @@ public final class TeamGameTests {
             player.leave();
         }
         helper.succeed();
+    }
+
+    // A moderator can open or stop raids, for a while or for good, whatever the raid windows say (D96).
+    private static void raidSwitch(GameTestHelper helper) {
+        ZonedDateTime saturdayEvening = LocalDateTime.of(2026, 10, 10, 19, 30).atZone(ZoneOffset.UTC);
+        List<RaidWindows.Window> windows = List.of(RaidWindows.parse("SAT 18:00-23:00"));
+        RaidData data = RaidData.TYPE.constructor().get();
+        assertRaids(helper, data, windows, saturdayEvening, true, 210);
+        Raids.set(data, RaidData.Mode.CLOSED, 0, saturdayEvening);
+        assertRaids(helper, data, windows, saturdayEvening, false, 0);
+        Raids.set(data, RaidData.Mode.CLOSED, 60, saturdayEvening);
+        assertRaids(helper, data, windows, saturdayEvening, false, 60);
+        assertRaids(helper, data, windows, saturdayEvening.plusHours(1), true, 150);
+        // Opened by hand into the window: open until the window closes.
+        ZonedDateTime afternoon = saturdayEvening.withHour(17);
+        Raids.set(data, RaidData.Mode.OPEN, 60, afternoon);
+        assertRaids(helper, data, windows, afternoon, true, 330);
+        Raids.set(data, RaidData.Mode.AUTO, 0, afternoon);
+        assertRaids(helper, data, windows, afternoon, false, 30);
+        helper.succeed();
+    }
+
+    // Minutes until it changes, 0 for never.
+    private static void assertRaids(GameTestHelper helper, RaidData data, List<RaidWindows.Window> windows, ZonedDateTime time, boolean open, int minutes) {
+        Raids.State state = Raids.state(data, windows, time);
+        helper.assertValueEqual(state.open(), open, "raids open at " + time);
+        helper.assertValueEqual((int) state.changeMinutes(), minutes, "minutes until that changes at " + time);
     }
 
     private TeamGameTests() {

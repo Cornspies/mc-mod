@@ -16,6 +16,7 @@ import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
+import net.minecraft.server.level.ServerLevel;
 
 // For moderators (DESIGN.md §5.3):
 //   /ff drop now [<rarity>|random [<x z>]]
@@ -74,6 +75,20 @@ public final class SupplyDropCommands {
                     ServerConfig.MIN_PLAYERS_ONLINE.getAsInt(), server.getPlayerCount()), false);
         }
         return (int) Math.min(Integer.MAX_VALUE, Math.max(0, ticks / 20));
+    }
+
+    // For everyone (D95): what the announcements said, as precisely as they did.
+    public static void status(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        next(source);
+        long now = server.overworld().getGameTime();
+        for (ActiveDrop drop : SupplyDropData.get(server).drops()) {
+            ServerLevel level = server.getLevel(drop.dimension());
+            if (level != null) {
+                source.sendSuccess(() -> Component.translatable("commands.fusionfactions.status.drop." + drop.phase().getSerializedName(),
+                        drop.rarity().displayName(), DropAnnouncer.location(level, drop.position()), Durations.ofTicks(drop.phaseEndsAt() - now)), false);
+            }
+        }
     }
 
     private static int list(CommandSourceStack source) {

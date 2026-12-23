@@ -375,6 +375,17 @@ public final class MissileGameTests {
         helper.assertFalse(RaidWindows.isOpen(weekdays, saturdayEvening.withHour(21)), "Saturday is not a weekday");
         helper.assertTrue(RaidWindows.isOpen(weekdays, saturdayEvening.minusDays(1).withHour(21)), "Friday 21:30 is");
 
+        // How long a window stays open, also past midnight, and several that follow each other.
+        helper.assertValueEqual(RaidWindows.untilClose(saturday, saturdayEvening), Optional.of(Duration.ofMinutes(210)), "time until SAT 18:00-23:00 closes");
+        helper.assertValueEqual(RaidWindows.untilClose(overnight, saturdayEvening.minusDays(1).withHour(23)), Optional.of(Duration.ofMinutes(150)),
+                "time until FRI 22:00-02:00 closes, on Friday at 23:30");
+        helper.assertValueEqual(RaidWindows.untilClose(overnight, saturdayEvening.withHour(1)), Optional.of(Duration.ofMinutes(30)),
+                "time until it closes on Saturday at 01:30");
+        List<RaidWindows.Window> chain = List.of(RaidWindows.parse("SAT 18:00-20:00"), RaidWindows.parse("SAT 20:00-24:00"), RaidWindows.parse("SUN 00:00-01:00"));
+        helper.assertValueEqual(RaidWindows.untilClose(chain, saturdayEvening), Optional.of(Duration.ofMinutes(330)), "time until the last of three closes");
+        helper.assertValueEqual(RaidWindows.untilClose(List.of(RaidWindows.parse("DAILY 00:00-24:00")), saturdayEvening), Optional.<Duration>empty(),
+                "windows without a gap never close");
+
         helper.assertTrue(RaidWindows.isOpen(List.of(), saturdayEvening), "no windows means always open");
         helper.assertTrue(RaidWindows.parse("SAT 18-23") == null, "times need minutes");
         helper.assertTrue(RaidWindows.parse("XYZ 18:00-23:00") == null, "unknown day");

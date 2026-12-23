@@ -26,7 +26,8 @@ public record LaunchStatus(Check check, int value) {
         DISABLED,
         COUNTDOWN,
         LAUNCHING,
-        WRONG_DIMENSION;
+        WRONG_DIMENSION,
+        RAIDS_STOPPED;
 
         public String translationKey() {
             return "container.fusionfactions.missile_launcher.status." + this.name().toLowerCase(Locale.ROOT);
