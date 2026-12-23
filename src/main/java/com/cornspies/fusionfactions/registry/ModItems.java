@@ -119,6 +119,8 @@ public final class ModItems {
     public static final DeferredItem<Item> MILITARY_CHIP = ITEMS.registerSimpleItem("military_chip");
     public static final DeferredItem<Item> ROCKET_FUEL = ITEMS.registerSimpleItem("rocket_fuel", properties -> properties.component(DataComponents.COOKING_FUEL,
             new CookingFuel(new ResolvableInt.Constant(6400), ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER))));
+    // What tier II missiles burn (D92), from a Pressurized Reaction Chamber.
+    public static final DeferredItem<Item> COMPOSITE_FUEL = ITEMS.registerSimpleItem("composite_fuel");
     public static final DeferredItem<Item> BATTERY = ITEMS.registerSimpleItem("battery");
     public static final DeferredItem<Item> AIRFRAME = ITEMS.registerSimpleItem("airframe", properties -> properties.stacksTo(16));
 
@@ -145,7 +147,8 @@ public final class ModItems {
     public static final List<DeferredItem<BlockItem>> ORES = List.of(BAUXITE_ORE, DEEPSLATE_BAUXITE_ORE, NITER_ORE, DEEPSLATE_NITER_ORE, RARE_EARTH_ORE,
             DEEPSLATE_RARE_EARTH_ORE, LITHIUM_ORE, DEEPSLATE_LITHIUM_ORE);
     public static final List<DeferredItem<Item>> MATERIALS = List.of(RAW_BAUXITE, NITER, RAW_RARE_EARTH, RAW_LITHIUM, ALUMINUM_INGOT, LITHIUM_INGOT,
-            ALUMINUM_DUST, RARE_EARTH_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL, BATTERY, AIRFRAME);
+            ALUMINUM_DUST, RARE_EARTH_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL, COMPOSITE_FUEL, BATTERY,
+            AIRFRAME);
 
     // Movement speed while aiming down sights, as a share of walking speed.
     private static final float AIM_MOVE_SPEED = 0.8F;

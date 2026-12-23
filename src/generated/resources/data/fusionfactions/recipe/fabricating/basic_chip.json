@@ -7,11 +7,11 @@
     },
     {
       "count": 1,
-      "ingredient": "#c:ingots/copper"
+      "ingredient": "#c:circuits/basic"
     },
     {
-      "count": 2,
-      "ingredient": "#c:dusts/redstone"
+      "count": 1,
+      "ingredient": "#c:ingots/copper"
     }
   ],
   "result": {

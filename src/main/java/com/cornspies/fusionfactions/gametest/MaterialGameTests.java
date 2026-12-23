@@ -16,6 +16,7 @@ import mekanism.api.recipes.ItemStackToChemicalRecipe;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.registries.MekanismFluids;
 import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.base.TileEntityMekanism;
 
@@ -30,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -108,6 +110,12 @@ public final class MaterialGameTests {
         turnsInto(helper, MekanismRecipeType.CHEMICAL_CONVERSION.getRecipes(helper.getLevel()), ModItems.NITER, ModChemicals.NITER, 10);
         turnsInto(helper, MekanismRecipeType.OXIDIZING.getRecipes(helper.getLevel()), ModItems.NITER, ModChemicals.NITER, 10);
         infuse(helper, ModItems.ALUMINUM_DUST, ModChemicals.NITER, 20, ModItems.ROCKET_FUEL, 2);
+        ItemStack rocketFuel = new ItemStack(ModItems.ROCKET_FUEL.get());
+        FluidStack ethene = new FluidStack(MekanismFluids.ETHENE, 100);
+        ChemicalStack oxygen = chemical(helper, ChemicalIds.OXYGEN, 100);
+        expect(helper, MekanismRecipeType.REACTION.getRecipes(helper.getLevel()).stream().map(RecipeHolder::value)
+                .filter(recipe -> recipe.test(rocketFuel, ethene, oxygen)).map(recipe -> recipe.getOutput(rocketFuel, ethene, oxygen).item().create()),
+                "rocket fuel, ethene and oxygen", ModItems.COMPOSITE_FUEL, 1);
         helper.succeed();
     }
 

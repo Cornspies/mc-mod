@@ -1,0 +1,22 @@
+{
+  "type": "mekanism:reaction",
+  "chemical_input": {
+    "amount": 100,
+    "ingredient": "mekanism:oxygen"
+  },
+  "duration": 100,
+  "experience": 0.2,
+  "fluid_input": {
+    "amount": 100,
+    "ingredient": "#c:ethene"
+  },
+  "item_input": {
+    "count": 1,
+    "ingredient": "fusionfactions:rocket_fuel"
+  },
+  "output": {
+    "item": {
+      "id": "fusionfactions:composite_fuel"
+    }
+  }
+}

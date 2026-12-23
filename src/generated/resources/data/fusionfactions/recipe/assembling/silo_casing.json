@@ -3,15 +3,15 @@
   "inputs": [
     {
       "count": 4,
-      "ingredient": "#c:obsidians"
+      "ingredient": "#c:ingots/refined_obsidian"
+    },
+    {
+      "count": 4,
+      "ingredient": "#c:ingots/steel"
     },
     {
       "count": 4,
       "ingredient": "#c:ingots/aluminum"
-    },
-    {
-      "count": 1,
-      "ingredient": "#c:storage_blocks/iron"
     }
   ],
   "result": {

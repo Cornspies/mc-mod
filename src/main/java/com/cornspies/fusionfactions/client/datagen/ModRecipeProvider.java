@@ -15,16 +15,20 @@ import com.cornspies.fusionfactions.registry.ModTags;
 import mekanism.api.MekanismAPITags;
 import mekanism.api.MekanismRegistries;
 import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.chemical.ChemicalStackTemplate;
 import mekanism.api.datagen.recipe.MekanismRecipeBuilder;
 import mekanism.api.datagen.recipe.builder.ItemStackChemicalToItemStackRecipeBuilder;
 import mekanism.api.datagen.recipe.builder.ItemStackToChemicalRecipeBuilder;
 import mekanism.api.datagen.recipe.builder.ItemStackToItemStackRecipeBuilder;
+import mekanism.api.datagen.recipe.builder.PressurizedReactionRecipeBuilder;
 import mekanism.api.recipes.book.EnrichingBookCategory;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
 import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
+import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismItems;
+import mekanism.common.tags.MekanismTags;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.Criterion;
@@ -49,6 +53,7 @@ import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.Tags;
 
 // Recipes. Weapons (D27) are built from three parts (barrel, core, grip); the auto pistol and SMG are upgrades of the
@@ -58,10 +63,12 @@ import net.neoforged.neoforge.common.Tags;
 // required, its machines process the raw materials (D92).
 public class ModRecipeProvider extends RecipeProvider {
     private final HolderGetter<Chemical> chemicals;
+    private final HolderGetter<Fluid> fluids;
 
     public ModRecipeProvider(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
         super(recipes, advancements);
         this.chemicals = recipes.lookup(MekanismRegistries.Keys.CHEMICAL);
+        this.fluids = recipes.lookup(Registries.FLUID);
     }
 
     // A gun built from another gun and some parts. It keeps the old gun's upgrade parts (WeaponUpgradeRecipe).
@@ -236,6 +243,13 @@ public class ModRecipeProvider extends RecipeProvider {
         this.save(ItemStackToChemicalRecipeBuilder.oxidizing(this.item(niter, 1), infusedNiter), niter, 0.1F, "oxidizing/niter");
         this.infusing(c("dusts/aluminum"), IngredientCreatorAccess.chemicalStack().from(this.chemicals, ModChemicals.NITER, 20), ModItems.ROCKET_FUEL, 2, 0.1F,
                 "rocket_fuel");
+
+        // Tier II missiles burn a second fuel, bound with a plastic. Its ethene takes biofuel, a reaction chamber and a condenser:
+        // a chemical plant that raiders can find.
+        this.save(PressurizedReactionRecipeBuilder.reaction(IngredientCreatorAccess.item().from(ModItems.ROCKET_FUEL),
+                IngredientCreatorAccess.fluid().from(this.fluids, MekanismTags.Fluids.ETHENE, 100),
+                IngredientCreatorAccess.chemicalStack().from(this.chemicals, ChemicalIds.OXYGEN, 100), 100, new ItemStackTemplate(ModItems.COMPOSITE_FUEL.get())),
+                this.has(ModItems.ROCKET_FUEL.get()), 0.2F, "reaction/composite_fuel");
     }
 
     private void oreDust(String material, ItemLike dust, float experience) {
@@ -266,8 +280,12 @@ public class ModRecipeProvider extends RecipeProvider {
     // Saved as fusionfactions:mekanism/<recipe type>/<name>. The recipe shows up in the machine's recipe book once a player has the
     // item it takes.
     private void save(MekanismRecipeBuilder<?, ?, ?> recipe, TagKey<Item> input, float experience, String name) {
+        this.save(recipe, this.has(input), experience, name);
+    }
+
+    private void save(MekanismRecipeBuilder<?, ?, ?> recipe, Criterion<?> hasInput, float experience, String name) {
         recipe.experience(experience)
-                .unlockedBy("has_input", this.has(input))
+                .unlockedBy("has_input", hasInput)
                 .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id("mekanism/" + name)));
     }
 
@@ -298,38 +316,42 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(this.output, "rocket_fuel");
     }
 
-    // Circuit fabricator: wafers, and the three chips (D71), each built on the one before.
+    // Circuit fabricator: wafers, and the three chips (D71), each built on the one before and on a control circuit of Mekanism's
+    // (D92). The better ones need rare earth and lithium, the contested ores. The chips are no control circuits themselves
+    // (c:circuits), or they would be a way around osmium for all of Mekanism's machines.
     private void fabricating() {
         this.machine(Machine.CIRCUIT_FABRICATOR, ModItems.SILICON_WAFER.get(), 2).input(this.tag(c("silicon")), 1).ticks(100).save(this.output,
                 "silicon_wafer");
         this.machine(Machine.CIRCUIT_FABRICATOR, ModItems.BASIC_CHIP.get(), 1)
                 .input(ModItems.SILICON_WAFER.get())
+                .input(this.tag(c("circuits/basic")), 1)
                 .input(this.tag(Tags.Items.INGOTS_COPPER), 1)
-                .input(this.tag(Tags.Items.DUSTS_REDSTONE), 2)
                 .save(this.output, "basic_chip");
         this.machine(Machine.CIRCUIT_FABRICATOR, ModItems.ADVANCED_CHIP.get(), 1)
                 .input(ModItems.BASIC_CHIP.get())
-                .input(ModItems.SILICON_WAFER.get())
+                .input(this.tag(c("circuits/advanced")), 1)
                 .input(this.tag(Tags.Items.INGOTS_GOLD), 1)
                 .input(this.tag(c("dusts/rare_earth")), 1)
                 .ticks(300)
                 .save(this.output, "advanced_chip");
         this.machine(Machine.CIRCUIT_FABRICATOR, ModItems.MILITARY_CHIP.get(), 1)
                 .input(ModItems.ADVANCED_CHIP.get())
+                .input(this.tag(c("circuits/elite")), 1)
                 .input(this.tag(c("dusts/rare_earth")), 2)
-                .input(this.tag(Tags.Items.GEMS_DIAMOND), 1)
                 .input(this.tag(c("dusts/lithium")), 1)
                 .ticks(400)
                 .energy(100)
                 .save(this.output, "military_chip");
     }
 
-    // Assembler (D74): airframes and batteries, the weapons' parts, the missile blocks and the missiles.
+    // Assembler (D74): airframes and batteries, the weapons' parts, the missile blocks and the missiles. Airframes, the launcher
+    // and the silo take steel and refined obsidian, so they need Mekanism's machines (D92).
     private void assembling() {
         Ingredient aluminum = this.tag(ModTags.INGOTS_ALUMINUM);
         Ingredient iron = this.tag(Tags.Items.INGOTS_IRON);
+        Ingredient steel = this.tag(c("ingots/steel"));
         Ingredient redstone = this.tag(Tags.Items.DUSTS_REDSTONE);
-        this.machine(Machine.ASSEMBLER, ModItems.AIRFRAME.get(), 1).input(aluminum, 4).input(iron, 1).save(this.output, "airframe");
+        this.machine(Machine.ASSEMBLER, ModItems.AIRFRAME.get(), 1).input(aluminum, 4).input(steel, 1).save(this.output, "airframe");
         this.machine(Machine.ASSEMBLER, ModItems.BATTERY.get(), 1)
                 .input(this.tag(c("ingots/lithium")), 1)
                 .input(this.tag(Tags.Items.INGOTS_COPPER), 1)
@@ -361,15 +383,15 @@ public class ModRecipeProvider extends RecipeProvider {
         this.machine(Machine.ASSEMBLER, ModItems.MISSILE_LAUNCHER.get(), 1)
                 .input(aluminum, 4)
                 .input(this.tag(Tags.BlockItems.OBSIDIANS.item()), 2)
-                .input(this.tag(Tags.BlockItems.STORAGE_BLOCKS_IRON.item()), 1)
+                .input(MekanismBlocks.STEEL_CASING)
                 .input(ModItems.ADVANCED_CHIP.get())
                 .input(Items.DISPENSER)
                 .ticks(200)
                 .save(this.output, "missile_launcher");
         this.machine(Machine.ASSEMBLER, ModItems.SILO_CASING.get(), 8)
-                .input(this.tag(Tags.BlockItems.OBSIDIANS.item()), 4)
+                .input(this.tag(c("ingots/refined_obsidian")), 4)
+                .input(steel, 4)
                 .input(aluminum, 4)
-                .input(this.tag(Tags.BlockItems.STORAGE_BLOCKS_IRON.item()), 1)
                 .save(this.output, "silo_casing");
         this.machine(Machine.ASSEMBLER, ModItems.SILO_HATCH.get(), 1)
                 .input(ModItems.SILO_CASING.get(), 2)
@@ -463,12 +485,12 @@ public class ModRecipeProvider extends RecipeProvider {
         return new Payload(Ingredient.of(item), count);
     }
 
-    // Tier I: an airframe, 2 rocket fuel and a basic chip; tier II: 2 airframes, 4 rocket fuel and an advanced chip.
+    // Tier I: an airframe, 2 rocket fuel and a basic chip; tier II: 2 airframes, 4 composite fuel and an advanced chip.
     private void missile(MissileType type, List<Payload> tierOne, List<Payload> tierTwo) {
         for (int tier = 1; tier <= 2; tier++) {
             MachineRecipeBuilder builder = this.machine(Machine.ASSEMBLER, ModItems.missile(type, tier).get(), 1)
                     .input(ModItems.AIRFRAME.get(), tier)
-                    .input(ModItems.ROCKET_FUEL.get(), 2 * tier)
+                    .input(tier == 1 ? ModItems.ROCKET_FUEL.get() : ModItems.COMPOSITE_FUEL.get(), 2 * tier)
                     .input(ModItems.chip(tier))
                     .ticks(200 * tier)
                     .energy(80);

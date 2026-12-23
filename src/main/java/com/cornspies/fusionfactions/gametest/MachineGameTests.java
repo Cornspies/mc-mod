@@ -136,16 +136,26 @@ public final class MachineGameTests {
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.SILICON.get()), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
                 ModItems.SILICON_WAFER.get(), 2);
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.SILICON_WAFER.get()), new ItemStack(Items.COPPER_INGOT),
-                new ItemStack(Items.REDSTONE, 2), ItemStack.EMPTY), ModItems.BASIC_CHIP.get(), 1);
-        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(ModItems.SILICON_WAFER.get()),
+                new ItemStack(MekanismItems.BASIC_CONTROL_CIRCUIT.get()), ItemStack.EMPTY), ModItems.BASIC_CHIP.get(), 1);
+        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(MekanismItems.ADVANCED_CONTROL_CIRCUIT.get()),
                 new ItemStack(Items.GOLD_INGOT), new ItemStack(ModItems.RARE_EARTH_DUST.get())), ModItems.ADVANCED_CHIP.get(), 1);
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.ADVANCED_CHIP.get()), new ItemStack(ModItems.RARE_EARTH_DUST.get(), 2),
-                new ItemStack(Items.DIAMOND), new ItemStack(MekanismItems.LITHIUM_DUST.get())), ModItems.MILITARY_CHIP.get(), 1);
-        expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 4), new ItemStack(Items.IRON_INGOT)), ModItems.AIRFRAME.get(), 1);
+                new ItemStack(MekanismItems.ELITE_CONTROL_CIRCUIT.get()), new ItemStack(MekanismItems.LITHIUM_DUST.get())), ModItems.MILITARY_CHIP.get(), 1);
+        ItemStack steel = new ItemStack(MekanismItems.STEEL_INGOT.get());
+        expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 4), steel), ModItems.AIRFRAME.get(), 1);
+        expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 4), steel.copyWithCount(4),
+                new ItemStack(MekanismItems.REFINED_OBSIDIAN_INGOT.get(), 4)), ModItems.SILO_CASING.get(), 8);
+        // Tier II takes the better fuel.
+        for (Item fuel : List.of(ModItems.ROCKET_FUEL.get(), ModItems.COMPOSITE_FUEL.get())) {
+            ItemStack missile = recipe(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.AIRFRAME.get(), 2), new ItemStack(fuel, 4),
+                    new ItemStack(ModItems.ADVANCED_CHIP.get()), new ItemStack(Items.TNT, 4)));
+            helper.assertTrue(fuel == ModItems.ROCKET_FUEL.get() ? missile == null : missile != null && missile.is(ModItems.missile(MissileType.EXPLOSIVE, 2).get()),
+                    "a tier II missile with " + fuel + " should not be " + missile);
+        }
         expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(Items.AMETHYST_SHARD),
                 new ItemStack(ModItems.ALUMINUM_INGOT.get())), ModItems.FUSION_CORE.get(), 1);
         // Not enough of an input: no recipe.
-        helper.assertTrue(recipe(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 3), new ItemStack(Items.IRON_INGOT))) == null,
+        helper.assertTrue(recipe(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 3), steel)) == null,
                 "three aluminum should not make an airframe");
         helper.succeed();
     }

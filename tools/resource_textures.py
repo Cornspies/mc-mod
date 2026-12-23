@@ -25,6 +25,8 @@ PALETTES = {
     'wafer': {'o': (30, 34, 48), 'd': (50, 60, 90), 'm': (70, 85, 130), 'l': (110, 130, 190), 'h': (180, 200, 240)},
     'fuel': {'o': (40, 32, 28), 'h': (200, 200, 205), 'l': (170, 170, 175), 'm': (110, 110, 118), 'd': (70, 70, 78), 'x': (150, 150, 158),
              'y': (230, 140, 40)},
+    'composite': {'o': (32, 22, 44), 'h': (208, 182, 234), 'l': (164, 132, 200), 'm': (116, 80, 152), 'd': (80, 54, 110), 'x': (60, 42, 82),
+                  'y': (255, 196, 70), 'c': (186, 188, 198)},
     'battery': {'o': (30, 30, 34), '*': (232, 234, 238), '-': (182, 186, 194), '=': (122, 126, 134), 'H': (255, 210, 150), 'h': (226, 150, 80),
                 'm': (172, 102, 46), 'd': (112, 62, 28), 'K': (80, 82, 90), 'k': (38, 40, 46), 'x': (24, 25, 29), 'y': (255, 222, 64)},
     'airframe': {'o': (60, 66, 78), 'd': (130, 140, 155), 'm': (170, 180, 195), 'l': (205, 212, 224), 'h': (240, 244, 250), 'x': (110, 118, 132)},
@@ -228,6 +230,26 @@ WAFER = [
     '................',
 ]
 
+# Tier II missiles' fuel: a bigger drum with a cap and two bands.
+COMPOSITE_FUEL = [
+    '................',
+    '......occo......',
+    '....oooooooo....',
+    '...ohhhhhhllo...',
+    '...oxxxxxxxxo...',
+    '...oyyyyyyyyo...',
+    '...ohmmmmmmdo...',
+    '...olmmmmmmdo...',
+    '...olmmmmmmdo...',
+    '...olmmmmmmdo...',
+    '...olmmmmmmdo...',
+    '...oyyyyyyyyo...',
+    '...oxxxxxxxxo...',
+    '...oddddddddo...',
+    '....oooooooo....',
+    '................',
+]
+
 # A canister of solid propellant with a hazard label.
 FUEL = [
     '................',
@@ -293,6 +315,7 @@ ITEMS = {
     'silicon': (RAW, 'silicon'),
     'silicon_wafer': (WAFER, 'wafer'),
     'rocket_fuel': (FUEL, 'fuel'),
+    'composite_fuel': (COMPOSITE_FUEL, 'composite'),
     'battery': (BATTERY, 'battery'),
     'airframe': (AIRFRAME, 'airframe'),
     'raw_bauxite': (RAW, 'bauxite'),
