@@ -34,6 +34,7 @@ import com.cornspies.fusionfactions.registry.ModRecipes;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropCommands;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropManager;
+import com.cornspies.fusionfactions.util.TrailPayload;
 import com.cornspies.fusionfactions.weapon.BulletEntity;
 import com.cornspies.fusionfactions.weapon.GunshotPayload;
 import com.cornspies.fusionfactions.weapon.LockOn;
@@ -100,6 +101,7 @@ public class FusionFactions {
         modEventBus.addListener(TriggerPayload::register);
         modEventBus.addListener(LockStatePayload::register);
         modEventBus.addListener(ThreatPayload::register);
+        modEventBus.addListener(TrailPayload::register);
         modEventBus.addListener(WeaponGameTests::registerTests);
         NeoForge.EVENT_BUS.addListener(SupplyDropManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(SupplyDropCommands::register);

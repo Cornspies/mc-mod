@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.registry.ModSounds;
+import com.cornspies.fusionfactions.util.TrailPayload;
 import com.cornspies.fusionfactions.weapon.GuidedRocketEntity;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
@@ -34,8 +35,6 @@ public class InterceptorRocketEntity extends Projectile {
     private static final double MISS_MAX = 4.5;
     // Added to the time a rocket should need before its missile stops counting on it.
     private static final int FLIGHT_MARGIN_TICKS = 5;
-    // Blocks between smoke puffs of the trail.
-    private static final double TRAIL_SPACING = 0.8;
 
     private int targetId = -1;
     private float damage;
@@ -141,12 +140,7 @@ public class InterceptorRocketEntity extends Projectile {
 
     // One step, with smoke all along it: the trail hangs in the sky for a few seconds.
     private void fly(ServerLevel level, Vec3 step) {
-        int puffs = Math.max(1, (int) Math.ceil(step.length() / TRAIL_SPACING));
-        for (int i = 0; i < puffs; i++) {
-            Vec3 at = this.position().add(step.scale(i / (double) puffs));
-            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0.002);
-        }
-        level.sendParticles(ParticleTypes.FLAME, true, true, this.getX(), this.getY(), this.getZ(), 2, 0.05, 0.05, 0.05, 0.01);
+        TrailPayload.broadcast(level, TrailPayload.Style.INTERCEPTOR_ROCKET, this.position(), step);
         this.setPos(this.position().add(step));
         GuidedRocketEntity.faceAlong(this, step);
     }

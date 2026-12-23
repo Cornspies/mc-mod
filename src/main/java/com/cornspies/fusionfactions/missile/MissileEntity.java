@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
+import com.cornspies.fusionfactions.util.TrailPayload;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,8 +49,6 @@ public class MissileEntity extends Projectile {
     private static final double ASCENT_START_SPEED = 0.15;
     private static final double ASCENT_ACCELERATION = 1.1;
     private static final double ASCENT_MAX_SPEED = 4.0;
-    // Blocks between smoke puffs of the trail.
-    private static final double TRAIL_SPACING = 0.7;
 
     private static final EntityDataAccessor<Integer> DATA_TYPE = SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.INT);
@@ -58,7 +57,7 @@ public class MissileEntity extends Projectile {
     private int flightId = -1;
     // Only a missile on its way down can be shot (D53); set when it's spawned for the descent.
     private float health;
-    // It took a hit but survived it, and shows that.
+    // It took a hit but survived it: it burns and drags black smoke.
     private boolean damaged;
     // Interceptor rockets on their way to this missile, so interceptors don't all fire at the same one.
     private final List<Incoming> incoming = new ArrayList<>();
@@ -155,10 +154,8 @@ public class MissileEntity extends Projectile {
                 this.discard();
                 return;
             }
-            this.trail(level, descending, motion);
-            if (this.damaged) {
-                this.damageTrail(level);
-            }
+            Vec3 tail = descending ? this.position().add(0.0, MODEL_LENGTH, 0.0) : this.position();
+            TrailPayload.broadcast(level, this.damaged ? TrailPayload.Style.BURNING_MISSILE : TrailPayload.Style.MISSILE, tail, motion.reverse());
             if (descending) {
                 HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
                 if (hit.getType() != HitResult.Type.MISS) {
@@ -175,26 +172,6 @@ public class MissileEntity extends Projectile {
             }
         }
         this.setPos(this.position().add(motion));
-    }
-
-    // A smoke trail that can be seen from far away, with flames at the tail. Puffs along the whole step, so the
-    // trail has no gaps even when the missile moves several blocks per tick.
-    private void trail(ServerLevel level, boolean descending, Vec3 motion) {
-        double tailY = descending ? this.getY() + MODEL_LENGTH : this.getY();
-        double length = motion.length();
-        int puffs = Math.max(1, (int) Math.ceil(length / TRAIL_SPACING));
-        for (int i = 0; i < puffs; i++) {
-            double y = tailY - motion.y * i / puffs;
-            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, this.getX(), y, this.getZ(), 1, 0.1, 0.1, 0.1, 0.005);
-        }
-        level.sendParticles(ParticleTypes.FLAME, true, true, this.getX(), tailY, this.getZ(), 3, 0.08, 0.15, 0.08, 0.01);
-    }
-
-    // A missile that was hit but not brought down burns and drags black smoke.
-    private void damageTrail(ServerLevel level) {
-        double y = this.getY() + this.getBbHeight() * 0.6;
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, this.getX(), y, this.getZ(), 4, 0.25, 0.8, 0.25, 0.02);
-        level.sendParticles(ParticleTypes.FLAME, true, true, this.getX(), y, this.getZ(), 3, 0.3, 0.8, 0.3, 0.02);
     }
 
     @Override

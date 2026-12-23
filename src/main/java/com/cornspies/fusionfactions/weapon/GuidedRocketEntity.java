@@ -6,6 +6,7 @@ import com.cornspies.fusionfactions.config.RocketConfig;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.util.BlastPush;
+import com.cornspies.fusionfactions.util.TrailPayload;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -116,12 +117,7 @@ public class GuidedRocketEntity extends Projectile {
         }
         // The motor's flame and a smoke trail behind the rocket, which carry its visibility at range.
         Vec3 tail = this.position().subtract(movement.normalize().scale(0.4));
-        level.sendParticles(ParticleTypes.FLAME, true, true, tail.x, tail.y, tail.z, 1, 0.02, 0.02, 0.02, 0.0);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, tail.x, tail.y, tail.z, 1, 0.05, 0.05, 0.05, 0.0);
-        for (int i = 1; i <= 2; i++) {
-            Vec3 at = tail.subtract(movement.scale(i / 3.0));
-            level.sendParticles(ParticleTypes.SMOKE, true, true, at.x, at.y, at.z, 1, 0.04, 0.04, 0.04, 0.0);
-        }
+        TrailPayload.broadcast(level, TrailPayload.Style.GUIDED_ROCKET, tail, movement.reverse());
         this.setPos(this.position().add(movement));
         faceAlong(this, this.getDeltaMovement());
         // Where entities don't tick, it would hang in the air and fly on when somebody comes near.

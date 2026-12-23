@@ -43,6 +43,7 @@ public class FusionFactionsClient {
         modEventBus.addListener(SpinSounds::register);
         modEventBus.addListener(LockOnHud::register);
         modEventBus.addListener(ThreatWarningHud::register);
+        modEventBus.addListener(Trails::register);
         modEventBus.addListener(AimData::register);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onRecipesReceived);
         NeoForge.EVENT_BUS.addListener(ClientMachineRecipes::onLoggingOut);
