@@ -390,7 +390,7 @@
   "item.fusionfactions.battery": "Battery",
   "item.fusionfactions.airframe": "Airframe",
   "fusionfactions.machine.idle": "No recipe",
-  "fusionfactions.machine.waiting": "Waiting for ingredients",
+  "fusionfactions.machine.waiting": "Waiting for items",
   "fusionfactions.machine.any_recipe": "Anything that fits",
   "fusionfactions.machine.any_recipe.description": "Builds what the items in its slots make. With pipes, choose a recipe instead: then it builds nothing else.",
   "fusionfactions.machine.choose": "Click to choose what it builds",

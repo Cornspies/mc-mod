@@ -16,9 +16,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.narration.GroupNarration;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -50,6 +53,7 @@ public class ProcessingMachineScreen extends MachineScreen {
     private @Nullable RecipeButton choiceButton;
     private int shownChoice;
     private @Nullable ScrollableLayout list;
+    private boolean closeOnRelease;
 
     public ProcessingMachineScreen(Machine machine, MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, machine.id());
@@ -127,7 +131,7 @@ public class ProcessingMachineScreen extends MachineScreen {
         this.list.visitWidgets(this::addRenderableWidget);
         this.list.setTabGroup(BETWEEN_INPUT_OUTPUT_TAB_GROUP);
         this.list.allowTabNavigationInside(false);
-        this.menu.showSlots(false);
+        this.showSlots(false);
     }
 
     private RecipeButton listButton(int number, @Nullable MachineRecipe recipe) {
@@ -135,16 +139,41 @@ public class ProcessingMachineScreen extends MachineScreen {
         return new RecipeButton(0, 0, result, recipe == null ? Component.translatable("fusionfactions.machine.any_recipe") : result.getHoverName(),
                 () -> this.menu.data(CHOSEN) == number, () -> this.describe(recipe, false), () -> {
                     choose(this.menu, number);
-                    this.closeList();
+                    if (this.minecraft.getLastInputType().isMouse()) {
+                        this.closeOnRelease = true;
+                    } else {
+                        this.closeList();
+                    }
                 });
+    }
+
+    // Closing the list during the click would show the slots under it again, and the same click would go to one of them.
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        boolean handled = super.mouseReleased(event);
+        if (this.closeOnRelease) {
+            this.closeOnRelease = false;
+            this.closeList();
+        }
+        return handled;
     }
 
     private void closeList() {
         if (this.list != null) {
             this.list.visitWidgets(this::removeWidget);
             this.list = null;
-            this.menu.showSlots(true);
+            this.showSlots(true);
             this.showChoice();
+        }
+    }
+
+    // A group of slots takes the mouse even if all of its slots are hidden, so clicks on the list over it would get lost.
+    private void showSlots(boolean shown) {
+        this.menu.showSlots(shown);
+        for (GuiEventListener child : this.children()) {
+            if (child instanceof SlotGroup group) {
+                group.active = group.children().stream().anyMatch(widget -> widget.slot().isActive());
+            }
         }
     }
 
