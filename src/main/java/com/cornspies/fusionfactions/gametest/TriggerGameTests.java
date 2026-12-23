@@ -1,22 +1,28 @@
 package com.cornspies.fusionfactions.gametest;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.weapon.BulletEntity;
+import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 import com.cornspies.fusionfactions.weapon.Trigger;
 import com.cornspies.fusionfactions.weapon.WeaponItem;
 import com.cornspies.fusionfactions.weapon.WeaponStats;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -34,7 +40,8 @@ public final class TriggerGameTests {
             TEST_FUNCTIONS.register("quick_clicks_count", () -> TriggerGameTests::quickClicksCount),
             TEST_FUNCTIONS.register("pull_keeps_its_aim", () -> TriggerGameTests::pullKeepsItsAim),
             TEST_FUNCTIONS.register("switching_guns_is_no_faster", () -> TriggerGameTests::switchingGunsIsNoFaster),
-            TEST_FUNCTIONS.register("busy_off_hand_stops_firing", () -> TriggerGameTests::busyOffHandStopsFiring));
+            TEST_FUNCTIONS.register("busy_off_hand_stops_firing", () -> TriggerGameTests::busyOffHandStopsFiring),
+            TEST_FUNCTIONS.register("bullets_wear_shields_down", () -> TriggerGameTests::bulletsWearShieldsDown));
 
     // Holding the trigger of a semi-automatic weapon fires once; pulling it again fires again.
     private static void semiAutoFiresOncePerPull(GameTestHelper helper) {
@@ -170,6 +177,36 @@ public final class TriggerGameTests {
         player.stopUsingItem();
         Trigger.tick(player);
         helper.assertValueEqual(WeaponItem.getAmmo(player.getMainHandItem()), magazine - 1, "rounds after lowering the shield");
+        helper.succeed();
+    }
+
+    // Light bullets cost a shield 5 durability (D84), heavy ones what they do in vanilla. The one behind it isn't hurt.
+    private static void bulletsWearShieldsDown(GameTestHelper helper) {
+        // A mock server player has no connection and can't be hurt.
+        Player target = helper.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 position = helper.absoluteVec(new Vec3(0.5, 1.0, 0.5));
+        target.snapTo(position.x, position.y, position.z, 0.0F, 0.0F);
+        // New entities look in a random direction, and shields follow the head.
+        target.setYHeadRot(0.0F);
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        // Up at once.
+        BlocksAttacks blocking = shield.get(DataComponents.BLOCKS_ATTACKS);
+        shield.set(DataComponents.BLOCKS_ATTACKS, new BlocksAttacks(0.0F, blocking.disableCooldownScale(), blocking.damageReductions(), blocking.itemDamage(),
+                blocking.bypassedBy(), blocking.blockSound(), blocking.disableSound()));
+        target.setItemInHand(InteractionHand.MAIN_HAND, shield);
+        target.startUsingItem(InteractionHand.MAIN_HAND);
+        Player shooter = helper.makeMockServerPlayer(GameType.SURVIVAL);
+        BulletEntity bullet = new BulletEntity(ModEntityTypes.BULLET.get(), helper.getLevel());
+        bullet.setPos(position.add(0.0, 1.0, 2.0));
+        DamageSource source = helper.getLevel().damageSources().source(ModDamageTypes.BULLET, bullet, shooter);
+        int worn = 0;
+        for (Map.Entry<WeaponItem, Integer> gun : Map.of(ModItems.GATLING_GUN.get(), 5, ModItems.SHOTGUN.get(), 5, ModItems.PISTOL.get(), 7,
+                ModItems.SNIPER_RIFLE.get(), 19).entrySet()) {
+            target.hurtServer(helper.getLevel(), source, gun.getKey().baseStats().damage());
+            worn += gun.getValue();
+            helper.assertValueEqual(target.getMainHandItem().getDamageValue(), worn, "wear after a bullet from " + gun.getKey());
+        }
+        helper.assertValueEqual(target.getHealth(), target.getMaxHealth(), "health behind the shield");
         helper.succeed();
     }
 

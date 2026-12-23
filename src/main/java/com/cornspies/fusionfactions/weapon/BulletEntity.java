@@ -2,10 +2,12 @@ package com.cornspies.fusionfactions.weapon;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.config.WeaponConfig;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.registry.ModSounds;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -24,6 +26,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -242,12 +246,20 @@ public class BulletEntity extends Projectile {
         }
     }
 
-    // Vanilla doesn't wear a shield down for hits of less than 3 damage: it would hold off a gatling forever.
+    // Every bullet costs a shield some durability (D84). Vanilla doesn't count hits of less than 3 damage at all: a shield
+    // would hold off a gatling forever. Heavier hits cost what they do in vanilla.
     public static void onShieldBlock(LivingShieldBlockEvent event) {
-        if (event.getDamageSource().getDirectEntity() instanceof BulletEntity && event.getBlocked() && event.getBlockedDamage() > 0.0F
-                && event.shieldDamage() < 1) {
-            event.setShieldDamage(1);
+        if (!(event.getDamageSource().getDirectEntity() instanceof BulletEntity) || !event.getBlocked() || event.getBlockedDamage() <= 0.0F) {
+            return;
         }
+        int wear = event.shieldDamage();
+        // Negative: what the shield itself makes of the damage, unless another mod has set something else.
+        if (wear < 0) {
+            ItemStack shield = event.getEntity().getItemBlockingWith();
+            BlocksAttacks blocking = shield == null ? null : shield.get(DataComponents.BLOCKS_ATTACKS);
+            wear = blocking == null ? 0 : blocking.itemDamage().apply(event.getBlockedDamage());
+        }
+        event.setShieldDamage(Math.max(wear, WeaponConfig.shieldDurabilityPerBullet()));
     }
 
     // The pellet just stops; only underwater a few bubbles show where it hit.

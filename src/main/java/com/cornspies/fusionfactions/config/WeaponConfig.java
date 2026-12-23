@@ -145,14 +145,19 @@ public final class WeaponConfig {
 
     private static final Map<String, List<Setting>> SECTIONS = new HashMap<>();
     private static ModConfigSpec.IntValue switchTicks;
+    private static ModConfigSpec.IntValue shieldDurabilityPerBullet;
 
     static void define(ModConfigSpec.Builder builder) {
         builder.comment("Weapon stats, one section per weapon. Upgrade parts ([weaponUpgrades]) change them further.",
-                "Clients get the values when they join. Restart the server after editing.").push("weapons");
+                "Changes apply as soon as the file is saved, for connected players too.").push("weapons");
         switchTicks = builder
                 .comment("Ticks after a shot before a different kind of gun can fire (20 ticks = 1 second). Guns of the same kind share",
                         "their fire interval, so a hotbar full of shotguns fires no faster than one.")
                 .defineInRange("switchTicks", 8, 0, 1200);
+        shieldDurabilityPerBullet = builder
+                .comment("Durability every bullet costs the shield that stops it, at least (a shield has 336). Heavier hits cost more, as in",
+                        "vanilla. With 0, a shield stops bullets of less than 3 damage forever.")
+                .defineInRange("shieldDurabilityPerBullet", 5, 0, 1000);
         for (Map.Entry<String, WeaponStats> weapon : DEFAULTS.entrySet()) {
             WeaponStats defaults = weapon.getValue();
             List<Setting> settings = new ArrayList<>();
@@ -170,6 +175,10 @@ public final class WeaponConfig {
 
     public static int switchTicks() {
         return ServerConfig.SPEC.isLoaded() ? switchTicks.get() : switchTicks.getDefault();
+    }
+
+    public static int shieldDurabilityPerBullet() {
+        return ServerConfig.SPEC.isLoaded() ? shieldDurabilityPerBullet.get() : shieldDurabilityPerBullet.getDefault();
     }
 
     // A weapon's stats as the server configures them, before upgrades. Before the config is loaded (e.g. in the main

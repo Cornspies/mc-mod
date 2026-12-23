@@ -36,6 +36,7 @@
   "fusionfactions.configuration.rocket_launcher": "Rocket Launcher",
   "fusionfactions.configuration.weapons": "Weapon Stats",
   "fusionfactions.configuration.switchTicks": "Wait After Switching Guns (ticks)",
+  "fusionfactions.configuration.shieldDurabilityPerBullet": "Shield Durability per Bullet",
   "fusionfactions.configuration.heavyWeaponRecipes": "Heavy Weapon Recipes",
   "fusionfactions.configuration.pellets": "Pellets per Shot",
   "fusionfactions.configuration.magazineSize": "Magazine Size",

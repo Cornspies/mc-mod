@@ -103,7 +103,7 @@ public class SiloControllerBlockEntity extends AbstractLauncherBlockEntity {
         this.tickForming(level);
         if (this.formedHatch != null && level.getBlockEntity(this.formedHatch) instanceof SiloHatchBlockEntity hatch) {
             // Only while the doors are open: clients shouldn't know what a closed silo is about to fire.
-            this.showMissile = this.launch != null || hatch.getBlockState().getValue(SiloHatchBlock.OPEN) ? DOOR_TICKS : this.showMissile - 1;
+            this.showMissile = this.launch != null || hatch.getBlockState().getValue(SiloHatchBlock.OPEN) ? DOOR_TICKS : Math.max(0, this.showMissile - 1);
             List<MissileItem> missiles = this.showMissile > 0 ? this.missiles(this.launch == null ? 0 : this.launch.next) : List.of();
             hatch.show(level, missiles.isEmpty() ? null : missiles.getFirst(), this.launched);
         }
