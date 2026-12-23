@@ -70,7 +70,10 @@ Back up the world first. This update changes a lot.
 - **Missiles hurt people now.** Up to 0.3.1 a missile that hit the block it was aimed at did next to no damage to anyone around it. If they are too strong for your server, lower `explosivePower`, `breachingPower` and `incendiaryPower`.
 - **EMPs cut off all power** in their radius for a while, Mekanism's machines and generators included, and drain what players carry. `empDisableSeconds` counts for all of it now, not only for launchers, silos, radars and interceptors.
 - **Freshly placed launchers, silos, radars and interceptors wait** before they work, so breaking and placing one no longer clears its cooldown.
-- **New options** are added to your config file with their defaults: `[weapons] switchTicks` and `shieldDurabilityPerBullet`, `[missiles] startupSeconds` and `empGearDrainPercent`. The rocket launcher accepts upgrade parts now (`[weaponUpgrades.fields] rocket_launcher`).
+- **Supply crates have to be held:** a team has to stand around a crate for 30 seconds, without enemies nearby, before it opens. `[supplyCrates] holdSeconds = 0` brings back crates that open at once.
+- **Players can make their own teams** with `/ff team` (see [Teams](#teams-teams)). If you or another mod manage the teams, set `[teams] playerTeams = false`.
+- **Mekanism's teleporters don't work in a fight** and near a supply drop (see [Fights and teleporters](#fights-and-teleporters-combat)).
+- **New options** are added to your config file with their defaults: the sections `[teams]` and `[combat]`, `[supplyCrates] holdSeconds` and `holdRadius`, `[weapons] switchTicks` and `shieldDurabilityPerBullet`, `[missiles] startupSeconds`, `empGearDrainPercent`, `announceRaids`, `battleReports` and `radar.intruderRange`. The rocket launcher accepts upgrade parts now (`[weaponUpgrades.fields] rocket_launcher`).
 - **Edits of `fusionfactions-synced.toml` apply as soon as you save the file.** Earlier guides asked for a restart.
 
 ## Updating from 0.3.0
@@ -93,7 +96,7 @@ Back up the world first. This update changes a lot.
 
 | File | What's in it | When changes apply |
 |---|---|---|
-| `config/fusionfactions-synced.toml` | Supply crates, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
+| `config/fusionfactions-synced.toml` | Supply crates, teams, teleporters in fights, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
 | `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | At once when you save the file. |
 | `config/fusionfactions-startup.toml` | Heavy weapon recipes | Restart the server. Also applies to the whole server, not per world. |
 
@@ -111,11 +114,35 @@ Every option is commented in the file itself. Delete a file (or a section) to ge
 | `zoneRadius` | `250` | Crates land at most this many blocks from the center, on X and on Z (a square). |
 | `countdownSeconds` | `60` | Time between the announcement and the crate starting to fall. |
 | `despawnMinutes` | `30` | A landed crate that nobody empties disappears after this long, with its contents. |
+| `holdSeconds` | `30` | How long one team has to stand around a landed crate, without enemies nearby, before anyone can open it. `0`: crates open at once. |
+| `holdRadius` | `5` | How close to the crate they have to be, in blocks. |
 | `announcePrecision` | `EXACT` | `EXACT` coordinates, `ROUNDED` to 50 blocks, or `DIRECTION` (compass direction and rough distance from spawn). |
 | `dimension` | `minecraft:overworld` | Dimension crates drop in. Dimensions with a roof, like the Nether, get no crates. |
 | `rarityWeights.common` / `.rare` / `.legendary` | `60` / `30` / `10` | Relative chance of each crate rarity. `0` disables a rarity. |
 
+**Holding a crate:** a bar at the top of the screen shows everyone nearby who holds it and how long it still takes. An enemy in the circle stops the clock; if nobody is there it runs back, and if another team takes over it starts again. Players without a team hold it alone. Once a crate has been secured, anyone can open it. Players in creative mode can always open crates.
+
 Crates are unbreakable until emptied or despawned. While a crate is falling or waiting, its chunk is kept loaded.
+
+### Teams: `[teams]`
+
+Radar alerts, reports, friendly fire and holding a crate all go by vanilla's teams, which only operators can create with `/team`. With `/ff team` (or `/fusionfactions team`) players do it themselves; the commands are [below](#commands-for-players). Teams made this way have friendly fire off and are ordinary vanilla teams, so `/team` works on them too.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `playerTeams` | `true` | Whether players can make, join and leave teams. |
+| `maxMembers` | `0` | Most members a team can have. `0`: any number. |
+
+A team that an operator made with `/team` has no leader. Its members can leave it, and a moderator can give it a leader with `/ff team appoint <team> <player>`.
+
+### Fights and teleporters: `[combat]`
+
+This is about Mekanism's teleporters: the block, the portable one and the Meka-Tool's Teleportation Unit. Ender pearls and commands like `/home` aren't affected, nor are players in creative mode.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `teleportLockSeconds` | `15` | How long players can't teleport after they hurt another player or were hurt by one. `0`: off. |
+| `crateTeleportRadius` | `64` | Nobody can teleport from or to within this many blocks of a supply drop, from its announcement until the crate is gone. `0`: off. |
 
 ### Weapon stats: `[weapons]`
 
@@ -193,6 +220,8 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 |---|---|---|
 | `raidWindows` | `[]` | When missiles can be launched. Entries like `"SAT 18:00-23:00"`, `"MON-FRI 20:00-22:00"`, `"SAT,SUN 14:00-02:00"` or `"DAILY 20:00-22:00"`. An end before the start runs past midnight. Empty: any time. Missiles already in the air still land. |
 | `raidTimeZone` | `""` | Time zone for the raid windows, e.g. `Europe/Berlin`. Empty: the server's time zone. |
+| `announceRaids` | `true` | Tell everyone when raids open and close, and ten minutes before. |
+| `battleReports` | `true` | Tell both sides what an attack has done once it is over (see below). |
 | `requirePower` | `true` | Whether launchers, silos, radars and machines need FE, from our generators or any other mod's. Interceptors always need it. **A config file from 0.2.0 keeps `false`**: set it to `true` by hand to make power matter. |
 | `range` | `[500, 1000, 2000]` | Maximum distance to the target for missile tiers I, II and III, in blocks. |
 | `minRange` | `64` | Minimum distance to the target, in blocks. |
@@ -214,6 +243,7 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `incendiaryFireRadius` | `[6, 8, 10]` | Radius incendiary missiles set on fire, by tier. |
 | `missileHealth` | `[10, 20, 40]` | Health of a missile on its way down, by tier. Bullets and interceptors damage it. |
 | `radar.range` | `256` | How far a radar sees missiles (horizontal). |
+| `radar.intruderRange` | `64` | How far a radar notices players who aren't on its owner's team (horizontal). `0`: off. |
 | `radar.launchAreaSize` | `100` | Half the size of the square a radar reports as the launch area. |
 | `radar.energyPerTick` | `20` | FE a radar uses per tick, if `requirePower` is on. |
 | `interceptor.range` | `96` | How far an interceptor reaches. It needs open sky above it and a clear line of sight. |
@@ -234,6 +264,10 @@ Tier III missiles only come from legendary supply crates and need a **missile si
 A silo holds six missiles of any tier and fires all of them one after another, in the order of its slots, after a countdown that the launch button can also stop. A finished silo's blocks stand up to explosions like obsidian; only breaching missiles (and pickaxes) break them.
 
 **Counterplay.** A radar alerts the team of the player who placed it (their vanilla `/team`, or just them without one) about every missile that enters its range, with a launch area that contains the launch spot. It gives a redstone signal while it sees missiles. Interceptors turn towards missiles coming down near them and fire rockets that may miss, so a tier I or II missile rarely gets past one, but a tier III missile and a silo's salvo take several. They report their kills to the team of the player who placed them. Players can shoot missiles down with weapons, too.
+
+Shortly before a missile comes down, interceptors that can't fire at it (no rockets, no power, something above them, an EMP) tell their team so. A radar also reports players of other teams nearby, with distance and direction but without a name. Invisible players and those in creative mode go unnoticed.
+
+**Battle reports.** 15 seconds after the last missile of an attack, both sides read in the chat who fired what, how many missiles hit, what broke and who was hurt. The defenders are the teams whose radars or interceptors reach the place, and the teams of players who were hurt. Those who aren't online get the report when they join, up to five of them and for up to 14 days. **A base without a radar or an interceptor gets no report** if nobody was hurt, because the server can't know whose it is.
 
 Missiles in flight are saved with the world and keep flying after a restart. Their launch and target areas are kept loaded, and so are the radars and interceptors they concern, so all of it works with nobody nearby.
 
@@ -329,12 +363,33 @@ Default contents:
 
 Weapons in crates come loaded.
 
-## Admin commands
+## Commands for players
 
-Permission level 2 (operators).
+Every command also works with `/fusionfactions` instead of `/ff`.
 
 | Command | What it does |
 |---|---|
+| `/ff status` | When the next supply crate comes, where one is now, and whether raids are open. |
+| `/ff team create <name> [<color>]` | Founds a team, with you as its leader. |
+| `/ff team invite <player>` | Invites a player (leader). They have five minutes to accept, with a click in the chat or `/ff team join <team>`. |
+| `/ff team leave` | Leaves your team. If the leader leaves, another member takes their place. |
+| `/ff team kick <player>`, `leader <player>`, `color <color>`, `disband` | For the leader. |
+| `/ff team info [<team>]`, `/ff team list` | Who is in a team, and which teams there are. |
+
+`/tm <message>` is vanilla's team chat.
+
+## Moderator commands
+
+For operators (permission level 2) and for moderators. **Moderators** can use these commands, but none of vanilla's operator commands. An admin (permission level 3) appoints them with `/ff moderator add <player>`; `remove <player>` and `list` do the rest. With a permission mod, give them the permission `fusionfactions.moderate` instead.
+
+| Command | What it does |
+|---|---|
+| `/ff raid close [<minutes>]` | Stops raids at once, for that long or until you change it. Missiles in the air still land, and a silo finishes a salvo it has begun. |
+| `/ff raid open [<minutes>]` | Opens raids at once, whatever the raid windows say. |
+| `/ff raid auto` | Back to the raid windows. |
+| `/ff goto <dimension> <x> <y> <z>` | Takes you to a place. Click on the coordinates in a list of drops or missiles, then press Enter. |
+| `/ff team appoint <team> <player>` | Makes a member the leader of a team. |
+
 | `/fusionfactions drop now` | Drops a crate of a random rarity at a random spot in the zone, after the countdown. |
 | `/fusionfactions drop now <common\|rare\|legendary\|random> [<x> <z>]` | Same, with a chosen rarity and, optionally, a position. |
 | `/fusionfactions drop next` | Shows when the next automatic drop is due. |
@@ -349,10 +404,12 @@ Permission level 2 (operators).
 - **Left click** fires, **right click** (hold) aims down sights, **R** reloads, **Z** or the mouse wheel switches the sniper's zoom while scoped. Keys can be changed under Controls → Fusion Factions.
 - With a gun in hand, left click doesn't hit or break blocks. Guns don't fire while you hold up a shield or eat.
 - Shields stop bullets, but every bullet wears them down: a new one holds off a gatling gun for about three seconds.
+- Supply crates open once your team has stood around them for 30 seconds without enemies nearby. The bar at the top of the screen shows how long it still takes.
+- You can't use Mekanism's teleporters for 15 seconds after a fight, nor close to a supply drop.
 - Weapon damage counts as the shooter's attack, so vanilla team friendly-fire settings and PvP-protection mods apply. With friendly fire off, bullets fly through team mates. The rocket launcher never locks on to team mates.
 - Missiles: mark a target with the target designator (right click a block, up to 256 blocks away), put it and a missile into a missile launcher under open sky, and press Launch. Anyone can use any launcher. Explosive missiles blow craters, breaching missiles also break obsidian, EMP missiles cut off all power around them for 30 to 90 seconds and take part of the charge of what people there wear and carry (blocks of lead keep that out), incendiary missiles set fires.
 - Power: combustion generators burn anything a furnace burns, solar panels work by day. FE cables carry the power to launchers, radars, interceptors and machines, split evenly between them. Any mod's FE cables work too.
 - Production: Mekanism's enrichment chamber turns our ores into dust. Its metallurgic infuser makes silicon (quartz dust with carbon) and rocket fuel (aluminum dust with niter, which also burns well in generators). The circuit fabricator makes wafers and the three chips, which take Mekanism's control circuits, and the assembler builds airframes, batteries, weapon parts, missile blocks and missiles. Choose a recipe in the menu of these two if pipes feed them. Tier II missiles need composite fuel from a pressurized reaction chamber. Ammo is copper, niter and redstone at a crafting table.
 - Rocket launcher (from legendary crates): hold right click on a player to lock on (a tone, then brackets that close in and turn red), then left click. The rocket homes on them but turns slowly, so a sharp dodge or cover can beat it. It hurts players and mobs, never blocks. Rockets are its ammo, built in the assembler.
-- Lock warnings: only a tactical helmet with a threat-warning implant (installed at the weapon workbench, like an upgrade part) or a charged handheld radar held in either hand warns you that someone is locking on, has locked on, or that a rocket is coming, with tones and an arrow pointing at the threat. The radar is charged at the charging station. Without the gear, all you get is the rocket's sound and smoke.
+- Lock warnings: only a tactical helmet with a threat-warning implant (installed at the weapon workbench, like an upgrade part) or a charged handheld radar held in either hand warns you that someone is locking on, has locked on, or that a rocket is coming, with tones and an arrow pointing at the threat. The radar is charged at the charging station. A MekaSuit's helmet does the same with a Threat Warning Unit, built in the assembler from the implant and a module base, as long as the suit has power. Without the gear, all you get is the rocket's sound and smoke.
 - Defense: a radar alerts your `/team` in chat when a missile comes into its range, with the area it was launched from; its dish stops turning while it is shut down. Interceptors shoot down missiles coming down near them, one interceptor rocket per shot (built in the assembler; load them in the interceptor's menu or with a hopper), and a missile on its way down can be shot with any weapon.

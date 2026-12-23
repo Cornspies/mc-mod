@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); M17 (Mekanism, fixes) built, not released · **Last updated:** 2026-12-23
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); M17 (Mekanism, fixes) and M18 (teams, raids, fair fights) built, not released · **Last updated:** 2026-12-23
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -48,7 +48,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D10 | Name **Fusion Factions**, mod ID **`fusionfactions`**, Java package and group ID **`com.cornspies.fusionfactions`** | Was OD-01. |
 | D11 | License: **MIT** | Was OD-02. |
 | D12 | Crate schedule: **fixed interval** (default 90 min), only while at least `minPlayersOnline` players are online (default 2) | Was OD-15. Both values are config options. See §10 for how the player minimum is applied. |
-| D13 | Crate claim: **instant open** in v1 | Was OD-16. A capture timer is a v1.1 candidate. |
+| D13 | Crate claim: **instant open** in v1 | Was OD-16. **Replaced by D99:** crates have to be held. |
 | D14 | Announcement precision: **exact coordinates** by default | Was OD-14. Configurable (`announcePrecision`). |
 | D15 | **3 rarity tiers**: common / rare / legendary (blue / orange / red), weights 60 / 30 / 10 | Was OD-17. Weights are configurable. |
 | D16 | Drop zone: random X/Z within **±250 blocks of world spawn** (square) | Was OD-18. Configurable. |
@@ -60,7 +60,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D22 | Latency: **server authority plus a cosmetic client tracer** (muzzle flash, tracer, recoil) on the shooter's client | Was OD-12. **Amended by D76:** no muzzle flash or tracer any more; the client still plays the recoil and the fire sound right away. |
 | D23 | v1 roster: **pistol, auto pistol, SMG, shotgun, sniper rifle, gatling gun** | Was OD-03. Rocket launcher and grenades later. |
 | D24 | Damage is **rebalanced around vanilla armor, with partial armor piercing**: bullets ignore part of the armor | Was OD-06. Numbers are in §4.3 and §10. |
-| D25 | **Headshots do bonus damage** | Was OD-11. |
+| D25 | **Headshots do bonus damage** | Was OD-11. Amended by D103 for swimming and gliding players. |
 | D26 | Pistol, auto pistol, SMG and shotgun are **craftable**; the **sniper and gatling are crate-only** by default, with a config option to enable their recipes | Was OD-08. |
 | D27 | Recipes use **vanilla items plus our own parts** (barrel, core, grip) | Was OD-09. |
 | D28 | **Hip-fire** for all weapons; the **sniper has a zoom key** that cycles zoom levels | Was OD-10. Superseded by D38–D41. |
@@ -128,6 +128,19 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D90 | **A charged MekaSuit is very good armor, not immunity:** it absorbs 75% of what a bullet does after armor, 50% of a rocket and 15% of a missile, whose direct hit still kills | Owner, 2026-12-23. A data map (`data/mekanism/data_maps/damage_type/mekasuit_absorption.json`), so a datapack can change it. |
 | D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks but ores, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. |
 | D92 | **One chain of materials with Mekanism.** Our chips are built on its control circuits; airframes, launchers and silos need its steel and refined obsidian; tier II missiles burn a fuel from its reaction chamber. Our crusher and chemical mixer retire (placed ones work for one more version). Lithium dust only comes from ore, gunpowder from niter, sulfur and charcoal | Owner, 2026-12-23. Without it the dependency would have done nothing for the players. §6b.2–§6b.5. |
+| D93 | **Players make their own teams:** a command to found a team, invite, join, leave and lead. They are vanilla teams, like before | Owner, 2026-12-23. Radar alerts, reports and friendly fire go by vanilla teams, which only operators could create. §6c.1. |
+| D94 | **Battle reports:** once an attack is over, both sides are told who launched what, what was hit and broken and who was hurt; defenders who are away get it at their next login | Owner, 2026-12-23. §6.9. |
+| D95 | **The server announces raids** when they open and close, and **a status command** tells everyone when the next crate and the next raid come | Owner, 2026-12-23. §6.5, §6c.2. |
+| D96 | **A raid switch and moderators:** raids can be opened or stopped at once, coordinates in lists can be clicked, and our commands can be used without being an operator | Owner, 2026-12-23. §6c.2, §6c.3. |
+| D97 | **Air defense asks for help:** the team hears when an interceptor has no rockets, no power or a roof above it while a missile is coming | Owner, 2026-12-23. §6.9. |
+| D98 | **Intruder alarm:** radars also notice players of other teams nearby | Owner, 2026-12-23. §6.9. |
+| D99 | **Supply crates have to be held:** one opens after a team has stood next to it for 30 seconds; an enemy in the circle stops the clock | Owner, 2026-12-23. Replaces D13. §5.2. |
+| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. |
+| D101 | **A threat-warning unit for the MekaSuit's helmet**, the same as our implant | Owner, 2026-12-23. §6b.7. |
+| D102 | **Weapon tooltips show numbers:** damage, piercing, magazine and range | Owner, 2026-12-23. §4.2. |
+| D103 | **Against swimming and gliding players only the front counts as the head** | Owner, 2026-12-23. Before, most hits on them were headshots. §4.2. |
+| D104 | **One energy scale with Mekanism**, later | Owner, 2026-12-23: do it last, when Mekanism's numbers are final (its 10.8.0 release). OD-31. |
+| D105 | **The guide for players will be quests in FTB Quests**, once it is out for Minecraft 26.4.1 | Owner, 2026-12-23. OD-32. |
 
 ---
 
@@ -206,6 +219,8 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 - **HUD:** ammo counter while a weapon is held. The item durability bar shows the magazine level (Fusion Warfare did this).
 - **Knockback:** a per-weapon value (§4.3); knockback resistance reduces it. Armor that reduces or removes it is OD-30.
 - **Headshots** *(D25)* do 1.5× damage. A hit counts as a headshot if it lands no more than 0.3 blocks below the target's eyes. The shooter hears a hit marker on every hit, and a different one for headshots.
+  - Swimming, crawling and gliding players lie flat *(D103)*, so nearly every hit is at the height of their eyes. On them, only the front part of the hitbox counts: from a fifth of its width in front of the middle, in the direction they face.
+- **Tooltip** *(D102)*: damage (per pellet) and armor piercing, magazine and range (speed × lifetime), for the rocket launcher its blast damage and lock range. The numbers are this server's, with the installed parts.
 - **Armor piercing** *(D24)*: bullets ignore 30% of the armor's protection (the sniper 50%). Enchantments such as Protection and Projectile Protection still count in full.
 - **Aiming down sights** *(D38–D41)*: holding the use button (right click) aims. It is vanilla's item use, so the server knows who aims.
   - First person: the weapon moves from the hip to the middle of the view in 4 ticks, so the iron sights (or the sight) line up with the middle of the screen. The crosshair is hidden; the view zooms 1.1×, or by the sight (§4.5). Each shot kicks the weapon back a little.
@@ -341,10 +356,13 @@ A sniper headshot kills an unarmored or iron-armored player in one hit.
    - Loot comes from the loot table `fusionfactions:supply_crate/<rarity>`.
    - Show a visible marker (smoke or beam) until it's opened.
    - Announce the landing.
-7. **Claim and open** *(D13)*: anyone can open the crate as soon as it lands.
+7. **Hold and open** *(D99)*: a landed crate is locked until one side has held the area around it for `holdSeconds` (30), within `holdRadius` (5 blocks, 4 up and down).
+   - A side is a team, or a player without one. Two sides in the circle stop the clock. With nobody there it runs back; another side starts from the beginning (`supplydrop.CrateHold`).
+   - Everyone within 48 blocks sees a bar with who holds it and the seconds left, and a ring of particles shows the circle. Once it has been held, everybody is told, and anyone can open the crate.
+   - The clock isn't saved: a restart starts it again. Players in creative mode can always open a crate. With `holdSeconds = 0`, crates open at once (D13).
 8. **Clean up:** remove the crate when it's emptied or the despawn timer runs out *(default 30 min, like the original)*. Release the chunk ticket.
 
-### 5.3 Admin commands (permission level 2)
+### 5.3 Moderator commands (§6c.3)
 
 - `/fusionfactions drop now [<rarity>|random [<x z>]]` — force a drop now.
 - `/fusionfactions drop next` — show when the next drop is due.
@@ -358,6 +376,7 @@ A sniper headshot kills an unarmored or iron-armored player in one hit.
 - `zoneMode` (`SPAWN` / `CENTER`), `zoneCenterX`, `zoneCenterZ`, `zoneRadius`
 - `rarityWeights.common`, `.rare`, `.legendary`
 - `countdownSeconds`, `despawnMinutes`
+- `holdSeconds`, `holdRadius`
 - `announcePrecision`
 - `dimension`
 
@@ -428,7 +447,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 5. **Descent:** 10 s before impact the target chunks are force-loaded; 4 s before impact the missile appears 160 blocks above the target as an entity and falls onto it. It can be **shot**: health 10 / 20 / 40 by tier, bullets and interceptors damage it, and a missile destroyed in the air explodes harmlessly.
 6. **Impact:** it detonates on the first block or entity it touches (§6.6), then the tickets are released.
 
-**Raid windows** (D46): `raidWindows` is a list like `"SAT 18:00-23:00"` or `"DAILY 20:00-22:00"`, in the server's time zone (or `raidTimeZone`). Empty means always. The launcher shows when the next window opens.
+**Raid windows** (D46): `raidWindows` is a list like `"SAT 18:00-23:00"` or `"DAILY 20:00-22:00"`, in the server's time zone (or `raidTimeZone`). Empty means always. The launcher shows when the next window opens. The server tells everyone when raids open and close, and ten minutes before (D95, `announceRaids`). Moderators can open or stop raids at once (§6c.2).
 
 **Who did it:** the launching player is the causing entity of the missile's damage (custom damage type `fusionfactions:missile`), so kill messages and friendly-fire rules work as for weapons.
 
@@ -491,6 +510,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - A radar placed without a player (e.g. by a command) has no owner and alerts nobody; its menu still works. The launch area is the same for every radar, so two radars can't narrow it down.
 - It works with nobody near: a missile that comes in range loads it (D78, §6.5).
 - An EMP shuts it down like a launcher, and one that was just placed needs 30 s to start (D86).
+- **Intruders** (D98): while it works, it also notices players within `intruderRange` (64 blocks, horizontal) who aren't on its owner's team, and tells the team how far away and in which direction, but not who. Once per player until they have been gone for a minute, and at most one message every 30 s. Invisible, creative and spectating players go unnoticed. No redstone signal, which stays for missiles.
 - Look: a low housing with a scope screen and a dish on a mast. The dish turns while the radar is online (faster while it sees missiles) and stops without power or after an EMP, so attackers can see that an EMP worked.
 
 **Interceptor:**
@@ -499,6 +519,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - Every rocket **hits with a chance of 50%** and deals 10 damage, so tier I / II / III missiles take 1 / 2 / 4 hits. One that misses streaks past and bursts behind the missile. Rockets on their way count with the damage they can be expected to do, so several interceptors share the work and don't all fire at one missile. A missile that was hit but not brought down burns and drags black smoke.
 - It **needs open sky** above it (anything in the way counts, glass and leaves too), power (D66) and rockets; its menu says what is missing. One that was just placed needs 30 s to start (D86).
 - It works with nobody near: a missile loads the interceptors around its target (D78, §6.5).
+- **Asks for help** (D97): 6 s before a missile comes down in its range, an interceptor without rockets, power or open sky, or shut down by an EMP, tells its owner's team where it is and what is missing; at most once a minute.
 - **Reports:** a kill is announced in chat to the team of the player who placed it, and the player who launched the missile is told that it was shot down.
 - Look: a base (the block) and a head drawn by `client.InterceptorRenderer`: a yoke that turns and a pod that tilts in it, with the tip of a rocket in every loaded tube. Waiting, it looks around slowly; without power, rockets or sky, or after an EMP, it hangs its head, so attackers can see that an EMP worked. Its rockets leave smoke trails that hang in the sky for a few seconds.
 
@@ -514,7 +535,12 @@ How it plays out (measured on a test server, interceptors about 18 blocks from t
 
 **Shooting down:** weapon bullets damage a descending missile like any entity (sniper 18, pistol 6 …). Its hitbox is the drawn missile, about 5.5 blocks long. A missile destroyed in the air bursts harmlessly and its flight ends; the player who brought it down sees "Missile shot down!".
 
-### 6.10 Admin commands (permission level 2)
+**Battle reports** (D94, `missile.BattleReports`): the missiles that one player fires at one place (within 64 blocks of the first target), each less than 15 s after the last, are one battle. 15 s after its last missile both sides get the report in chat: who fired which missiles where, how many hit and how many were shot down, how many blocks broke (with up to five kinds that hold something, such as chests and machines), and who was hurt or killed.
+
+- The attacker's side is their team. The defenders are the teams of the players who placed the radars and interceptors that reach the place, and the teams of players who were hurt. A base without either gets no report if nobody was hurt: nothing says whose it is.
+- Defenders who aren't online get it when they join: at most five, for 14 days (`missile.BattleData`, SavedData).
+
+### 6.10 Moderator commands (§6c.3)
 
 - `/fusionfactions missile list`: missiles in flight, with launch spot, target and time to impact.
 - `/fusionfactions missile clear [<id>]`: removes all missiles in flight, or one.
@@ -629,6 +655,7 @@ The target only gets a warning if they have one of these:
 - **Tactical helmet** (D63): diamond-level protection (3 armor, 2 toughness, diamond durability, repaired with aluminum), built in the assembler from 3 aluminum, 2 diamonds, an advanced chip and a glass pane. It has one implant field at the weapon workbench, in the sight field's place; the weapons' fields are hidden while the helmet is in.
 - **Threat-warning implant:** built in the assembler from an advanced chip, a gold ingot, 2 redstone and an amethyst shard, installed into the tactical helmet at the workbench (and taken out again there). The helmet's tooltip says whether it has one.
 - **Handheld radar:** an FE item (100k FE), built in the assembler from an advanced chip, a battery, a compass, 2 aluminum and a glass pane, charged at the charging station (or any FE charger). Held in either hand with charge left it warns like the implant and uses 10 FE/t while held, taken once a second. Empty, it does nothing.
+- **Threat-warning unit** (D101): a module for the MekaSuit's helmet, built in the assembler from Mekanism's module base and our implant and installed at its modification station. It warns like the implant while it is switched on and the helmet has any charge (`compat.mekanism.MekaSuitModules`).
 - **The warning** (`weapon.LockWarning`, `client.ThreatWarningHud`): "LOCK WARNING" with a slow tone while someone is locking on, "LOCKED ON" with a faster tone once they have, "ROCKET INCOMING" flashing with a fast tone while a guided rocket homes on the player. An arrow around the crosshair points towards the shooter (or the rocket).
 
 Players without the gear get no warning: the rocket's sound and smoke trail are all they have.
@@ -642,6 +669,37 @@ Players without the gear get no warning: the rocket's sound and smoke trail are 
 ### 6b.9 Missile icons (D68)
 
 The 12 missile inventory icons are redrawn at **32×32** (`tools/missile_icons.py`) as pixel art in the style of vanilla items: a missile flying diagonally with a body in three flat tones and the type's band (as on the 3D model), the tier color on the nose and fins, one to three tier stripes and its flame, outlined in a darker shade of each color, and a round badge in the empty corner with a small pixel symbol for the type (explosive: blast, breaching: drill bit, EMP: lightning, incendiary: flame). The interceptor rocket's icon comes from the same script. Only the inventory icons change; the 3D model stays. (A first 64×64 version with smooth, supersampled edges looked too detailed next to vanilla items; the owner asked for 32×32 and a more Minecraft look.)
+
+---
+
+## 6c. Teams, raids and moderators
+
+Decided in D93–D100. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
+
+### 6c.1 Teams (D93)
+
+- `/ff team create <name> [<color>]`, `invite <player>`, `join <team>`, `leave`, `info`, `list`; for the leader also `kick`, `leader`, `color` and `disband`. `/ff` is short for `/fusionfactions`.
+- They are vanilla teams, so everything that goes by teams keeps working, and so do `/team` and `/tm`. We only store who leads them (`team.TeamData`).
+- New teams have friendly fire off. Founding one is announced to everyone.
+- Only the leader invites. An invitation lasts 5 minutes and is a message to click on. If the leader leaves, another member takes their place; the last member's leaving ends the team.
+- A team that an operator made has no leader: members can leave, and a moderator can appoint one.
+- `[teams]`: `playerTeams` (on) and `maxMembers` (0 = any number).
+
+### 6c.2 Raids and status (D95, D96)
+
+- `/ff raid open|close [<minutes>]` overrides the raid windows at once, for that long or until `/ff raid auto`. It is saved with the world (`missile.RaidData`). Missiles in the air still land and a salvo that has begun goes on; a silo that is still counting down stops.
+- `/ff status`, for everyone: the next crate, crates that are falling or waiting (as precisely as they were announced), and whether raids are open and until when.
+
+### 6c.3 Moderators (D96)
+
+- The commands for drops, missiles, raids and `goto` need the permission `fusionfactions.moderate`. Operators (level 2) have it, and so do the players on our own list, which admins (level 3) edit with `/ff moderator add|remove|list`. A permission mod can give it instead. Moderators get none of vanilla's operator commands.
+- Coordinates in the lists can be clicked. That puts `/ff goto …` into the chat line, as vanilla does with its own.
+
+### 6c.4 Fights and teleporters (D100)
+
+- For 15 s after hurting another player or being hurt by one, players can't use Mekanism's teleporters: the block, the portable one and the Meka-Tool's unit. This also counts for what they ride on.
+- Nothing teleports from or to within 64 blocks (horizontal) of a supply drop, from its announcement until the crate is gone.
+- Ender pearls, commands and players in creative mode aren't affected. `[combat]`, `compat.mekanism.TeleportLock`.
 
 ---
 
@@ -674,6 +732,8 @@ None open (D60–D74). Details in §6b are *provisional* (§10).
 | ID | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
 | OD-30 | Armor against weapons (owner wants it later; D9 had armor out of scope) | Armor that reduces or removes weapon knockback / also damage / enchantment instead of armor | — | Later |
+| OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000 | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final | Later |
+| OD-32 | A guide for players with FTB Quests (D105). Its newest NeoForge build is for 26.1.2 (2026-12-23) | — | Wait for its build for 26.4.1. It would be a new dependency, at least of the server's pack | Later |
 
 ---
 
@@ -718,6 +778,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 |---|---|
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
 | **M17 Mekanism and the review** *built 2026-12-23, waiting for the owner's playtest* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. On branch `m17-mekanism`. The version after it removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
+| **M18 Teams, raids and fair fights** *built 2026-12-23, waiting for the owner's playtest* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103); game tests. On branch `m18-teams-and-raids`, based on M17; both come out as one version. |
 
 ---
 
@@ -912,6 +973,15 @@ The supply crate comes first because it is self-contained and proves out the sha
   - Its generators give power only in front, the solar generator only below, the advanced solar and the wind generator on both sides.
 - **Dev server:** the whitelist is on by default since 26.4.1.
 
+### Learned while building M18 (2026-12-23, verified against the 26.4.1 and Mekanism sources)
+
+- **Commands:** `requires` only takes checks from `Commands.hasPermission(...)` or `PermissionAPI.requires(node)` ("Unsupported predicate" at the start otherwise). Suggestions of our own have to come from `SuggestionProviders.serverOnly(...)` ("Invalid suggestion type"). `SharedSuggestionProvider` is now `SuggestionContext`.
+- **Clickable commands:** `ClickEvent.RunCommand` with a command that needs a permission opens a warning on the client. Vanilla uses `SuggestCommand` for its coordinates.
+- **`PermissionNode`** default resolvers get a `PermissionSetSupplier`; that is where a list of our own can count.
+- **Online test players:** `PlayerList.placeNewPlayer` with a `Connection` in an `EmbeddedChannel` makes a player who is really online (`gametest.TestPlayers`). It needs `NetworkRegistry.configureMockConnection(connection)`, or sending our payloads crashes the server. Joining gives it the abilities of the server's game mode. It can't be hurt for the first 60 ticks, until the server stops waiting for its client to load.
+- **Mekanism modules:** a `ModuleData` in `MekanismRegistries.Keys.MODULES`, the data map `mekanism:supported_modules` for which gear takes it, `textures/item/module/<name>.png` in our namespace, and the texts `module.<namespace>.<name>` and `description.<namespace>.<name>`. The item is always `mekanism:module` with a component; `IModuleHelper.asTemplate` makes one for a recipe.
+- **Mekanism's teleports** post `MekanismTeleportEvent` (cancellable), not for passengers. The teleporter block posts it again every tick while somebody stands in it.
+
 ### Reference code
 
 - **Mekanism `26.4` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.4>. Real-world code for block entities, menus and screens, energy, models and data generation on 26.4.
@@ -1040,6 +1110,11 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-23 | D88–D91 details | A MekaSuit absorbs 15% of a missile instead of the proposed 20%: at 20% its wearer survived a direct tier I hit. The miner leaves all our machines and all vanilla storage alone. Machines hit by a missile spill their items, but their upgrades, fluids and chemicals are lost. Items on the ground survive blasts, not fire. The matrix keeps its store during an EMP. *Provisional.* | Agent |
 | 2026-12-23 | D92 | One chain of materials with Mekanism; crusher and chemical mixer retire. | Owner |
 | 2026-12-23 | D92 details | Rates as in §6b.2–§6b.5. Salt water gives no lithium dust at all, instead of the proposed "less": fusion reactors burn the gas, so they don't need it. Raw ore gives 4 dust per 3 (2 each before), as for Mekanism's own metals, quartz 1 silicon instead of 2. Even the pistol now takes a control circuit, through the fusion core's basic chip. *Provisional* until the owner has played it. | Agent |
+| 2026-12-23 | D93–D105 | Chosen by the owner from the review's list of ideas. The energy scale and the guide wait for other mods' releases. The fixes of M17 don't come out as a version of their own, but together with Mekanism. | Owner |
+| 2026-12-23 | D93, D96 details | `/ff` as a short form. Friendly fire is off in new teams and founding one is announced. Only the leader invites, for 5 minutes. Moderators are listed by admins (level 3) or a permission mod; they can appoint a leader for teams without one. Raid times by hand are durations. A horn sounds when raids open. *Provisional.* | Agent |
+| 2026-12-23 | D99 details | 5 blocks around the crate, 4 up and down; the clock runs back when nobody is there and isn't saved over a restart; creative players can always open; crates from before the update have to be held too. *Provisional.* | Agent |
+| 2026-12-23 | D94, D97, D98 details | Numbers in §6.9. Attackers read what they broke, containers included. The intruder alarm says where, not who, and spares invisible players. *Provisional.* | Agent |
+| 2026-12-23 | D100–D103 details | 15 s and 64 blocks; only Mekanism's teleporters; the unit costs a module base and an implant and uses no energy of its own; the head begins a fifth of the hitbox's width in front of the middle. *Provisional.* | Agent |
 
 ---
 
