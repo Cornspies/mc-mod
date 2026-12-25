@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; v0.5.0 built (homes of single players, M19 GregTech, M20 materials, warps, money and shops), not released yet · **Last updated:** 2026-12-25
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; v0.5.0 released (homes of single players, M19 GregTech, M20 materials, warps, money and shops), not playtested yet · **Last updated:** 2026-12-25
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -876,8 +876,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
 | **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. |
 | **M18 Teams, raids and fair fights** ✅ *done, released in v0.4.0 (2026-12-23)* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103), team homes (D106); game tests. |
-| **M19 GregTech** ✅ *done 2026-12-25, for v0.5.0* | GregTech, in the owner's port, as a required dependency built from source (D108); what has to come with it: the EMP (D109), its energy shields (D110) and its world accelerator (D111), storage in blasts and the Digital Miner (D88, D91); game tests. |
-| **M20 Materials, warps and shops** ✅ *done 2026-12-25, for v0.5.0* | The published Mekanism (D114); our ores, materials, crusher and chemical mixer are gone, missiles take GregTech's parts and guns don't (D115, D116); redstone blocks by hand (D117); GregTech's port from GitHub (D118); warps (D119), money (D120) and shops with terminals (D121); game tests. Not playtested yet. |
+| **M19 GregTech** ✅ *done, released in v0.5.0 (2026-12-25)* | GregTech, in the owner's port, as a required dependency built from source (D108); what has to come with it: the EMP (D109), its energy shields (D110) and its world accelerator (D111), storage in blasts and the Digital Miner (D88, D91); game tests. |
+| **M20 Materials, warps and shops** ✅ *done, released in v0.5.0 (2026-12-25)* | The published Mekanism (D114); our ores, materials, crusher and chemical mixer are gone, missiles take GregTech's parts and guns don't (D115, D116); redstone blocks by hand (D117); GregTech's port from GitHub (D118); warps (D119), money (D120) and shops with terminals (D121); game tests. Not playtested yet. |
 
 ---
 
@@ -1278,6 +1278,8 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-25 | D120, D121 | The owner wants a currency and a marketplace: players sell things of Minecraft's and of mods for money or win it in tournaments, and buy other things with it, such as parts for machines or tools for raiding. | Owner |
 | 2026-12-25 | D120 details | A number on an account instead of coins. Whole amounts, "Credits" by default, nobody starts with any. Players can pay each other. Operators give prizes, moderators can't. *Provisional.* | Agent |
 | 2026-12-25 | D121 details | Shops of the server, not of players. Offers are set in the game or in a file. Terminals can't be broken by players and work in the spawn protection. Shops only buy exactly what the offer shows, and never run out. *Provisional.* | Agent |
+| 2026-12-25 | D118 done | The port is on GitHub: `Cornspies/Gregtech`, `ModularUI` and `Registrate`, branch `port/26.4.1`. | Owner |
+| 2026-12-25 | v0.5.0 | The owner had the homes of single players, M19 and M20 merged into `main` and released as 0.5.0, before the playtest. What is *provisional* in them stays provisional. | Owner |
 
 ---
 
