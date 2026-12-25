@@ -49,8 +49,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class MachineGameTests {
     public static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, FusionFactions.MODID);
 
-    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> CRUSHER_GRINDS_BAUXITE =
-            TEST_FUNCTIONS.register("crusher_grinds_bauxite", () -> MachineGameTests::crusherGrindsBauxite);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MACHINES_NEED_POWER =
+            TEST_FUNCTIONS.register("machines_need_power", () -> MachineGameTests::machinesNeedPower);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ASSEMBLER_BUILDS_MISSILE =
             TEST_FUNCTIONS.register("assembler_builds_missile", () -> MachineGameTests::assemblerBuildsMissile);
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> MATERIAL_CHAIN =
@@ -70,7 +70,7 @@ public final class MachineGameTests {
     private static final int PADDING = 8;
 
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(CRUSHER_GRINDS_BAUXITE,
+        List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> functions = new ArrayList<>(List.of(MACHINES_NEED_POWER,
                 ASSEMBLER_BUILDS_MISSILE, MATERIAL_CHAIN, MACHINE_SLOTS, PIPES_REACH_SLOTS, CHOSEN_RECIPE_ONLY, RECIPE_BUTTONS));
         functions.addAll(MaterialGameTests.TESTS);
         for (var function : functions) {
@@ -85,23 +85,26 @@ public final class MachineGameTests {
         return helper.getBlockEntity(pos, ProcessingMachineBlockEntity.class);
     }
 
-    // A crusher turns one raw bauxite into two aluminum dust. Without power it waits, if power is required.
-    private static void crusherGrindsBauxite(GameTestHelper helper) {
-        ProcessingMachineBlockEntity crusher = place(helper, Machine.CRUSHER, new BlockPos(2, 1, 2));
-        crusher.setItem(0, new ItemStack(ModItems.RAW_BAUXITE.get(), 2));
-        int output = Machine.CRUSHER.inputCount();
+    // An assembler makes a grip and leaves what it doesn't need for it. Without power it waits, if power is required.
+    private static void machinesNeedPower(GameTestHelper helper) {
+        ProcessingMachineBlockEntity assembler = place(helper, Machine.ASSEMBLER, new BlockPos(2, 1, 2));
+        assembler.setItem(0, new ItemStack(Items.LEATHER, 3));
+        assembler.setItem(1, new ItemStack(ModItems.ALUMINUM_INGOT.get(), 2));
+        int output = Machine.ASSEMBLER.inputCount();
         helper.startSequence()
-                .thenExecuteAfter(20, () -> {
+                // Twice as long as a grip takes.
+                .thenExecuteAfter(200, () -> {
                     if (MissileConfig.requirePower()) {
-                        helper.assertTrue(crusher.getItem(output).isEmpty(), "a crusher without power should not work");
-                        helper.assertValueEqual(crusher.getItem(0).getCount(), 2, "raw bauxite left without power");
+                        helper.assertTrue(assembler.getItem(output).isEmpty(), "an assembler without power should not work");
+                        helper.assertValueEqual(assembler.getItem(0).getCount(), 3, "leather left without power");
                     }
-                    MissileGameTests.charge(crusher.energy(), 40_000);
+                    MissileGameTests.charge(assembler.energy(), 40_000);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(crusher.getItem(output).getCount() >= 2, "the crusher should have made aluminum dust"))
+                .thenWaitUntil(() -> helper.assertFalse(assembler.getItem(output).isEmpty(), "the assembler should have made a grip"))
                 .thenExecute(() -> {
-                    helper.assertTrue(crusher.getItem(output).is(ModItems.ALUMINUM_DUST.get()), "crusher output");
-                    helper.assertValueEqual(crusher.getItem(0).getCount(), 1, "raw bauxite left after one round");
+                    helper.assertTrue(assembler.getItem(output).is(ModItems.GRIP.get()), "assembler output");
+                    helper.assertValueEqual(assembler.getItem(0).getCount(), 1, "leather left after one round");
+                    helper.assertValueEqual(assembler.getItem(1).getCount(), 1, "metal left after one round");
                 })
                 .thenSucceed();
     }
@@ -128,11 +131,6 @@ public final class MachineGameTests {
 
     // Every step from ore to missile has a recipe in the right machine.
     private static void materialChain(GameTestHelper helper) {
-        expect(helper, Machine.CRUSHER, List.of(new ItemStack(Items.QUARTZ)), ModItems.SILICON_DUST.get(), 2);
-        expect(helper, Machine.CRUSHER, List.of(new ItemStack(ModItems.RAW_RARE_EARTH.get())), ModItems.RARE_EARTH_DUST.get(), 2);
-        expect(helper, Machine.CRUSHER, List.of(new ItemStack(ModItems.NITER_ORE.get())), ModItems.NITER.get(), 5);
-        expect(helper, Machine.CHEMICAL_MIXER, List.of(new ItemStack(ModItems.ALUMINUM_DUST.get()), new ItemStack(ModItems.NITER.get(), 2),
-                new ItemStack(Items.SLIME_BALL)), ModItems.ROCKET_FUEL.get(), 2);
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.SILICON.get()), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
                 ModItems.SILICON_WAFER.get(), 2);
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.SILICON_WAFER.get()), new ItemStack(Items.COPPER_INGOT),
@@ -179,23 +177,22 @@ public final class MachineGameTests {
 
     // Each input slot holds one kind of item, and nothing goes into the output slot.
     private static void machineSlots(GameTestHelper helper) {
-        ProcessingMachineBlockEntity mixer = place(helper, Machine.CHEMICAL_MIXER, new BlockPos(2, 1, 2));
-        mixer.setItem(0, new ItemStack(ModItems.NITER.get()));
-        helper.assertTrue(mixer.canPlaceItem(0, new ItemStack(ModItems.NITER.get())), "more niter should fit with the niter");
-        helper.assertFalse(mixer.canPlaceItem(1, new ItemStack(ModItems.NITER.get())), "niter should not go into a second slot");
-        helper.assertTrue(mixer.canPlaceItem(1, new ItemStack(Items.SLIME_BALL)), "another item should fit in another slot");
-        helper.assertFalse(mixer.canPlaceItem(Machine.CHEMICAL_MIXER.inputCount(), new ItemStack(ModItems.ROCKET_FUEL.get())), "nothing goes into the output");
+        ProcessingMachineBlockEntity fabricator = place(helper, Machine.CIRCUIT_FABRICATOR, new BlockPos(2, 1, 2));
+        fabricator.setItem(0, new ItemStack(Items.COPPER_INGOT));
+        helper.assertTrue(fabricator.canPlaceItem(0, new ItemStack(Items.COPPER_INGOT)), "more copper should fit with the copper");
+        helper.assertFalse(fabricator.canPlaceItem(1, new ItemStack(Items.COPPER_INGOT)), "copper should not go into a second slot");
+        helper.assertTrue(fabricator.canPlaceItem(1, new ItemStack(Items.GOLD_INGOT)), "another item should fit in another slot");
+        helper.assertFalse(fabricator.canPlaceItem(Machine.CIRCUIT_FABRICATOR.inputCount(), new ItemStack(ModItems.BASIC_CHIP.get())), "nothing goes into the output");
         helper.succeed();
     }
 
     // Other mods' pipes reach the slots of our blocks, by the same rules as hoppers.
     private static void pipesReachSlots(GameTestHelper helper) {
-        ProcessingMachineBlockEntity crusher = place(helper, Machine.CRUSHER, new BlockPos(1, 1, 1));
-        int output = Machine.CRUSHER.inputCount();
-        crusher.setItem(output, new ItemStack(ModItems.ALUMINUM_DUST.get(), 3));
-        helper.assertValueEqual(insert(helper, new BlockPos(1, 1, 1), Direction.UP, ModItems.RAW_BAUXITE.get(), 5), 5, "raw bauxite put into the crusher");
-        helper.assertValueEqual(extract(helper, new BlockPos(1, 1, 1), Direction.DOWN, ModItems.RAW_BAUXITE.get(), 5), 0, "raw bauxite taken out of its input");
-        helper.assertValueEqual(extract(helper, new BlockPos(1, 1, 1), Direction.DOWN, ModItems.ALUMINUM_DUST.get(), 3), 3, "dust taken out of the crusher");
+        ProcessingMachineBlockEntity fabricator = place(helper, Machine.CIRCUIT_FABRICATOR, new BlockPos(1, 1, 1));
+        fabricator.setItem(Machine.CIRCUIT_FABRICATOR.inputCount(), new ItemStack(ModItems.BASIC_CHIP.get(), 3));
+        helper.assertValueEqual(insert(helper, new BlockPos(1, 1, 1), Direction.UP, Items.COPPER_INGOT, 5), 5, "copper put into the fabricator");
+        helper.assertValueEqual(extract(helper, new BlockPos(1, 1, 1), Direction.DOWN, Items.COPPER_INGOT, 5), 0, "copper taken out of its input");
+        helper.assertValueEqual(extract(helper, new BlockPos(1, 1, 1), Direction.DOWN, ModItems.BASIC_CHIP.get(), 3), 3, "chips taken out of the fabricator");
 
         helper.setBlock(new BlockPos(3, 1, 1), ModBlocks.MISSILE_LAUNCHER.get());
         Item missile = ModItems.missile(MissileType.EXPLOSIVE, 1).get();
@@ -258,8 +255,6 @@ public final class MachineGameTests {
         loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
                 fabricator.saveCustomOnly(helper.getLevel().registryAccess())));
         helper.assertValueEqual(open(helper, loaded).data(5), number, "chosen recipe after loading");
-
-        helper.assertFalse(open(helper, place(helper, Machine.CRUSHER, new BlockPos(0, 1, 2))).clickMenuButton(null, 1), "crushers have no choice");
         helper.succeed();
     }
 

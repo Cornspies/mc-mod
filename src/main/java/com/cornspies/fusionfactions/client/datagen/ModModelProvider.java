@@ -174,7 +174,6 @@ public class ModModelProvider extends ModelProvider {
         for (var material : ModItems.MATERIALS) {
             itemModels.generateFlatItem(material.get(), ModelTemplates.FLAT_ITEM);
         }
-        itemModels.generateFlatItem(ModItems.SILICON_DUST.get(), ModelTemplates.FLAT_ITEM);
     }
 
     // A formed silo model from tools/silo_textures.py.

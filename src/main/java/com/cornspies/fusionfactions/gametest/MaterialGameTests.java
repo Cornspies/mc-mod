@@ -197,8 +197,7 @@ public final class MaterialGameTests {
     private static void oresSmeltIntoOurs(GameTestHelper helper) {
         Map<Item, List<ItemLike>> smelted = Map.of(
                 ModItems.ALUMINUM_INGOT.get(), List.of(ModItems.RAW_BAUXITE, ModItems.BAUXITE_ORE, ModItems.DEEPSLATE_BAUXITE_ORE, ModItems.ALUMINUM_DUST),
-                ModItems.LITHIUM_INGOT.get(), List.of(ModItems.RAW_LITHIUM, ModItems.LITHIUM_ORE, ModItems.DEEPSLATE_LITHIUM_ORE, MekanismItems.LITHIUM_DUST),
-                ModItems.SILICON.get(), List.of(ModItems.SILICON_DUST));
+                ModItems.LITHIUM_INGOT.get(), List.of(ModItems.RAW_LITHIUM, ModItems.LITHIUM_ORE, ModItems.DEEPSLATE_LITHIUM_ORE, MekanismItems.LITHIUM_DUST));
         for (RecipeType<? extends AbstractCookingRecipe> furnace : List.of(RecipeType.SMELTING, RecipeType.BLASTING)) {
             smelted.forEach((ingot, inputs) -> inputs.forEach(input -> {
                 SingleRecipeInput stack = new SingleRecipeInput(new ItemStack(input));

@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "fusionfactions:block/crusher_front",
-    "side": "fusionfactions:block/crusher_side",
-    "top": "fusionfactions:block/crusher_top"
-  }
-}

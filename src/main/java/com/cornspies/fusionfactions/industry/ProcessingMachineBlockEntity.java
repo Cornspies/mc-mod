@@ -134,7 +134,7 @@ public class ProcessingMachineBlockEntity extends MachineBlockEntity {
     @Override
     protected boolean clickButton(int button) {
         List<RecipeHolder<MachineRecipe>> recipes = this.recipes();
-        if (!this.machine.hasRecipeChoice() || button < ANY_RECIPE || button > recipes.size()) {
+        if (button < ANY_RECIPE || button > recipes.size()) {
             return false;
         }
         this.chosen = button == ANY_RECIPE ? null : recipes.get(button - 1).id();

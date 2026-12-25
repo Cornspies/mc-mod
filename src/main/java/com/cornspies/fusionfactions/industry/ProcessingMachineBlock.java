@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
-// One of the processing machines (crusher, chemical mixer, circuit fabricator, assembler).
+// One of the processing machines (circuit fabricator, assembler).
 public class ProcessingMachineBlock extends MachineBlock {
     private final Machine machine;
 

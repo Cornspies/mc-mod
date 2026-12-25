@@ -120,18 +120,18 @@ public final class ImpactGameTests {
     // An EMP takes all FE from machines and chargers too, although they give none away.
     private static void empDrainsMachines(GameTestHelper helper) {
         BlockPos target = floor(helper, 3);
-        BlockPos crusherPos = target.offset(2, 1, 0);
+        BlockPos assemblerPos = target.offset(2, 1, 0);
         BlockPos stationPos = target.offset(-2, 1, 0);
-        helper.setBlock(crusherPos, ModBlocks.machine(Machine.CRUSHER));
+        helper.setBlock(assemblerPos, ModBlocks.machine(Machine.ASSEMBLER));
         helper.setBlock(stationPos, ModBlocks.CHARGING_STATION.get());
-        ProcessingMachineBlockEntity crusher = helper.getBlockEntity(crusherPos, ProcessingMachineBlockEntity.class);
+        ProcessingMachineBlockEntity assembler = helper.getBlockEntity(assemblerPos, ProcessingMachineBlockEntity.class);
         ChargingStationBlockEntity station = helper.getBlockEntity(stationPos, ChargingStationBlockEntity.class);
-        MissileGameTests.charge(crusher.energy(), 40_000);
+        MissileGameTests.charge(assembler.energy(), 40_000);
         MissileGameTests.charge(station.energy(), 40_000);
         MissileFlight flight = launchAt(helper, MissileType.EMP, 1, target);
         helper.succeedWhen(() -> {
             assertLanded(helper, flight);
-            helper.assertValueEqual(crusher.energy().getAmountAsLong(), 0L, "FE left in the crusher");
+            helper.assertValueEqual(assembler.energy().getAmountAsLong(), 0L, "FE left in the assembler");
             helper.assertValueEqual(station.energy().getAmountAsLong(), 0L, "FE left in the charging station");
         });
     }

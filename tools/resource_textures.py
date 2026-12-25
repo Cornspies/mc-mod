@@ -311,7 +311,6 @@ AIRFRAME = [
 ]
 
 ITEMS = {
-    'silicon_dust': (DUST, 'silicon'),
     'silicon': (RAW, 'silicon'),
     'silicon_wafer': (WAFER, 'wafer'),
     'rocket_fuel': (FUEL, 'fuel'),

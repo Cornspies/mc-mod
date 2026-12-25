@@ -5,11 +5,10 @@ import java.util.List;
 
 import com.cornspies.fusionfactions.power.MachineMenu;
 
-// The four processing machines (D70, DESIGN.md §6b.4): their recipe type's name, slot layout (positions in the
-// screen, matching tools/power_textures.py) and the FE and time a recipe takes unless it says otherwise.
+// The processing machines (D70, DESIGN.md §6b.4): their recipe type's name, slot layout (positions in the screen, matching
+// tools/power_textures.py) and the FE and time a recipe takes unless it says otherwise. Up to 0.4.0 there were a crusher and a
+// chemical mixer, too; Mekanism's and GregTech's machines do their work now (D92).
 public enum Machine {
-    CRUSHER("crusher", "crushing", List.of(slot(76, 35)), slot(126, 35), 100, 35, true, 20, 100),
-    CHEMICAL_MIXER("chemical_mixer", "mixing", List.of(slot(76, 17), slot(76, 35), slot(76, 53)), slot(126, 35), 100, 35, true, 40, 200),
     CIRCUIT_FABRICATOR("circuit_fabricator", "fabricating", List.of(slot(72, 26), slot(90, 26), slot(72, 44), slot(90, 44)), slot(136, 35), 110, 35, true,
             60, 200),
     ASSEMBLER("assembler", "assembling", grid(30, 17), slot(120, 35), 92, 35, false, 40, 100);
@@ -55,7 +54,7 @@ public enum Machine {
         return this.id;
     }
 
-    // The recipe type and serializer name, e.g. fusionfactions:crushing.
+    // The recipe type and serializer name, e.g. fusionfactions:assembling.
     public String recipeName() {
         return this.recipeName;
     }
@@ -82,18 +81,6 @@ public enum Machine {
     // Whether the screen has a text readout; the assembler's 3x3 grid leaves no room for one.
     public boolean hasReadout() {
         return this.readout;
-    }
-
-    // Mekanism's machines do the work of these two now (D92). Machines that were placed before keep running for one more version,
-    // but there is no recipe for new ones, and the creative tab and JEI don't show them.
-    public boolean isRetired() {
-        return this == CRUSHER || this == CHEMICAL_MIXER;
-    }
-
-    // Whether players can have it build one recipe only (D87): it matters where the inputs of one recipe, with one of them
-    // used up, make another.
-    public boolean hasRecipeChoice() {
-        return this == CIRCUIT_FABRICATOR || this == ASSEMBLER;
     }
 
     public int defaultEnergy() {

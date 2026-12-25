@@ -132,11 +132,8 @@ public class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModItems.ALUMINUM_INGOT.get()), this.has(ModTags.INGOTS_ALUMINUM))
                 .save(this.output);
 
-        this.smeltAndBlast(List.of(ModItems.SILICON_DUST.get()), ModItems.SILICON.get(), 0.3F);
         this.machines();
         this.mekanismMachines();
-        this.crushing();
-        this.mixing();
         this.fabricating();
         this.assembling();
 
@@ -202,7 +199,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(heavyWeapons);
     }
 
-    // The machines (D70), crafted from vanilla items and aluminum. The crusher and the chemical mixer are retired (D92).
+    // The machines (D70), crafted from vanilla items and aluminum.
     private void machines() {
         this.shaped(RecipeCategory.MISC, ModItems.machine(Machine.CIRCUIT_FABRICATOR))
                 .pattern("ARA")
@@ -303,34 +300,6 @@ public class ModRecipeProvider extends RecipeProvider {
         recipe.experience(experience)
                 .unlockedBy("has_input", hasInput)
                 .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id("mekanism/" + name)));
-    }
-
-    // Our old crusher (D92): ores and raw materials into two dusts, quartz and sand into silicon dust.
-    private void crushing() {
-        this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("raw_materials/aluminum")), 1).save(this.output, "aluminum_dust_from_raw_bauxite");
-        this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("ores/aluminum")), 1).save(this.output, "aluminum_dust_from_ore");
-        this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 1).input(this.tag(ModTags.INGOTS_ALUMINUM), 1).save(this.output,
-                "aluminum_dust_from_ingot");
-        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(ModItems.RAW_RARE_EARTH.get()).save(this.output,
-                "rare_earth_dust_from_raw_rare_earth");
-        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(Ingredient.of(ModItems.RARE_EARTH_ORE.get(), ModItems.DEEPSLATE_RARE_EARTH_ORE.get()), 1).save(this.output,
-                "rare_earth_dust_from_ore");
-        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(ModItems.RAW_LITHIUM.get()).save(this.output, "lithium_dust_from_raw_lithium");
-        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(Ingredient.of(ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get()), 1).save(this.output,
-                "lithium_dust_from_ore");
-        this.machine(Machine.CRUSHER, ModItems.NITER.get(), 5).input(this.tag(c("ores/niter")), 1).save(this.output, "niter_from_ore");
-        this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 2).input(this.tag(Tags.Items.GEMS_QUARTZ), 1).save(this.output, "silicon_dust_from_quartz");
-        this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 1).input(this.tag(Tags.BlockItems.SANDS.item()), 1).ticks(200).save(this.output,
-                "silicon_dust_from_sand");
-    }
-
-    // Our old chemical mixer (D92): solid rocket fuel from aluminum powder, the oxidizer and a binder.
-    private void mixing() {
-        this.machine(Machine.CHEMICAL_MIXER, ModItems.ROCKET_FUEL.get(), 2)
-                .input(this.tag(c("dusts/aluminum")), 1)
-                .input(this.tag(c("dusts/niter")), 2)
-                .input(Ingredient.of(Items.SLIME_BALL, Items.RESIN_CLUMP), 1)
-                .save(this.output, "rocket_fuel");
     }
 
     // Circuit fabricator: wafers, and the three chips (D71), each built on the one before and on a control circuit of Mekanism's

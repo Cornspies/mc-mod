@@ -54,7 +54,7 @@ final class MachineRecipeBuilder {
         return this;
     }
 
-    // Saved as fusionfactions:<recipe type>/<name>, e.g. crushing/aluminum_dust_from_raw_bauxite.
+    // Saved as fusionfactions:<recipe type>/<name>, e.g. assembling/barrel.
     void save(RecipeOutput output, String name) {
         MachineRecipe recipe = new MachineRecipe(this.machine, this.inputs, this.result, this.ticks, this.energy);
         output.accept(ResourceKey.create(Registries.RECIPE, FusionFactions.id(this.machine.recipeName() + "/" + name)), recipe, null);

@@ -29,8 +29,8 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 // A machine recipe (DESIGN.md §6b.4): shapeless inputs with counts, in any of the machine's input slots and nothing else,
 // make one result in a number of ticks, at an FE cost per tick. A datapack can add or replace them:
-// {"type": "fusionfactions:crushing", "inputs": [{"ingredient": "fusionfactions:raw_bauxite", "count": 1}],
-//  "result": {"id": "fusionfactions:aluminum_dust", "count": 2}, "ticks": 100, "energy_per_tick": 20}
+// {"type": "fusionfactions:assembling", "inputs": [{"ingredient": "#c:leathers", "count": 2}, {"ingredient": "#c:ingots/iron", "count": 1}],
+//  "result": {"id": "fusionfactions:grip"}, "ticks": 100, "energy_per_tick": 40}
 public final class MachineRecipe implements Recipe<MachineRecipeInput> {
     private final Machine machine;
     private final List<SizedIngredient> inputs;

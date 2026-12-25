@@ -2,7 +2,7 @@
 """Generates the textures of the power blocks and the machine screens (DESIGN.md §6b.3, §6b.4).
 
 - combustion generator and charging station (front, lit front, side, top), solar panel, FE cable
-- crusher, chemical mixer, circuit fabricator and assembler (front, lit front, side, top)
+- circuit fabricator and assembler (front, lit front, side, top)
 - machine screens: a panel with the machine's slots, a readout on the left (not on the assembler), an energy gauge on
   the right and the player's inventory, plus each machine's extras (the generator's flame, the charging station's
   charge bar, the processing machines' progress arrow), and the interceptor's screen with its rocket slot
@@ -220,8 +220,6 @@ def charging_extra(img, px, area, sunken):
 
 # The processing machines' screens: input slots, output slot and arrow positions, matching industry.Machine.
 PROCESSING = {
-    'crusher': ([(76, 35)], (126, 35), (100, 35), True),
-    'chemical_mixer': ([(76, 17), (76, 35), (76, 53)], (126, 35), (100, 35), True),
     'circuit_fabricator': ([(72, 26), (90, 26), (72, 44), (90, 44)], (136, 35), (110, 35), True),
     'assembler': ([(30 + c * 18, 17 + r * 18) for r in range(3) for c in range(3)], (120, 35), (92, 35), False),
 }
@@ -242,60 +240,6 @@ def arrow_extra(pos):
             px(pos[0] + x, pos[1] + y, (139, 139, 139))
             px(176 + x, y, (255, 255, 255) if y in (6, 7) and x < 14 else (230, 230, 230))
     return extra
-
-
-def crusher(kind):
-    """Two toothed rollers behind a slot; they glow hot while grinding."""
-    px = plate()
-    if kind in ('front', 'front_on'):
-        inset(px, 2, 4, 13, 11, HOLE)
-        for cx in (5, 10):
-            fill(px, cx - 2, 5, cx + 2, 10, PANEL)
-            for y in range(5, 11, 2):
-                put(px, cx - 2, y, SHINE)
-                put(px, cx + 2, y + 1, SHINE)
-        if kind == 'front_on':
-            fill(px, 7, 5, 8, 10, FIRE)
-            put(px, 7, 7, FIRE_HOT)
-            put(px, 8, 8, FIRE_HOT)
-        stripes(px, 2, 12, 13, 13)
-    elif kind == 'side':
-        stripes(px, 2, 12, 13, 13)
-        bolts(px, (2, 2), (12, 2))
-        for y in (5, 7, 9):
-            fill(px, 4, y, 11, y, HOLE)
-    elif kind == 'top':
-        # The feed hopper.
-        inset(px, 3, 3, 12, 12, PANEL)
-        inset(px, 5, 5, 10, 10, HOLE)
-        bolts(px, *CORNER_BOLTS)
-    return px
-
-
-def mixer(kind):
-    """A glass tank with the mixture in it; it bubbles while mixing."""
-    px = plate()
-    liquid, bright = (60, 120, 70), (120, 230, 120)
-    if kind in ('front', 'front_on'):
-        inset(px, 4, 2, 11, 13, (30, 40, 44))
-        fill(px, 5, 7, 10, 12, bright if kind == 'front_on' else liquid)
-        if kind == 'front_on':
-            for x, y in ((6, 9), (9, 8), (7, 5), (8, 11)):
-                put(px, x, y, (220, 255, 220))
-        fill(px, 5, 3, 5, 6, (90, 110, 120))
-        bolts(px, (2, 2), (12, 2), (2, 12), (12, 12))
-    elif kind == 'side':
-        # A pipe running down the side.
-        fill(px, 3, 1, 4, 14, COPPER_DARK)
-        fill(px, 3, 1, 3, 14, COPPER)
-        fill(px, 3, 8, 12, 9, COPPER_DARK)
-        fill(px, 3, 8, 12, 8, COPPER)
-        bolts(px, (11, 2), (11, 12))
-    elif kind == 'top':
-        inset(px, 3, 3, 12, 12, PANEL)
-        fill(px, 6, 6, 9, 9, SHADOW)
-        fill(px, 7, 2, 8, 6, SHINE)
-    return px
 
 
 def fabricator(kind):
@@ -377,7 +321,7 @@ def any_recipe():
     return [[dark if (x, y) in solid else light if (x - 1, y - 1) in solid else (0, 0, 0, 0) for x in range(16)] for y in range(16)]
 
 
-MACHINE_FACES = {'crusher': crusher, 'chemical_mixer': mixer, 'circuit_fabricator': fabricator, 'assembler': assembler}
+MACHINE_FACES = {'circuit_fabricator': fabricator, 'assembler': assembler}
 
 
 def main():

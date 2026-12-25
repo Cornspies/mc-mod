@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-// One recipe type and serializer per machine (D70): fusionfactions:crushing, mixing, fabricating, assembling.
+// One recipe type and serializer per machine (D70): fusionfactions:fabricating and assembling.
 public final class ModRecipes {
     public static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, FusionFactions.MODID);
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, FusionFactions.MODID);

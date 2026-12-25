@@ -5,7 +5,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -40,14 +39,11 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 
 // JEI support, loaded by JEI only when it is installed (it finds the @JeiPlugin annotation); nothing else references
 // these classes. Shows the machine recipes in one category per machine, the machines as their catalysts, a "show
-// recipes" area on each machine's progress arrow, and a transfer button that moves the inputs into the machine. Leaves out
-// the machines that nobody can build any more; JEI shows what Mekanism's machines make of our materials by itself.
+// recipes" area on each machine's progress arrow, and a transfer button that moves the inputs into the machine.
 @JeiPlugin
 public class FusionFactionsJeiPlugin implements IModPlugin {
     private static final Identifier UID = FusionFactions.id("jei_plugin");
     private static final int PLAYER_INVENTORY_SLOTS = 36;
-
-    private static final List<Machine> MACHINES = Stream.of(Machine.values()).filter(machine -> !machine.isRetired()).toList();
 
     private final Map<Machine, IRecipeHolderType<MachineRecipe>> types = new EnumMap<>(Machine.class);
 
@@ -62,21 +58,21 @@ public class FusionFactionsJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        for (Machine machine : MACHINES) {
+        for (Machine machine : Machine.values()) {
             registration.addRecipeCategories(MachineRecipeCategory.create(machine, this.type(machine), registration.getJeiHelpers().getGuiHelper()));
         }
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        for (Machine machine : MACHINES) {
+        for (Machine machine : Machine.values()) {
             registration.addRecipes(this.type(machine), ClientMachineRecipes.of(machine));
         }
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        for (Machine machine : MACHINES) {
+        for (Machine machine : Machine.values()) {
             registration.addCraftingStation(this.type(machine), ModItems.machine(machine));
         }
     }
@@ -88,7 +84,7 @@ public class FusionFactionsJeiPlugin implements IModPlugin {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(ProcessingMachineScreen screen, double mouseX, double mouseY) {
                 Machine machine = screen.machine();
-                return screen.isChoosing() || machine.isRetired() ? List.of() : List.of(IGuiClickableArea.createBasic(machine.arrowX(), machine.arrowY(), ProcessingMachineScreen.ARROW_WIDTH,
+                return screen.isChoosing() ? List.of() : List.of(IGuiClickableArea.createBasic(machine.arrowX(), machine.arrowY(), ProcessingMachineScreen.ARROW_WIDTH,
                         ProcessingMachineScreen.ARROW_HEIGHT, FusionFactionsJeiPlugin.this.type(machine)));
             }
         });
@@ -98,7 +94,7 @@ public class FusionFactionsJeiPlugin implements IModPlugin {
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
         // Menu slots: the machine's inputs, its output, then the player's inventory.
         IRecipeTransferHandlerHelper helper = registration.getTransferHelper();
-        for (Machine machine : MACHINES) {
+        for (Machine machine : Machine.values()) {
             int inputs = machine.inputCount();
             IRecipeTransferHandler<MachineMenu, RecipeHolder<MachineRecipe>> basic = helper.createUnregisteredRecipeTransferHandler(
                     helper.createBasicRecipeTransferInfo(MachineMenu.class, ModMenuTypes.machine(machine), this.type(machine), 0, inputs, inputs + 1,

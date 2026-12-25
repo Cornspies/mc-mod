@@ -30,10 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
-// Screen of a processing machine (crusher, chemical mixer, circuit fabricator, assembler): the arrow between inputs
-// and output fills as the recipe progresses. Hovering it shows the state, which the assembler has no readout for.
-// Where players can choose a recipe (D87), a button under the arrow shows the chosen one and opens the list of all of
-// them, which takes the place of the machine's slots until something is chosen.
+// Screen of a processing machine (circuit fabricator, assembler): the arrow between inputs and output fills as the recipe progresses. Hovering it shows the state, which the assembler has no readout for.
+// A button under the arrow shows the recipe a player has chosen (D87) and opens the list of all of them, which takes the place of the machine's slots until something is chosen.
 public class ProcessingMachineScreen extends MachineScreen {
     public static final int ARROW_WIDTH = 22;
     public static final int ARROW_HEIGHT = 16;
@@ -72,15 +70,13 @@ public class ProcessingMachineScreen extends MachineScreen {
     @Override
     protected void init() {
         super.init();
-        if (this.machine.hasRecipeChoice()) {
-            boolean choosing = this.isChoosing();
-            this.list = null;
-            this.choiceButton = null;
-            if (choosing) {
-                this.openList();
-            } else {
-                this.showChoice();
-            }
+        boolean choosing = this.isChoosing();
+        this.list = null;
+        this.choiceButton = null;
+        if (choosing) {
+            this.openList();
+        } else {
+            this.showChoice();
         }
     }
 
@@ -185,7 +181,7 @@ public class ProcessingMachineScreen extends MachineScreen {
     public static void chooseInstead(MachineMenu menu, Machine machine, RecipeHolder<MachineRecipe> recipe) {
         int chosen = menu.data(CHOSEN);
         int number = ClientMachineRecipes.of(machine).indexOf(recipe) + 1;
-        if (machine.hasRecipeChoice() && chosen != ProcessingMachineBlockEntity.ANY_RECIPE && number > 0 && number != chosen) {
+        if (chosen != ProcessingMachineBlockEntity.ANY_RECIPE && number > 0 && number != chosen) {
             choose(menu, number);
         }
     }

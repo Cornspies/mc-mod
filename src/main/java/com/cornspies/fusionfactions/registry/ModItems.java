@@ -105,13 +105,10 @@ public final class ModItems {
 
     static {
         for (Machine machine : Machine.values()) {
-            MACHINES.put(machine, ITEMS.registerSimpleBlockItem(machine.id(), () -> ModBlocks.machine(machine),
-                    properties -> machine.isRetired() ? tooltip(properties, "retired", machine.id() + ".retired") : properties));
+            MACHINES.put(machine, ITEMS.registerSimpleBlockItem(machine.id(), () -> ModBlocks.machine(machine)));
         }
     }
 
-    // Only our old crusher makes silicon dust (D92); it still smelts into silicon.
-    public static final DeferredItem<Item> SILICON_DUST = ITEMS.registerSimpleItem("silicon_dust");
     public static final DeferredItem<Item> SILICON = ITEMS.registerSimpleItem("silicon");
     public static final DeferredItem<Item> SILICON_WAFER = ITEMS.registerSimpleItem("silicon_wafer");
     public static final DeferredItem<Item> BASIC_CHIP = ITEMS.registerSimpleItem("basic_chip");
