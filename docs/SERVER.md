@@ -1,8 +1,8 @@
 # Fusion Factions: server guide
 
-For server admins. This guide describes the version after 0.4.0, which isn't released yet; the guide for 0.4.0 is in the tag `v0.4.0`. Both need Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer and Mekanism 10.8.0 in our own build. (0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer and without Mekanism; its guide is in the tag `v0.3.1`.)
+For server admins. This guide describes the version after 0.4.0, which isn't released yet; the guide for 0.4.0 is in the tag `v0.4.0`. Both need Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer and Mekanism 10.8.0 in our own build; this version also needs GregTech, in our own port. (0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer and without Mekanism; its guide is in the tag `v0.3.1`.)
 
-Install the mod jar and the Mekanism jar on the server **and** on every client (see [Mekanism](#mekanism)).
+Install three jars on the server **and** on every client: this mod, [Mekanism](#mekanism) and [GregTech](#gregtech). A server with all three takes about 3 GB of memory with one player on it. Give it at least 6 GB, and players' games at least 4 GB.
 
 **JEI** is optional. With it, players see the recipes of our machines and of Mekanism's in JEI, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server too.
 
@@ -21,8 +21,8 @@ Mekanism would otherwise get around parts of the game. All of this is in data fi
 | Change | File |
 |---|---|
 | A charged MekaSuit absorbs 75% of a bullet's damage, 50% of a rocket's and 15% of a missile's, instead of everything | `data/mekanism/data_maps/damage_type/mekasuit_absorption.json` |
-| The Digital Miner leaves our blocks (except ores), obsidian, chests, barrels and shulker boxes alone | `data/mekanism/tags/block/miner_blacklist.json` |
-| Cardboard boxes don't pick up missile blocks and the parts of Mekanism's multiblocks | `data/c/tags/block/relocation_not_supported.json`, `data/mekanism/tags/block/cardboard_blacklist.json` |
+| The Digital Miner leaves our blocks (except ores), all machines, cables and storage of Mekanism and GregTech, obsidian, chests, barrels and shulker boxes alone | `data/mekanism/tags/block/miner_blacklist.json` |
+| Cardboard boxes don't pick up missile blocks, the parts of Mekanism's multiblocks and GregTech's power substation | `data/c/tags/block/relocation_not_supported.json`, `data/mekanism/tags/block/cardboard_blacklist.json` |
 | Teleporters don't move falling crates, missiles, rockets and bullets | `data/c/tags/entity_type/teleporting_not_supported.json` |
 | Salt water gives no lithium dust, and flint and sulfur spikes no gunpowder | the recipes `mekanism:crystallizing/lithium`, `mekanism:crushing/flint_to_gunpowder` and `mekanism:enriching/conversion/sulfur/spike_to_gunpowder` |
 
@@ -51,8 +51,61 @@ In the folder `config/Mekanism`:
 - What is set at a Security Desk can get lost at a server restart in this version of Mekanism.
 - Our cables, generators and machines work with Mekanism's, in both directions.
 
+## GregTech
+
+GregTech CEu: Modern 8.0.0 is required on the server and on every client since this version. Nobody publishes it for Minecraft 26.x, so we use a port of our own, built from one fixed commit (`bf968a2d`). As with Mekanism, our mod accepts exactly that build and says so at the start if another one is installed.
+
+- **Where to get it:** on a computer with git, Python 3, Java 25 and the port's source code next to this project, run `python3 tools/build_gregtech.py`. The file for the server and the players is then `.gregtech/maven/com/gregtechceu/gtceu/gtceu-26.4.1/8.0.0-bf968a2d/gtceu-26.4.1-8.0.0-bf968a2d.jar`. Its libraries are inside. A jar from the port's own build calls itself `8.0.0` and isn't accepted, although it does the same.
+- **License:** the LGPL allows you to pass the jar on to your players. They must be able to get its source code, too.
+- **Start with a new world.** In land that is generated from now on, GregTech replaces all of Minecraft's ores with its own large veins. Land that already exists gets none of them, only the ores it has.
+
+### What we change in GregTech
+
+| Change | Where |
+|---|---|
+| An EMP cuts off its machines, generators, batteries and power substations for a while | see [Missiles](#missiles-missiles) |
+| A charged energy shield absorbs 75% of a bullet's damage, 50% of a rocket's and 10% of a missile's, instead of everything | `data/fusionfactions/data_maps/damage_type/energy_shield_absorption.json` |
+| Against our weapons, its suits protect like netherite, although they have more armor points | fixed; the same goes for every mod's armor |
+| World accelerators don't speed up supply crates and missile blocks | block tag `data/fusionfactions/tags/block/not_accelerated.json` |
+| Its chests, tanks, drums and taped crates drop with their contents when a missile hits them | block tag `data/fusionfactions/tags/block/missile_drops.json` |
+
+### What GregTech changes for our recipes
+
+With GregTech's default settings, some things that our recipes need can't be made at a crafting table any more:
+
+| Thing | Where it comes from now | Needed for | Setting that brings it back |
+|---|---|---|---|
+| TNT | GregTech's chemical reactor: toluene and sulfuric acid | all missiles but EMPs, guided rockets | `recipes.removeVanillaTNTRecipe: false` |
+| Block of redstone | GregTech's compressor (a steam one will do) | assembler, charging station, radar, silo controller, EMP missile II | `recipes.disableManualCompression: false` |
+| Charcoal | GregTech's coke oven or pyrolyse oven, but no furnace | our recipe for gunpowder | `recipes.harderCharcoalRecipe: false` |
+| Iron trapdoor, glass panes | Crafting table, with GregTech's plates and tools | silo hatch; solar panel, tactical helmet, handheld radar | `recipes.hardAdvancedIronRecipes: false`, `recipes.hardGlassRecipes: false` |
+
+### Settings worth a look
+
+In the file `config/gtceu.yaml`. Restart the server after changing it.
+
+| Option | Why |
+|---|---|
+| `tools.nanoSaber.nanoSaberDamageBoost` | A charged NanoSaber does 25 damage per hit (5 without the boost of 20). A diamond sword does 7, a sniper rifle 18. |
+| `tools.nanoSaber.zombieSpawnWithSabers` | On hard difficulty, zombies can carry charged NanoSabers. `false` stops that. |
+| `gameplay.universalHazards`, `gameplay.hazardsEnabled` | Dangerous materials make whoever carries them without protection ill. `universalHazards` counts other mods' items too, such as Mekanism's lead and uranium. |
+| `machines.doesExplosionDamagesTerrain` | Machines explode when they get too much voltage, and the explosion breaks blocks. `false` spares the blocks. |
+| `machines.harmlessActiveTransformers` | An active transformer that is broken while it works explodes, also when a missile breaks it. `true` stops that. |
+| `machines.onlyOwnerGUI`, `machines.onlyOwnerBreak` | Leave them `false` if raiders are supposed to loot and break machines. |
+| `compat.energy.enableFEConverters` | Off by default: GregTech's power runs our machines and Mekanism's, but not the other way around. |
+| `worldgen.increaseDungeonLoot`, `worldgen.addLoot` | Chests in structures hold much more than in vanilla. |
+
+### What players should know about it
+
+- **After an EMP, multiblocks have to be switched on again.** They switch themselves off after about half a minute without power. Single machines go on by themselves. A machine controller cover that prevents power fails keeps a multiblock on.
+- GregTech's cables give power to our blocks and Mekanism's, 4 FE for each EU. They fill the first block on the line before the next one gets anything, so give radars and interceptors a line of their own.
+- GregTech's aluminium, saltpeter, silicon and steel work in our recipes. Rare earth and lithium for chips and batteries have to come from our own ores, in the mountains and in the desert.
+- When the controller of a power substation breaks, the energy in it is lost.
+
 ## Updating from 0.4.0
 
+- **GregTech is required**, in exactly the build this version was made with (see [GregTech](#gregtech)). It changes the world generation and many vanilla recipes, so it is best to start a new world with it. If you keep yours, back it up first; GregTech's ores are then only found in land nobody has visited yet.
+- **No armor protects better against our weapons than a full set of netherite**, whatever mod it comes from. Vanilla's armor never did, so nothing changes for it.
 - **Every player can have a home of their own** besides their team's, with `/ff sethome` and `/ff home` (see [Homes of single players](#homes-of-single-players-playerhomes)). `[playerHomes] maxHomes = 0` turns them off.
 - **`/ff home` now goes to the player's own home.** In 0.4.0 it went to the team's, which is `/ff team home`, or `/ff t home` for short. Tell your players; whoever has no home of their own yet is reminded by the command. Homes that teams have set stay where they are.
 - The new section `[playerHomes]` is added to your config file with its defaults. The options in `[teams]` stay as you set them and only count for the teams' homes.
@@ -62,8 +115,8 @@ In the folder `config/Mekanism`:
 Back up the world first. This update changes a lot.
 
 - **Minecraft 26.4.1 and NeoForge 26.4.1.5-beta or newer** are needed on the server and on every client (0.3.1 ran on Minecraft 26.4). Players with 0.3.1 can't join.
-- **Mekanism is required**, in exactly the build this version was made with (see [Mekanism](#mekanism)).
-- **Before the first start with Mekanism, let it add its ores to the land that already exists.** Otherwise osmium, tin, lead, uranium and fluorite only generate in land that nobody has visited yet, and Mekanism's machines need all of them. Create the file `config/Mekanism/world.toml` with these two lines (Mekanism adds the rest at the start):
+- **Mekanism and GregTech are required**, in exactly the builds this version was made with (see [Mekanism](#mekanism) and [GregTech](#gregtech)). GregTech replaces Minecraft's ores in new land and changes many recipes, so it is best to start a new world.
+- **If you keep your world, let Mekanism add its ores to the land that already exists before the first start.** Otherwise osmium, tin, lead, uranium and fluorite only generate in land that nobody has visited yet, and Mekanism's machines need all of them. Create the file `config/Mekanism/world.toml` with these two lines (Mekanism adds the rest at the start):
 
   ```toml
   enableRegeneration = true
@@ -196,7 +249,7 @@ Every weapon has its own section, `[weapons.pistol]`, `[weapons.auto_pistol]`, `
 | `bulletSpeed`, `bulletLifetimeTicks` | Bullet speed in blocks per tick, and how long a bullet flies if it hits nothing. Speed × lifetime is the reach. |
 | `rocketSpeed`, `rocketLifetimeTicks` | The same for the rocket launcher's rockets. The rocket turn rate (`[rocketLauncher] turnDegrees`) is tuned to the default speed. |
 | `knockback` | Knockback of each pellet that hits (a sword hit is 0.4). |
-| `armorPiercingPercent` | Share of the target's armor that bullets ignore. Protection enchantments still count in full. |
+| `armorPiercingPercent` | Share of the target's armor that bullets ignore. Protection enchantments still count in full. Against our weapons, armor counts for no more than 20 armor points and 12 toughness, a full set of netherite. |
 | `hearingRange` | Blocks within which other players hear a shot. |
 
 The rocket launcher has no `pellets`, `automatic`, `spinUpTicks`, spread, `knockback` or `armorPiercingPercent`: its rocket flies where the launcher points and its blast is an explosion.
@@ -261,7 +314,7 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `siloSalvoTicks` | `20` | Ticks (20 = 1 s) between two missiles of a silo's salvo. |
 | `breachingPower` | `[4, 5, 6]` | Blast power of breaching missiles by tier. They also break hard blocks like obsidian. |
 | `empRadius` | `[8, 12, 16]` | Radius in which EMP missiles cut off all power, by tier. |
-| `empDisableSeconds` | `[30, 60, 90]` | How long everything of ours and of Mekanism in that radius stays without power, by tier. |
+| `empDisableSeconds` | `[30, 60, 90]` | How long everything of ours, of Mekanism and of GregTech in that radius stays without power, by tier. |
 | `empGearDrainPercent` | `[25, 50, 75]` | How much of its charge everything loses that players in the radius wear and carry, by tier, in percent. |
 | `incendiaryPower` | `[2, 3, 4]` | Blast power of incendiary missiles by tier. |
 | `incendiaryFireRadius` | `[6, 8, 10]` | Radius incendiary missiles set on fire, by tier. |
@@ -277,11 +330,11 @@ New in 0.2.0. A config file from 0.1.0 gets this section with its defaults when 
 | `interceptor.reloadTicks` | `40` | Ticks an interceptor needs to load one of its tubes. |
 | `interceptor.energyPerShot` | `10000` | FE per interceptor rocket. Interceptors always need it, and one interceptor rocket per shot. |
 
-Missile blasts break blocks without dropping them. Containers and Mekanism's machines spill their contents; items that lie on the ground survive the blast, but not fire. Storage blocks in the block tag `fusionfactions:missile_drops` drop as an item with everything in them: shulker boxes and Mekanism's bins, tanks, energy cubes, personal chests and barrels, cardboard boxes and QIO drive arrays by default. If you use another storage mod, add its blocks with a datapack at `data/fusionfactions/tags/block/missile_drops.json`, or missiles may delete what is in them.
+Missile blasts break blocks without dropping them. Containers and the machines of Mekanism and GregTech spill their contents; items that lie on the ground survive the blast, but not fire. Storage blocks in the block tag `fusionfactions:missile_drops` drop as an item with everything in them: shulker boxes, Mekanism's bins, tanks, energy cubes, personal chests and barrels, cardboard boxes and QIO drive arrays, and GregTech's chests, tanks, drums and taped crates by default. If you use another storage mod, add its blocks with a datapack at `data/fusionfactions/tags/block/missile_drops.json`, or missiles may delete what is in them.
 
 Blocks in the block tag `fusionfactions:missile_immune` never break (bedrock, barriers, portals, command blocks and supply crates by default). Add your own with a datapack at `data/fusionfactions/tags/block/missile_immune.json`. Protection and claim mods that stop explosions also stop missiles, EMPs included.
 
-**EMP missiles** break nothing. They empty every block of ours and of Mekanism in their radius that holds energy, and no energy gets in or out of these blocks until `empDisableSeconds` are over, also if they are broken and placed again. An induction matrix keeps its store but gives nothing for that time. Blocks of other mods lose the FE they hold, once. **Lead** between the impact and a block, or a player, keeps the EMP out: any mod's block of lead, or whatever you put into the block tag `fusionfactions:emp_shielding`. A server restart ends the blackout for Mekanism's blocks, not for ours.
+**EMP missiles** break nothing. They empty every block of ours, of Mekanism and of GregTech in their radius that holds energy, and no energy gets in or out of these blocks until `empDisableSeconds` are over, also if they are broken and placed again. An induction matrix and a power substation keep their store but give nothing for that time. A GregTech multiblock whose energy hatches are outside the radius goes on. Blocks of other mods lose the FE they hold, once. **Lead** between the impact and a block, or a player, keeps the EMP out: any mod's block of lead, or whatever you put into the block tag `fusionfactions:emp_shielding`. A server restart ends the blackout for Mekanism's and GregTech's blocks, not for ours.
 
 Tier III missiles only come from legendary supply crates and need a **missile silo**: a 3×3 shaft, 4 blocks deep. Bottom layer: 9 silo casing. The two layers above: 8 casing around an empty middle. Top layer: 8 casing around a silo hatch. Replace any one casing of the three upper layers with the silo controller. The sky above the hatch must be open. In game, place the controller first and hold a silo block: outlines show where the others go. Right click on any block of the finished silo opens its menu.
 
@@ -354,18 +407,18 @@ The retired crusher and chemical mixer still use the types `fusionfactions:crush
 
 ### Ores
 
-New in 0.3.0. Four ores generate in the overworld:
+New in 0.3.0. Four ores of ours generate in the overworld, beside Mekanism's ores and GregTech's veins:
 
 | Ore | Where | Mined with |
 |---|---|---|
-| Bauxite (aluminum) | everywhere, y −16 to 112, about as common as copper | stone pickaxe |
+| Bauxite (aluminum) | everywhere, y −16 to 112, about as common as copper in vanilla | stone pickaxe |
 | Niter | everywhere, y 0 to 80 | stone pickaxe |
 | Rare earth | only in mountain biomes, y −32 to 160 | iron pickaxe |
 | Lithium | only in desert and badlands biomes, y −32 to 64 | iron pickaxe |
 
 **Ores only generate in new chunks.** In a world that already exists, players find them only in areas nobody has visited yet. To get them near spawn, pre-generate or reset those regions.
 
-The biomes for each ore are the biome tags `fusionfactions:has_ore/bauxite`, `…/niter`, `…/rare_earth` and `…/lithium`. Change them, or replace the features in `data/fusionfactions/worldgen/`, with a datapack. The items carry common `c:` tags (`c:ingots/aluminum`, `c:dusts/niter`, …), so other mods' aluminum works in our recipes and ours in theirs.
+The biomes for each ore are the biome tags `fusionfactions:has_ore/bauxite`, `…/niter`, `…/rare_earth` and `…/lithium`. Change them, or replace the features in `data/fusionfactions/worldgen/`, with a datapack. The items carry common `c:` tags (`c:ingots/aluminum`, `c:dusts/niter`, …), so other mods' aluminum works in our recipes and ours in theirs. GregTech's works in ours, but ours not in its. Rare earth and lithium ore only count as our own: chips and batteries take nothing else.
 
 Lithium dust is Mekanism's, and it only comes from ore, so the deserts stay worth a fight. Salt water still gives lithium gas for fusion reactors, but no dust any more.
 
@@ -437,8 +490,8 @@ For operators (permission level 2) and for moderators. **Moderators** can use th
 - For 15 seconds after a fight, and close to a supply drop, you can't go home, nor do Mekanism's teleporters work.
 - Weapon damage counts as the shooter's attack, so vanilla team friendly-fire settings and PvP-protection mods apply. With friendly fire off, bullets fly through team mates. The rocket launcher never locks on to team mates.
 - Missiles: mark a target with the target designator (right click a block, up to 256 blocks away), put it and a missile into a missile launcher under open sky, and press Launch. Anyone can use any launcher. Explosive missiles blow craters, breaching missiles also break obsidian, EMP missiles cut off all power around them for 30 to 90 seconds and take part of the charge of what people there wear and carry (blocks of lead keep that out), incendiary missiles set fires.
-- Power: combustion generators burn anything a furnace burns, solar panels work by day. FE cables carry the power to launchers, radars, interceptors and machines, split evenly between them. Any mod's FE cables work too.
+- Power: combustion generators burn anything a furnace burns, solar panels work by day. FE cables carry the power to launchers, radars, interceptors and machines, split evenly between them. GregTech's cables and any mod's FE cables work too.
 - Production: Mekanism's enrichment chamber turns our ores into dust. Its metallurgic infuser makes silicon (quartz dust with carbon) and rocket fuel (aluminum dust with niter, which also burns well in generators). The circuit fabricator makes wafers and the three chips, which take Mekanism's control circuits, and the assembler builds airframes, batteries, weapon parts, missile blocks and missiles. Choose a recipe in the menu of these two if pipes feed them. Tier II missiles need composite fuel from a pressurized reaction chamber. Ammo is copper, niter and redstone at a crafting table.
 - Rocket launcher (from legendary crates): hold right click on a player to lock on (a tone, then brackets that close in and turn red), then left click. The rocket homes on them but turns slowly, so a sharp dodge or cover can beat it. It hurts players and mobs, never blocks. Rockets are its ammo, built in the assembler.
-- Lock warnings: only a tactical helmet with a threat-warning implant (installed at the weapon workbench, like an upgrade part) or a charged handheld radar held in either hand warns you that someone is locking on, has locked on, or that a rocket is coming, with tones and an arrow pointing at the threat. The radar is charged at the charging station. A MekaSuit's helmet does the same with a Threat Warning Unit, built in the assembler from the implant and a module base, as long as the suit has power. Without the gear, all you get is the rocket's sound and smoke.
+- Lock warnings: only a tactical helmet with a threat-warning implant (installed at the weapon workbench, like an upgrade part) or a charged handheld radar held in either hand warns you that someone is locking on, has locked on, or that a rocket is coming, with tones and an arrow pointing at the threat. The radar is charged at the charging station. A MekaSuit's helmet does the same with a Threat Warning Unit, built in the assembler from the implant and a module base, as long as the suit has power. GregTech's suits have no such unit; their wearers can hold the radar. Without the gear, all you get is the rocket's sound and smoke.
 - Defense: a radar alerts your `/team` in chat when a missile comes into its range, with the area it was launched from; its dish stops turning while it is shut down. Interceptors shoot down missiles coming down near them, one interceptor rocket per shot (built in the assembler; load them in the interceptor's menu or with a hopper), and a missile on its way down can be shot with any weapon.

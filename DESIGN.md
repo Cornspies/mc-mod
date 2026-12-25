@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; homes of single players (D107) built, not released yet · **Last updated:** 2026-12-23
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; homes of single players (D107) and GregTech as a second required dependency (M19) built, not released yet · **Last updated:** 2026-12-25
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -12,7 +12,7 @@
 |---|---|
 | §2 Decided | Fixed. Do not change without the owner's approval. |
 | §3 Technical baseline | Agreed during planning. Treat as decided unless the owner overrides it. |
-| §4–§6c Feature specs | What to build. Anything marked *(OD-xx)* depends on an open decision. |
+| §4–§6d Feature specs | What to build. Anything marked *(OD-xx)* depends on an open decision. |
 | §7 Open decisions | **Do not decide these silently.** If an open decision blocks the current task, ask the owner. If it doesn't block, implement the listed recommendation as a default (behind a constant or config option) and record it in §10. |
 | §9 Technical notes | Facts about Minecraft 26.x / NeoForge that may be newer than the agent's training data. |
 | §10 Decision log | Append a row whenever something gets decided. |
@@ -27,6 +27,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 - **Phase 2:** a **missile launcher** for long-range raiding, designed to sit alongside Mekanism.
 - **Phase 3:** **industry** (ores, power, machines, materials) that missiles and weapons are built from, and a guided **rocket launcher**.
 - **Since M17, Mekanism is part of the game** (D81): its machines process our materials, and its power, machines and storage are what raids are about.
+- **Since M19, so is GregTech** (D108), in our own port of it. So far it stands next to our chain of materials; how deep it goes into it is OD-35.
 
 **Inspiration:** *Fusion Warfare* by TeamMonumental (Minecraft 1.7.10, last updated April 2016, GPLv2), <https://github.com/TeamMonumental/FusionWarfare>. We take the *feel* of its weapons and its falling supply crate. This is **not a port**: no code is copied and models are not reproduced 1:1. Appendix A summarizes what the original did, as reference only.
 
@@ -123,10 +124,10 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D85 | **Rockets ignore the short protection after a hit**, like bullets (D21) | Owner, 2026-12-23. |
 | D86 | **Freshly placed missile blocks wait:** launchers and silos their normal cooldown, radars and interceptors a start-up of 30 s | Owner, 2026-12-23. Breaking and placing one again cleared its cooldown and an EMP. Not for creative players. `[missiles] startupSeconds`. |
 | D87 | **The assembler and the circuit fabricator can be set to one recipe.** Then they build nothing else, and hoppers and pipes bring only its ingredients | Owner, 2026-12-23. A machine that ran out of one ingredient turned the rest into something else. |
-| D88 | **Storage blocks of other mods come out of a missile's blast as an item with their contents**, like shulker boxes; Mekanism's machines spill their items. Blasts no longer destroy items on the ground | Owner, 2026-12-23 (the last part is the agent's, *provisional*). Amends D52. Block tag `fusionfactions:missile_drops`. |
+| D88 | **Storage blocks of other mods come out of a missile's blast as an item with their contents**, like shulker boxes; Mekanism's machines spill their items. Blasts no longer destroy items on the ground | Owner, 2026-12-23 (the last part is the agent's, *provisional*). Amends D52. Block tag `fusionfactions:missile_drops`; since M19 with GregTech's chests, tanks, drums and crates. |
 | D89 | **An EMP is a blackout.** For 30 / 60 / 90 s nothing in its radius has power, Mekanism's machines, generators and storage included, and it takes 25 / 50 / 75% of the charge of what players there wear and carry. **Lead** keeps it out | Owner, 2026-12-23. An induction matrix keeps its store but gives nothing for that time (agent, *provisional*). |
 | D90 | **A charged MekaSuit is very good armor, not immunity:** it absorbs 75% of what a bullet does after armor, 50% of a rocket and 15% of a missile, whose direct hit still kills | Owner, 2026-12-23. A data map (`data/mekanism/data_maps/damage_type/mekasuit_absorption.json`), so a datapack can change it. |
-| D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks but ores, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. |
+| D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks but ores, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. Since M19 the miner leaves every machine of Mekanism and GregTech alone, too. |
 | D92 | **One chain of materials with Mekanism.** Our chips are built on its control circuits; airframes, launchers and silos need its steel and refined obsidian; tier II missiles burn a fuel from its reaction chamber. Our crusher and chemical mixer retire (placed ones work for one more version). Lithium dust only comes from ore, gunpowder from niter, sulfur and charcoal | Owner, 2026-12-23. Without it the dependency would have done nothing for the players. §6b.2–§6b.5. |
 | D93 | **Players make their own teams:** a command to found a team, invite, join, leave and lead. They are vanilla teams, like before | Owner, 2026-12-23. Radar alerts, reports and friendly fire go by vanilla teams, which only operators could create. §6c.1. |
 | D94 | **Battle reports:** once an attack is over, both sides are told who launched what, what was hit and broken and who was hurt; defenders who are away get it at their next login | Owner, 2026-12-23. §6.9. |
@@ -143,6 +144,11 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D105 | **The guide for players will be quests in FTB Quests**, once it is out for Minecraft 26.4.1 | Owner, 2026-12-23. OD-32. |
 | D106 | **A team has a home:** its leader sets it and its members can go there. One per team; a setting allows more | Owner, 2026-12-23. §6c.5. |
 | D107 | **Every player has a home of their own** besides their team's, with settings of its own | Owner, 2026-12-23. §6c.5. |
+| D108 | **GregTech is a required dependency as well**, in our own port of it to Minecraft 26.4.1. Like Mekanism it is built from source, from pinned commits, and our mod accepts exactly that build | Owner, 2026-12-25. §6d. |
+| D109 | **An EMP is a blackout for GregTech's machines, too:** machines, generators, battery buffers and power substations, and what players there wear and carry | Agent, *provisional*. Follows D89. §6.6. |
+| D110 | **GregTech's suits are no better against our weapons than a MekaSuit.** No armor counts for more than netherite, and energy shields, however many somebody wears, absorb 75% of a bullet, 50% of a rocket and 10% of a missile | Agent, *provisional*. Follows D90; without it a charged suit made its wearer immune, and one without a shield still took only 9 damage from a missile that hit (netherite 24). §6d.2. |
+| D111 | **GregTech's world accelerator leaves supply crates and missile blocks alone** | Agent, *provisional*. Follows D91; next to one a crate opened at once and an interceptor never had to reload. Block tag `fusionfactions:not_accelerated`. |
+| D112 | **The rare earth and lithium of our chips and batteries only come from our own ores**, so their biomes stay worth a fight (D69). GregTech's aluminium, saltpeter and silicon work in our recipes; our materials don't work in its | Agent, *provisional*. §6d.3. |
 
 ---
 
@@ -183,6 +189,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 ### 3.4 Integration policy
 
 - **Mekanism is required** (D81), exactly the build that `gradle.properties` pins. Recipes, tags and data files may use its items and chemicals freely. Code uses its API (`mekanism.api`) where that is enough; whatever has to reach into its internals (`mekanism.common`) stays in the `compat.mekanism` package, and mixins into it in `mixin.mekanism`, so an update of Mekanism can only break things there. Game tests and data generation may use its internals.
+- **GregTech is required** as well (D108), exactly the build that `gradle.properties` pins. The same rules: whatever has to reach into its internals stays in `compat.gregtech` and `mixin.gregtech`. What it shares with Mekanism (`StoppableEnergy`) is in `compat`.
 - Every other third-party mod is an **optional (soft) dependency**. Its code lives in an isolated `compat` package that is loaded only when the other mod is present. Our mod must work without it.
 - Prefer NeoForge's standard **energy capability (FE)** and common `c:` item tags. Mekanism and most tech mods interoperate through these.
 
@@ -224,6 +231,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
   - Swimming, crawling and gliding players lie flat *(D103)*, so nearly every hit is at the height of their eyes. On them, only the front part of the hitbox counts: from a fifth of its width in front of the middle, in the direction they face.
 - **Tooltip** *(D102)*: damage (per pellet) and armor piercing, magazine and range (speed × lifetime), for the rocket launcher its blast damage and lock range. The numbers are this server's, with the installed parts.
 - **Armor piercing** *(D24)*: bullets ignore 30% of the armor's protection (the sniper 50%). Enchantments such as Protection and Projectile Protection still count in full.
+- **No armor counts for more than netherite** *(D110, `weapon.ArmorRules`)*, against bullets, rockets and missiles: other mods' armor has more points than vanilla knows (GregTech's best suit 42, and 20 toughness).
 - **Aiming down sights** *(D38–D41)*: holding the use button (right click) aims. It is vanilla's item use, so the server knows who aims.
   - First person: the weapon moves from the hip to the middle of the view in 4 ticks, so the iron sights (or the sight) line up with the middle of the screen. The crosshair is hidden; the view zooms 1.1×, or by the sight (§4.5). Each shot kicks the weapon back a little.
   - Aiming halves the spread and slows the player to 80% of walking speed, no sprinting. The sniper has ±4° hip-fire spread and none when scoped.
@@ -459,7 +467,7 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 - **Hard blocks** (blast resistance ≥ 600: obsidian, crying obsidian, netherite and ancient debris, reinforced deepslate …) stop the rays and don't break, except to **breaching** missiles, which treat them as stone.
 - `#fusionfactions:missile_immune` (bedrock, barriers, portal frames, command blocks, …) never breaks, not even to breaching missiles. Admins can add blocks with a datapack.
 - Destroyed blocks drop nothing. **Containers spill** their contents (chests, barrels, furnaces …), and so do Mekanism's machines; what else is in a machine (upgrades, fluids, chemicals) is lost.
-- **Storage blocks** in the block tag `#fusionfactions:missile_drops` drop as an item with their contents instead (D88): shulker boxes and Mekanism's bins, tanks, energy cubes, personal chests and barrels, cardboard boxes and QIO drive arrays. Somebody else's personal chest stays locked. `compat.mekanism.MekanismStorage` does what these blocks need before they go.
+- **Storage blocks** in the block tag `#fusionfactions:missile_drops` drop as an item with their contents instead (D88): shulker boxes, Mekanism's bins, tanks, energy cubes, personal chests and barrels, cardboard boxes and QIO drive arrays, and GregTech's super and quantum chests and tanks, drums and crates (a crate only if it is taped shut; the others spill). Somebody else's personal chest stays locked. `compat.mekanism.MekanismStorage` does what these blocks need before they go.
 - A blast pushes items on the ground but doesn't destroy them, so a salvo's next missile leaves what the first one knocked out. Fire still burns them.
 - The block list goes through NeoForge's explosion event before anything breaks, so **claim and protection mods that stop explosions** also stop missiles (D45 means no direct integration).
 - Blocks change in one batch per tick (large blasts spread over a few ticks), no per-block entities.
@@ -475,12 +483,13 @@ Anyone can use the blocks (D58). Anyone can also break them; they are as hard as
 
 - Our blocks with an FE buffer (launchers, silos, radars, interceptors, machines, generators, the charging station) and Mekanism's machines, generators and energy cubes lose their energy, and no energy gets in or out of them until the time is over. The zone looks every 10 ticks, so what is placed or loaded there meanwhile is hit too. Dead blocks crackle with sparks, and our menus count down the seconds.
 - An **induction matrix** keeps its store, which can be a team's work of weeks, but gives and takes nothing. Mekanism's cables lose what is in them, and so does a quantum entangloporter's frequency; both go on working outside the zone.
+- **GregTech** (D109, `compat.gregtech.GregTechEmp`): its machines, generators, converters and the hatches of its multiblocks lose their energy and get none, and so do the batteries in its battery buffers. Generators keep their fuel. A **power substation** keeps its store, like an induction matrix. A multiblock goes on if its energy hatches are outside the zone. More in §6d.2.
 - Other mods' blocks only lose the FE they hold, once.
 - **Gear:** everything worn and carried by players in the radius loses its share of charge, except for creative players and those the shooter's team spares.
 - **Lead** between the impact and a block, or a player's eyes, keeps the EMP out: the block tag `#fusionfactions:emp_shielding`, by default the blocks of lead of any mod.
 - NeoForge's explosion event hears of every block and player first, so claim mods can keep an EMP out.
 - Zones aren't saved: a restart ends the blackout for Mekanism's blocks. Ours remember it (`power.EnergyBuffer`).
-- Two small mixins stop Mekanism's energy containers (`mixin.mekanism`).
+- Two small mixins stop Mekanism's energy containers (`mixin.mekanism`), five more GregTech's (`mixin.gregtech`).
 
 ### 6.7 Power (D47, D59)
 
@@ -566,7 +575,7 @@ Decided in D60–D74. As in Phase 2, the numbers below are first defaults, *prov
 
 ### 6b.2 Resources (D69)
 
-Each ore has a stone and a deepslate variant and drops a raw item (Fortune works like on vanilla ores). All items get `c:` tags (`c:ores/aluminum`, `c:raw_materials/aluminum`, `c:ingots/aluminum`, `c:dusts/…`), so aluminum or niter from other mods works in our recipes and ours in theirs.
+Each ore has a stone and a deepslate variant and drops a raw item (Fortune works like on vanilla ores). All items get `c:` tags (`c:ores/aluminum`, `c:raw_materials/aluminum`, `c:ingots/aluminum`, `c:dusts/…`), so aluminum or niter from other mods works in our recipes and ours in theirs. GregTech's work in ours, but not the other way around, and rare earth and lithium are the exception (§6d.3).
 
 | Ore | Drops | Where | Processed into |
 |---|---|---|---|
@@ -716,6 +725,55 @@ Decided in D93–D100, D106 and D107. The numbers are first defaults, *provision
 
 ---
 
+## 6d. GregTech
+
+Decided in D108–D112, built in M19. What admins and players have to know is in `docs/SERVER.md`.
+
+### 6d.1 Our port (D108)
+
+- Nobody publishes GregTech CEu: Modern for Minecraft 26.x, so we use the owner's port: three git repositories next to each other, GregTech-Modern itself and its libraries ModularUI-Modern and Registrate. `tools/build_gregtech.py` builds the commits that `gradle.properties` pins into `.gregtech/maven`. It takes them from `../GTCEu-26.3`, or from the address in `GREGTECH_SOURCE`.
+- The commit is part of the version (`8.0.0-bf968a2d`) and our mod accepts only that one, as for Mekanism. A jar from the port's own build has the same content but calls itself `8.0.0`, so it is refused.
+- License: LGPL-3.0. We depend on it and copy no code or assets. Whoever gets its jar from us must be able to get our port's source code, too.
+
+### 6d.2 In a raid (D109–D111)
+
+- **EMP:** GregTech's machines run on an energy of their own, EU, which they keep in parts of the machine ("traits"). As long as they are in an EMP's zone, nothing gets in or out of them (§6.6).
+  - Afterwards single machines go on by themselves. **Multiblocks switch themselves off after about half a minute without power, and somebody has to switch them on again.** That is GregTech's rule; its machine controller cover can prevent it.
+  - A power substation keeps its store, but the store is lost when its controller breaks, by a missile or by hand (GregTech's rule, too).
+- **Blasts:** its machines spill their items; upgrades, fluids and energy are lost. Its chests, tanks, drums and taped crates come out as an item with their contents (D88). None of its blocks is blast-proof (§6.6).
+- **Armor** (D110): its suits count like netherite against our weapons (`weapon.ArmorRules`). Their energy shields absorb a part only, which is a data map (`data/fusionfactions/data_maps/damage_type/energy_shield_absorption.json`, `compat.gregtech.EnergyShields`). They work before the armor and a MekaSuit after it, so their 10% of a missile are its 15%. Damage of a missile that hits its target (measured, the last row calculated; a player has 20 health):
+
+  | | Tier I | Tier II | Tier III |
+  |---|---|---|---|
+  | No armor | 44 | 76 | 108 |
+  | Netherite, GregTech's suits without a shield | 24 | 61 | 90 |
+  | MekaSuit | 21 | 52 | 77 |
+  | QuarkTech with two shields | 20 | 51 | 81 |
+
+- **Machines:** the world accelerator leaves our crates and missile blocks alone (D111). Mekanism's Digital Miner and cardboard box leave GregTech's machines and its power substation alone (D91). GregTech's own miners only take ores.
+
+### 6d.3 Materials (D112)
+
+| Ours | GregTech's | GregTech's in our recipes |
+|---|---|---|
+| Aluminum | aluminium | yes |
+| Niter | saltpeter | yes |
+| Silicon | silicon | yes |
+| Steel (Mekanism's) | steel | yes, and Mekanism's in GregTech's recipes |
+| Rare earth, lithium | rare earth, lithium | no: chips and batteries name our own items (and Mekanism's lithium dust, which comes from our ore) |
+
+- GregTech gets rare earth from redstone ore and lithium from salt and clay, in any biome. If they counted, nobody would need the mountains and deserts any more.
+- Our materials don't count in its recipes: our aluminum comes out of a furnace, GregTech's needs an electric blast furnace.
+- **Its default settings change recipes that ours build on:** TNT only comes from its chemical reactor (OD-37), blocks of redstone only from its compressor (OD-36); iron trapdoors and glass panes take its tools; a furnace makes no charcoal. Its gunpowder takes our niter.
+- **Ores:** it replaces vanilla's ores with its own veins in new land. Ours and Mekanism's generate as before (checked: bauxite 61, niter 20 per chunk; lithium 10 in deserts and badlands).
+
+### 6d.4 Power
+
+- Its cables give FE to every block that takes some, ours and Mekanism's included: 4 FE for each EU. Ours take over from there. They fill the first block on the line before the next one gets anything.
+- The other way needs its energy converters, which are switched off by default, so our generators and Mekanism's can't run its machines. GregTech switches them on in dev runs only.
+
+---
+
 ## 7. Open decisions
 
 **Blocks** = the milestone (§8) that needs the answer.
@@ -740,12 +798,24 @@ None open (OD-24 to OD-28 → D47–D59).
 
 None open (D60–D74). Details in §6b are *provisional* (§10).
 
+### GregTech (M19)
+
+| ID | Question | Options | Recommendation | Blocks |
+|---|---|---|---|---|
+| OD-34 | Where GitHub's build gets our port of GregTech from. It isn't published anywhere, and without it the build fails | Publish its three repositories and set the variable `GREGTECH_SOURCE` / put the built files (20 MB) into this repository / switch GitHub's build off | Publish it: the build is ready for that, and players who get the jar have a right to the source anyway (LGPL) | Pushing M19 |
+| OD-35 | How deep GregTech goes into our chain of materials. So far nothing of ours needs it, apart from OD-36 and OD-37 | Leave it / missiles, rockets and missile blocks need its parts, guns and ammo don't / everything does, and its assemblers replace our last two machines | The second: raids become a work of industry, but fights can start on the first evening. For example the advanced and the military chip also take its MV and HV circuit, airframes and silo casing its steel plates | The first playtest |
+| OD-36 | Blocks of redstone. GregTech's setting `disableManualCompression` (on) takes their crafting recipe away; only its compressor makes them. Our assembler needs one, so every part of a gun waits for its steam age | Leave it / redstone dust instead, in the assembler and the charging station / switch the setting off | Redstone dust. Radar, silo controller and EMP missile II keep the block | The first playtest |
+| OD-37 | TNT. GregTech's setting `removeVanillaTNTRecipe` (on) takes its recipe away; only its chemical reactor makes it, from toluene and sulfuric acid. All missiles but EMPs and all guided rockets need it | Leave it / switch the setting off | Leave it: no team blows its way into a base in the first days, and missiles are supposed to take industry | The first playtest |
+| OD-38 | Things that exist twice under one name: bauxite ore, lithium ore, rare earth, lithium dust and silicon wafer | Leave it / rename ours / retire our bauxite, niter, aluminum and silicon for GregTech's | Rename ours. Retire nothing: with GregTech's aluminium, which takes an electric blast furnace, the first guns would come days later | The first playtest |
+| OD-39 | Shortcuts between Mekanism and GregTech. Mekanism makes steel without a blast furnace, and its steel, osmium and uranium count in GregTech's recipes | Leave it / switch off Mekanism's recipes for them | Leave it until the playtest: on a PvP server, quicker is better than slower | Later |
+| OD-40 | Lock warnings in GregTech's suits. Their helmets can't take our implant, so whoever wears one needs a handheld radar | Leave it / a module for them, like the MekaSuit's unit (D101) | Build it | Later |
+
 ### Later
 
 | ID | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
 | OD-30 | Armor against weapons (owner wants it later; D9 had armor out of scope) | Armor that reduces or removes weapon knockback / also damage / enchantment instead of armor | — | Later |
-| OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000 | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final | Later |
+| OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000. GregTech's scale fits ours: our generator's 40 FE/t are 10 EU/t, a third of an LV machine's voltage | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final | Later |
 | OD-32 | A guide for players with FTB Quests (D105). Its newest NeoForge build is for 26.1.2 (2026-12-23) | — | Wait for its build for 26.4.1. It would be a new dependency, at least of the server's pack | Later |
 | OD-33 | Homes inside another team's base (D106, D107). A radar only keeps others from setting one. Raiders who break it can set a home and keep it when the radar is back, and whoever leaves a team keeps their own home in its base | Leave it / nobody goes to a home that another team's radar covers, unless their own team has a radar there too | The second; the exception keeps besiegers from locking a team out of its base with a radar of their own | Later |
 
@@ -793,6 +863,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
 | **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. A later version removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
 | **M18 Teams, raids and fair fights** ✅ *done, released in v0.4.0 (2026-12-23)* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103), team homes (D106); game tests. |
+| **M19 GregTech** *(built, not merged: branch `m19-gregtech`)* | GregTech, in the owner's port, as a required dependency built from source (D108); what has to come with it: the EMP (D109), its energy shields (D110) and its world accelerator (D111), storage in blasts and the Digital Miner (D88, D91), materials (D112); game tests. Waiting for the owner: OD-34 to OD-40, and a playtest. |
 
 ---
 
@@ -1002,9 +1073,24 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Labels of config options** with the same last name are shared, unless they get their own with `builder.translation(key)`.
 - **The game test server never waits between two ticks**, while light and chunks are worked out in the background. On a slow computer such as GitHub's, hundreds of ticks passed before a roof made it dark or a crate's chunk was ready, and tests failed that never do here. `gametest.TestServer` lets every tick wait for both, so tests can count ticks. The framework itself only makes sure of the chunk a test starts in, not of those next to it.
 
+### Learned while building M19 (2026-12-25, verified against the port's and Mekanism's sources)
+
+- **Machines** are block entities of the type `MetaMachine` with a list of traits; energy is in a `NotifiableEnergyContainer`. Block: `GTMachines.MACERATOR[GTValues.LV].getBlock()`. Tests place them with `GregTechGameTests.place`. A machine only notices what is put into it once it has been loaded, a tick after it was placed.
+- **Tags for all of them:** `#gtceu:mineable/pickaxe_or_wrench` are the machines, `#gtceu:mineable/pickaxe_or_wire_cutter` the cables. Its highest tiers aren't registered by default (`highTierContent`), so entries for them in a tag need `"required": false`.
+- **Materials:** items by form and material, `ChemicalHelper.get(TagPrefix.dust, GTMaterials.RareEarth)`. It spells the tag `c:ingots/aluminium`.
+- **Electric items:** `GTCapabilityHelper.getElectricItem(stack)`. Its suits are empty shells: they have no charge without a battery module (`getModularItem(stack).attach(module, item, false)`).
+- **Its armor modules change damage in `LivingIncomingDamageEvent`**, before armor. Vanilla's armor formula takes damage into account: strong hits beat 20 armor points, but not the 42 and 20 toughness of a full QuarkTech suit (attributes stop at 30 and 20).
+- **The hurt cooldown** is `LivingEntity.damageCooldownTime` in 26.4.1; `Entity.invulnerableTime` is something else. Tests that hurt somebody twice have to reset it.
+- **Its recipes are made in code** whenever the server loads its data, depending on its settings, and vanilla's are removed there as well (`data/recipe/configurable/RecipeRemoval`). Its jar holds no recipe files.
+- **Dev runs differ from a real server:** GregTech switches energy converters and low-quality gems on in them.
+- Its library Registrate logs all it registers at DEBUG, 40,000 lines at every start; our runs log at INFO now.
+- `Ingredient.of(DeferredHolder)` is ambiguous since then; use `.get()`.
+- Private classes in classes are mixin targets by name: `@Mixin(targets = "…BatteryBufferMachine$EnergyBatteryTrait")`.
+
 ### Reference code
 
 - **Mekanism `26.4` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.4>. Real-world code for block entities, menus and screens, energy, models and data generation on 26.4.
+- **Our port of GregTech** (LGPL-3.0): for looking things up only, nothing may be copied from it. Its sources jar is in `.gregtech/maven` after the build (`CLAUDE.md`).
 - **NeoForge and vanilla sources** in the dev environment, now with readable names.
 - **Fusion Warfare** (GPLv2): design ideas only. Its 1.7.10 code is useless on 26.4 anyway. Do not copy it.
 
@@ -1141,6 +1227,11 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-23 | D107 | Every player gets a home of their own besides the team's, adjustable too. | Owner |
 | 2026-12-23 | D107 details | `/ff home`, `sethome` and `delhome` are for a player's own home now, the team's keep `/ff team …`. The same rules as for D106, without needing a team. One home each, 5 s and 60 s, with settings of their own in `[playerHomes]` and a separate waiting time. Saved with the player, kept after a death, unseen by others. *Provisional.* | Agent |
 | 2026-12-23 | `/ff t` | Short for `/ff team`, with all its commands. | Owner |
+| 2026-12-25 | D108 | GregTech as a second required dependency, in the owner's port. | Owner |
+| 2026-12-25 | D108 details | Built from three pinned commits by `tools/build_gregtech.py`; our mod accepts exactly that build, like Mekanism's (a jar from the port's own build is refused, it has another version number). *Provisional.* | Agent |
+| 2026-12-25 | D109–D111 | What has to come with GregTech, or it would break parts of the game, after the model of D88–D91: machines that didn't care about an EMP, suits that made players immune, crates that opened at once next to a world accelerator. The suits' armor points counted, too: they keep 80% off a direct hit, where netherite keeps off 45%, so D90 ("a direct hit still kills") needed the rule that no armor counts for more than netherite. *Provisional.* | Agent |
+| 2026-12-25 | D88, D91 extended | GregTech's chests, tanks, drums and crates come out of a blast with their contents. The Digital Miner leaves all machines of Mekanism and GregTech alone; before, a raider could have one carry off a whole base's machines, 151 blocks of Mekanism's and 1977 of GregTech's. Ores, metal blocks and building material stay minable. *Provisional.* | Agent |
+| 2026-12-25 | D112 | Our chips and batteries take only our own rare earth and lithium; GregTech's aluminium, saltpeter and silicon fit into our recipes, ours not into its. *Provisional*, part of OD-35. | Agent |
 
 ---
 
