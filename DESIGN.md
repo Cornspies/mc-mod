@@ -740,7 +740,7 @@ Decided in D93–D100, D106, D107 and D119–D121. The numbers are first default
 
 ### 6c.7 Money and shops (D120, D121)
 
-- **Money** is a number on every player's account, whole amounts only (`shop.Accounts`, saved with the world). It isn't an item, so nobody loses it with their life or in a raid, and nothing can duplicate it. It comes from selling, from other players (`/ff pay <player> <amount>`, only to somebody who is online) and from operators (`/ff money give @a[team=red] 500`, also from a command block): prizes for a tournament, for example. `/ff money` tells players how much they have. `[shop]`: `moneyFormat` ("%s Credits") and `startingMoney` (0).
+- **Money** is a number on every player's account, whole amounts only (`shop.Accounts`, saved with the world). It isn't an item, so nobody loses it with their life or in a raid, and nothing can duplicate it. It is also saved whenever a player leaves, together with what they carry, so that nobody has both the goods and the money after a crash. It comes from selling, from other players (`/ff pay <player> <amount>`, only to somebody who is online) and from operators (`/ff money give @a[team=red] 500`, also from a command block): prizes for a tournament, for example. `/ff money` tells players how much they have. `[shop]`: `moneyFormat` ("%s Credits") and `startingMoney` (0).
 - **Shops** belong to the server (`shop.Shops`). A shop is a title and a list of offers: so many of an item, what players pay for them and what they get for them, one of the two or both. Shops never run out of goods or money.
   - Items count with their components: a used or enchanted tool isn't what the offer shows, so the shop doesn't buy it.
   - Each shop is a file, `<world>/fusionfactions/shops/<name>.json`. Operators change it in the game, in the shop's own screen (the pencil), or by hand, followed by `/ff shop reload`. What a file has wrong is named, left out and never overwritten. A deleted shop's file stays under another name.
@@ -749,7 +749,7 @@ Decided in D93–D100, D106, D107 and D119–D121. The numbers are first default
 - **The screen** (`client.ShopScreen`) has the offers on the left, searchable, and the chosen one on the right with the prices, how many the player has and how often to trade. Shift-clicking something in the inventory shows what the shop pays for it. JEI shows recipes for what a shop deals in, and operators can drag items from it into an offer.
 - **Who may:** whoever has the permission `fusionfactions.economy`, which are operators (level 2). Our moderators don't have it: with money or a shop of their own, anybody could give themselves anything.
 - **The server decides** (§3.2): the client only says which offer, buying or selling, and how often. The server checks the terminal's distance, the money, the items and the room for them. If the shop has changed since the client saw it, nothing is traded and the player sees the new prices. Every trade and every payment is in the log.
-- The offers' and the screen's textures come from `tools/shop_textures.py`. What the economy may still need is OD-43.
+- The terminal's and the screen's textures come from `tools/shop_textures.py`. What the economy may still need is OD-43.
 
 ---
 
