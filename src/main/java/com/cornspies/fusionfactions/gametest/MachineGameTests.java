@@ -15,18 +15,23 @@ import com.cornspies.fusionfactions.power.MachineMenu;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModRecipes;
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
 
 import mekanism.common.registries.MekanismItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -89,7 +94,7 @@ public final class MachineGameTests {
     private static void machinesNeedPower(GameTestHelper helper) {
         ProcessingMachineBlockEntity assembler = place(helper, Machine.ASSEMBLER, new BlockPos(2, 1, 2));
         assembler.setItem(0, new ItemStack(Items.LEATHER, 3));
-        assembler.setItem(1, new ItemStack(ModItems.ALUMINUM_INGOT.get(), 2));
+        assembler.setItem(1, new ItemStack(Items.IRON_INGOT, 2));
         int output = Machine.ASSEMBLER.inputCount();
         helper.startSequence()
                 // Twice as long as a grip takes.
@@ -129,19 +134,17 @@ public final class MachineGameTests {
                 .thenSucceed();
     }
 
-    // Every step from ore to missile has a recipe in the right machine.
+    // Every step from both mods' circuits and metals to a missile has a recipe in the right machine.
     private static void materialChain(GameTestHelper helper) {
-        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.SILICON.get()), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
-                ModItems.SILICON_WAFER.get(), 2);
-        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.SILICON_WAFER.get()), new ItemStack(Items.COPPER_INGOT),
-                new ItemStack(MekanismItems.BASIC_CONTROL_CIRCUIT.get()), ItemStack.EMPTY), ModItems.BASIC_CHIP.get(), 1);
+        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(any(helper, "gtceu:circuits/lv", 1), new ItemStack(Items.COPPER_INGOT),
+                new ItemStack(MekanismItems.BASIC_CONTROL_CIRCUIT.get())), ModItems.BASIC_CHIP.get(), 1);
         expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(MekanismItems.ADVANCED_CONTROL_CIRCUIT.get()),
-                new ItemStack(Items.GOLD_INGOT), new ItemStack(ModItems.RARE_EARTH_DUST.get())), ModItems.ADVANCED_CHIP.get(), 1);
-        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.ADVANCED_CHIP.get()), new ItemStack(ModItems.RARE_EARTH_DUST.get(), 2),
-                new ItemStack(MekanismItems.ELITE_CONTROL_CIRCUIT.get()), new ItemStack(MekanismItems.LITHIUM_DUST.get())), ModItems.MILITARY_CHIP.get(), 1);
-        ItemStack steel = new ItemStack(MekanismItems.STEEL_INGOT.get());
-        expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 4), steel), ModItems.AIRFRAME.get(), 1);
-        expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 4), steel.copyWithCount(4),
+                any(helper, "gtceu:circuits/mv", 1), any(helper, "c:dusts/rare_earth", 1)), ModItems.ADVANCED_CHIP.get(), 1);
+        expect(helper, Machine.CIRCUIT_FABRICATOR, List.of(new ItemStack(ModItems.ADVANCED_CHIP.get()), new ItemStack(MekanismItems.ELITE_CONTROL_CIRCUIT.get()),
+                any(helper, "gtceu:circuits/hv", 1), new ItemStack(MekanismItems.LITHIUM_DUST.get(), 2)), ModItems.MILITARY_CHIP.get(), 1);
+        ItemStack steelFrame = any(helper, "c:frames/steel", 1);
+        expect(helper, Machine.ASSEMBLER, List.of(any(helper, "c:plates/steel", 4), steelFrame), ModItems.AIRFRAME.get(), 1);
+        expect(helper, Machine.ASSEMBLER, List.of(any(helper, "c:plates/aluminium", 4), any(helper, "c:plates/steel", 4),
                 new ItemStack(MekanismItems.REFINED_OBSIDIAN_INGOT.get(), 4)), ModItems.SILO_CASING.get(), 8);
         // Tier II takes the better fuel.
         for (Item fuel : List.of(ModItems.ROCKET_FUEL.get(), ModItems.COMPOSITE_FUEL.get())) {
@@ -150,12 +153,23 @@ public final class MachineGameTests {
             helper.assertTrue(fuel == ModItems.ROCKET_FUEL.get() ? missile == null : missile != null && missile.is(ModItems.missile(MissileType.EXPLOSIVE, 2).get()),
                     "a tier II missile with " + fuel + " should not be " + missile);
         }
-        expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.BASIC_CHIP.get()), new ItemStack(Items.AMETHYST_SHARD),
-                new ItemStack(ModItems.ALUMINUM_INGOT.get())), ModItems.FUSION_CORE.get(), 1);
+        // Both mods' steel makes guns.
+        for (ItemStack steel : List.of(new ItemStack(MekanismItems.STEEL_INGOT.get()), ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Steel))) {
+            expect(helper, Machine.ASSEMBLER, List.of(new ItemStack(MekanismItems.BASIC_CONTROL_CIRCUIT.get()), new ItemStack(Items.AMETHYST_SHARD), steel),
+                    ModItems.FUSION_CORE.get(), 1);
+        }
         // Not enough of an input: no recipe.
-        helper.assertTrue(recipe(helper, Machine.ASSEMBLER, List.of(new ItemStack(ModItems.ALUMINUM_INGOT.get(), 3), steel)) == null,
-                "three aluminum should not make an airframe");
+        helper.assertTrue(recipe(helper, Machine.ASSEMBLER, List.of(any(helper, "c:plates/steel", 3), steelFrame)) == null,
+                "three plates should not make an airframe");
         helper.succeed();
+    }
+
+    // Something from an item tag of Mekanism or GregTech.
+    private static ItemStack any(GameTestHelper helper, String tag, int count) {
+        for (Holder<Item> item : BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, Identifier.parse(tag)))) {
+            return new ItemStack(item, count);
+        }
+        throw helper.assertionException("nothing is in the tag " + tag);
     }
 
     private static void expect(GameTestHelper helper, Machine machine, List<ItemStack> inputs, Item result, int count) {

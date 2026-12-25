@@ -1,0 +1,38 @@
+{
+  "type": "gtceu:mixer",
+  "category": "gtceu:mixer",
+  "duration": 200,
+  "inputs": {
+    "gtceu:item": [
+      {
+        "content": {
+          "count": 1,
+          "ingredient": "#c:dusts/aluminium"
+        }
+      },
+      {
+        "content": {
+          "count": 2,
+          "ingredient": "#c:dusts/saltpeter"
+        }
+      }
+    ]
+  },
+  "outputs": {
+    "gtceu:item": [
+      {
+        "content": {
+          "count": 2,
+          "ingredient": "fusionfactions:rocket_fuel"
+        }
+      }
+    ]
+  },
+  "tickInputs": {
+    "gtceu:eu": [
+      {
+        "content": 30
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@
   "category": "equipment",
   "ingredients": [
     "#c:ingots/copper",
-    "#c:dusts/niter",
+    "#c:gunpowders",
     "#c:dusts/redstone"
   ],
   "result": {

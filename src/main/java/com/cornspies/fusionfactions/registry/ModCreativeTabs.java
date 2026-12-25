@@ -69,7 +69,6 @@ public final class ModCreativeTabs {
                 for (Machine machine : Machine.values()) {
                     output.accept(ModItems.machine(machine));
                 }
-                ModItems.ORES.forEach(ore -> output.accept(ore.get()));
                 ModItems.MATERIALS.forEach(material -> output.accept(material.get()));
             })
             .build());

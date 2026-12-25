@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 1,
-      "ingredient": "fusionfactions:silicon_wafer"
+      "ingredient": "#gtceu:circuits/lv"
     },
     {
       "count": 1,

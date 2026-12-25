@@ -3,7 +3,6 @@ package com.cornspies.fusionfactions.registry;
 import com.cornspies.fusionfactions.FusionFactions;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -21,9 +20,6 @@ public final class ModTags {
 
     // What GregTech's world accelerator leaves alone (D111): what raids and supply drops are about keeps its own time.
     public static final TagKey<Block> NOT_ACCELERATED = TagKey.create(Registries.BLOCK, FusionFactions.id("not_accelerated"));
-
-    // Aluminum from any mod (D47), like our own ingot.
-    public static final TagKey<Item> INGOTS_ALUMINUM = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/aluminum"));
 
     // What repairs the tactical helmet (D63) on an anvil.
     public static final TagKey<Item> REPAIRS_TACTICAL_ARMOR = TagKey.create(Registries.ITEM, FusionFactions.id("repairs_tactical_armor"));

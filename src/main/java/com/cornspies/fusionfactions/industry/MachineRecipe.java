@@ -123,8 +123,8 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
                 return null;
             }
         }
-        // Items the recipe doesn't use mean it's not this recipe: 4 aluminum and an iron ingot make an airframe, not a
-        // barrel plus leftovers.
+        // Items the recipe doesn't use mean it's not this recipe: an airframe, fuel and a chip with TNT and a battery make guided
+        // rockets, not interceptor rockets plus leftovers.
         for (int slot = 0; slot < input.size() && !othersAllowed; slot++) {
             if (claimedBy[slot] < 0 && !input.getItem(slot).isEmpty()) {
                 return null;

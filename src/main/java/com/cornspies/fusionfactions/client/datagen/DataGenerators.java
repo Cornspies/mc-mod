@@ -1,9 +1,6 @@
 package com.cornspies.fusionfactions.client.datagen;
 
-import com.cornspies.fusionfactions.registry.ModChemicals;
-
 import mekanism.api.MekanismRegistries;
-import mekanism.api.chemical.BasicChemical;
 import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalIds;
 
@@ -20,21 +17,18 @@ public final class DataGenerators {
         event.addProvider(ModModelProvider::new);
     }
 
-    // Loot tables, recipes (with their unlock advancements) and ore generation (features, their placement and the
-    // biome modifiers that add them) are datapack registries in 26.3, so they're generated as registry entries.
-    // NeoForge only writes the entries of the mod given with --mod.
+    // Loot tables and recipes (with their unlock advancements) are datapack registries since 26.3, so they're generated as
+    // registry entries. NeoForge only writes the entries of the mod given with --mod.
     public static void gatherRegistries(GatherDataRegistryEntriesEvent event) {
         event.lootTable(new LootTableProvider.SubProviderEntry(SupplyCrateLoot::new, LootContextParamSets.CHEST),
                         new LootTableProvider.SubProviderEntry(ModBlockLoot::new, LootContextParamSets.BLOCK))
                 .recipe(ModRecipeProvider::new);
-        ModWorldGen.gather(event);
         event.add(MekanismRegistries.Keys.CHEMICAL, DataGenerators::chemicals);
     }
 
-    // The chemical that niter turns into (D92). Our recipes also take oxygen, which is Mekanism's: its data isn't loaded here, but
-    // a chemical that was looked up once is known to the recipes.
+    // We have no chemicals of our own, but a recipe takes oxygen, which is Mekanism's: its data isn't loaded here, but a chemical
+    // that was looked up once is known to the recipes.
     private static void chemicals(BootstrapContext<Chemical> context) {
-        context.register(ModChemicals.NITER, BasicChemical.infuseType().tint(0xFFE8E4D0).build());
         context.<Chemical>lookup(MekanismRegistries.Keys.CHEMICAL).getOrThrow(ChemicalIds.OXYGEN);
     }
 

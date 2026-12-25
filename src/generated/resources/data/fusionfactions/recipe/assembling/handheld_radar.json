@@ -7,15 +7,15 @@
     },
     {
       "count": 1,
-      "ingredient": "fusionfactions:battery"
+      "ingredient": "#gtceu:batteries/lv"
     },
     {
       "count": 1,
-      "ingredient": "minecraft:compass"
+      "ingredient": "gtceu:lv_sensor"
     },
     {
       "count": 2,
-      "ingredient": "#c:ingots/aluminum"
+      "ingredient": "#c:plates/aluminium"
     },
     {
       "count": 1,

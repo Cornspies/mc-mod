@@ -19,13 +19,8 @@ import com.cornspies.fusionfactions.power.SolarPanelBlock;
 import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlock;
 import com.cornspies.fusionfactions.workbench.WeaponWorkbenchBlock;
 
-import net.minecraft.util.valueproviders.ConstantInt;
-import net.minecraft.util.valueproviders.IntProvider;
-import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -75,17 +70,6 @@ public final class ModBlocks {
     public static final DeferredBlock<InterceptorBlock> INTERCEPTOR = BLOCKS.registerBlock("interceptor", InterceptorBlock::new,
             properties -> siloProperties(properties).noOcclusion());
 
-    // Ores (D69, DESIGN.md §6b.2), as hard as iron ore. Bauxite and niter need a stone pickaxe, rare earth and lithium
-    // an iron one (block tags minecraft:needs_*_tool). Niter drops experience like redstone ore.
-    public static final DeferredBlock<DropExperienceBlock> BAUXITE_ORE = ore("bauxite_ore", ConstantInt.of(0), false);
-    public static final DeferredBlock<DropExperienceBlock> DEEPSLATE_BAUXITE_ORE = ore("deepslate_bauxite_ore", ConstantInt.of(0), true);
-    public static final DeferredBlock<DropExperienceBlock> NITER_ORE = ore("niter_ore", UniformInt.of(1, 4), false);
-    public static final DeferredBlock<DropExperienceBlock> DEEPSLATE_NITER_ORE = ore("deepslate_niter_ore", UniformInt.of(1, 4), true);
-    public static final DeferredBlock<DropExperienceBlock> RARE_EARTH_ORE = ore("rare_earth_ore", ConstantInt.of(0), false);
-    public static final DeferredBlock<DropExperienceBlock> DEEPSLATE_RARE_EARTH_ORE = ore("deepslate_rare_earth_ore", ConstantInt.of(0), true);
-    public static final DeferredBlock<DropExperienceBlock> LITHIUM_ORE = ore("lithium_ore", ConstantInt.of(0), false);
-    public static final DeferredBlock<DropExperienceBlock> DEEPSLATE_LITHIUM_ORE = ore("deepslate_lithium_ore", ConstantInt.of(0), true);
-
     // Power (D67, DESIGN.md §6b.3). The generator glows while it burns.
     public static final DeferredBlock<CombustionGeneratorBlock> COMBUSTION_GENERATOR = BLOCKS.registerBlock("combustion_generator",
             CombustionGeneratorBlock::new, properties -> siloProperties(properties).strength(3.5F, 6.0F)
@@ -109,13 +93,6 @@ public final class ModBlocks {
 
     public static ProcessingMachineBlock machine(Machine machine) {
         return MACHINES.get(machine).get();
-    }
-
-    private static DeferredBlock<DropExperienceBlock> ore(String name, IntProvider experience, boolean deepslate) {
-        return BLOCKS.registerBlock(name, properties -> new DropExperienceBlock(experience, properties), properties -> deepslate
-                ? properties.mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(4.5F, 3.0F)
-                        .sound(BlockSoundSets.DEEPSLATE)
-                : properties.mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(3.0F, 3.0F));
     }
 
     private static BlockBehaviour.Properties siloProperties(BlockBehaviour.Properties properties) {

@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "A": "#c:ingots/aluminum",
     "D": "minecraft:daylight_detector",
     "G": "#c:glass_panes",
-    "I": "#c:ingots/iron"
+    "I": "#c:ingots/iron",
+    "S": "#c:ingots/steel"
   },
   "pattern": [
     "GGG",
-    "ADA",
+    "SDS",
     "III"
   ],
   "result": {

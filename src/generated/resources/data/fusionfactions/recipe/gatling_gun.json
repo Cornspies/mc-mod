@@ -14,7 +14,7 @@
     "fusionfactions:fusion_core",
     "fusionfactions:fusion_core",
     "fusionfactions:grip",
-    "minecraft:iron_block"
+    "#c:storage_blocks/steel"
   ],
   "result": {
     "id": "fusionfactions:gatling_gun"

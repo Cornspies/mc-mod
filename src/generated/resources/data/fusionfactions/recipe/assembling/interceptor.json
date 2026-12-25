@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 4,
-      "ingredient": "#c:ingots/aluminum"
+      "ingredient": "#c:plates/aluminium"
     },
     {
       "count": 2,
-      "ingredient": "minecraft:firework_rocket"
+      "ingredient": "gtceu:lv_electric_motor"
     },
     {
       "count": 1,

@@ -7,11 +7,11 @@
     },
     {
       "count": 4,
-      "ingredient": "#c:ingots/steel"
+      "ingredient": "#c:plates/steel"
     },
     {
       "count": 4,
-      "ingredient": "#c:ingots/aluminum"
+      "ingredient": "#c:plates/aluminium"
     }
   ],
   "result": {

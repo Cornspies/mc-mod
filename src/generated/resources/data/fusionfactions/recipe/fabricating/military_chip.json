@@ -8,15 +8,15 @@
     },
     {
       "count": 1,
+      "ingredient": "#gtceu:circuits/hv"
+    },
+    {
+      "count": 1,
       "ingredient": "#c:circuits/elite"
     },
     {
       "count": 2,
-      "ingredient": "fusionfactions:rare_earth_dust"
-    },
-    {
-      "count": 1,
-      "ingredient": "mekanism:dust_lithium"
+      "ingredient": "#c:dusts/lithium"
     }
   ],
   "result": {

@@ -3,15 +3,15 @@
   "inputs": [
     {
       "count": 4,
-      "ingredient": "#c:ingots/aluminum"
+      "ingredient": "#c:plates/aluminium"
     },
     {
       "count": 1,
-      "ingredient": "minecraft:compass"
+      "ingredient": "gtceu:lv_sensor"
     },
     {
-      "count": 2,
-      "ingredient": "minecraft:amethyst_shard"
+      "count": 1,
+      "ingredient": "gtceu:lv_emitter"
     },
     {
       "count": 1,

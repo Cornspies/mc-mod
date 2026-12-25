@@ -15,7 +15,7 @@ import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 
 // The tactical helmet's armor (D63, DESIGN.md §6b.7): diamond-level protection (3 armor, 2 toughness, diamond
-// durability), repaired with aluminum. Drawn from assets/fusionfactions/equipment/tactical.json. A threat-warning
+// durability), repaired with aluminium. Drawn from assets/fusionfactions/equipment/tactical.json. A threat-warning
 // implant is installed into it at the weapon workbench (workbench.ImplantSlot).
 public final class TacticalArmor {
     public static final ResourceKey<EquipmentAsset> ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID, FusionFactions.id("tactical"));

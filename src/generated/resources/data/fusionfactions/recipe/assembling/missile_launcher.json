@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 4,
-      "ingredient": "#c:ingots/aluminum"
+      "ingredient": "#c:plates/aluminium"
     },
     {
       "count": 2,

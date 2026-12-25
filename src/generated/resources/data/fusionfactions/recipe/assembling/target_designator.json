@@ -10,12 +10,12 @@
       "ingredient": "fusionfactions:basic_chip"
     },
     {
-      "count": 2,
-      "ingredient": "#c:ingots/aluminum"
+      "count": 1,
+      "ingredient": "gtceu:lv_emitter"
     },
     {
-      "count": 1,
-      "ingredient": "#c:dusts/redstone"
+      "count": 2,
+      "ingredient": "#c:plates/steel"
     }
   ],
   "result": {

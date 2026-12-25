@@ -21,7 +21,6 @@ import com.cornspies.fusionfactions.gametest.MaterialGameTests;
 import com.cornspies.fusionfactions.gametest.MekanismGameTests;
 import com.cornspies.fusionfactions.gametest.MissileGameTests;
 import com.cornspies.fusionfactions.gametest.PowerGameTests;
-import com.cornspies.fusionfactions.gametest.ResourceGameTests;
 import com.cornspies.fusionfactions.gametest.RocketGameTests;
 import com.cornspies.fusionfactions.gametest.StorageGameTests;
 import com.cornspies.fusionfactions.gametest.SupplyDropGameTests;
@@ -49,6 +48,7 @@ import com.cornspies.fusionfactions.registry.ModItems;
 import com.cornspies.fusionfactions.registry.ModMenuTypes;
 import com.cornspies.fusionfactions.registry.ModRecipes;
 import com.cornspies.fusionfactions.registry.ModSounds;
+import com.cornspies.fusionfactions.registry.OldNames;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropManager;
 import com.cornspies.fusionfactions.util.TeleportLock;
 import com.cornspies.fusionfactions.util.TrailPayload;
@@ -83,6 +83,7 @@ public class FusionFactions {
     public FusionFactions(IEventBus modEventBus, ModContainer modContainer) {
         MekanismBuild.check(modContainer);
 
+        OldNames.addAliases();
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntityTypes.BLOCK_ENTITY_TYPES.register(modEventBus);
         ModEntityTypes.ENTITY_TYPES.register(modEventBus);
@@ -105,7 +106,6 @@ public class FusionFactions {
         SupplyDropGameTests.TEST_FUNCTIONS.register(modEventBus);
         MissileGameTests.TEST_FUNCTIONS.register(modEventBus);
         ImpactGameTests.TEST_FUNCTIONS.register(modEventBus);
-        ResourceGameTests.TEST_FUNCTIONS.register(modEventBus);
         PowerGameTests.TEST_FUNCTIONS.register(modEventBus);
         MachineGameTests.TEST_FUNCTIONS.register(modEventBus);
         RocketGameTests.TEST_FUNCTIONS.register(modEventBus);

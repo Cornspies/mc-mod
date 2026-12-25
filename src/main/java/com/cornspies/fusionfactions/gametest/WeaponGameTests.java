@@ -99,7 +99,6 @@ public final class WeaponGameTests {
         functions.addAll(UpgradeGameTests.TESTS);
         functions.addAll(TriggerGameTests.TESTS);
         functions.addAll(CrateLootGameTests.TESTS);
-        functions.addAll(ResourceGameTests.TESTS);
         functions.addAll(PowerGameTests.TESTS);
         functions.addAll(RocketGameTests.TESTS);
         functions.addAll(MekanismGameTests.TESTS);

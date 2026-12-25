@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_niter": {
+    "has_gunpowder": {
       "conditions": {
         "items": [
           {
-            "items": "#c:dusts/niter"
+            "items": "#c:gunpowders"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_niter"
+      "has_gunpowder"
     ]
   ],
   "rewards": {

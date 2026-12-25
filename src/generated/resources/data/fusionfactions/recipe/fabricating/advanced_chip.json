@@ -7,15 +7,15 @@
     },
     {
       "count": 1,
+      "ingredient": "#gtceu:circuits/mv"
+    },
+    {
+      "count": 1,
       "ingredient": "#c:circuits/advanced"
     },
     {
       "count": 1,
-      "ingredient": "#c:ingots/gold"
-    },
-    {
-      "count": 1,
-      "ingredient": "fusionfactions:rare_earth_dust"
+      "ingredient": "#c:dusts/rare_earth"
     }
   ],
   "result": {

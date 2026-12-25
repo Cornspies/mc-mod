@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "A": "#c:ingots/aluminum",
     "C": "#c:ingots/copper",
     "I": "#c:ingots/iron",
-    "R": "#c:storage_blocks/redstone"
+    "R": "#c:storage_blocks/redstone",
+    "S": "#c:ingots/steel"
   },
   "pattern": [
     "ICI",
-    "ARA",
+    "SRS",
     "III"
   ],
   "result": {

@@ -25,7 +25,6 @@ import com.cornspies.fusionfactions.weapon.upgrade.WeaponUpgrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CookingFuel;
@@ -71,28 +70,6 @@ public final class ModItems {
     // An interceptor's ammo (D66), one per shot.
     public static final DeferredItem<Item> INTERCEPTOR_ROCKET = ITEMS.registerSimpleItem("interceptor_rocket", properties -> properties.stacksTo(16));
 
-    // Resources (D69, DESIGN.md §6b.2): ores, what they drop, and what they are smelted or ground into.
-    public static final DeferredItem<BlockItem> BAUXITE_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.BAUXITE_ORE);
-    public static final DeferredItem<BlockItem> DEEPSLATE_BAUXITE_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_BAUXITE_ORE);
-    public static final DeferredItem<BlockItem> NITER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.NITER_ORE);
-    public static final DeferredItem<BlockItem> DEEPSLATE_NITER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_NITER_ORE);
-    public static final DeferredItem<BlockItem> RARE_EARTH_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.RARE_EARTH_ORE);
-    public static final DeferredItem<BlockItem> DEEPSLATE_RARE_EARTH_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_RARE_EARTH_ORE);
-    public static final DeferredItem<BlockItem> LITHIUM_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.LITHIUM_ORE);
-    public static final DeferredItem<BlockItem> DEEPSLATE_LITHIUM_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_LITHIUM_ORE);
-    public static final DeferredItem<Item> RAW_BAUXITE = ITEMS.registerSimpleItem("raw_bauxite");
-    public static final DeferredItem<Item> NITER = ITEMS.registerSimpleItem("niter");
-    public static final DeferredItem<Item> RAW_RARE_EARTH = ITEMS.registerSimpleItem("raw_rare_earth");
-    public static final DeferredItem<Item> RAW_LITHIUM = ITEMS.registerSimpleItem("raw_lithium");
-    public static final DeferredItem<Item> ALUMINUM_INGOT = ITEMS.registerSimpleItem("aluminum_ingot");
-    public static final DeferredItem<Item> LITHIUM_INGOT = ITEMS.registerSimpleItem("lithium_ingot");
-    public static final DeferredItem<Item> ALUMINUM_DUST = ITEMS.registerSimpleItem("aluminum_dust");
-    public static final DeferredItem<Item> RARE_EARTH_DUST = ITEMS.registerSimpleItem("rare_earth_dust");
-    // Lithium dust is Mekanism's (D92). Up to 0.3.1 we had our own; what is left of it in a world turns into theirs.
-    static {
-        ITEMS.addAlias(FusionFactions.id("lithium_dust"), Identifier.fromNamespaceAndPath("mekanism", "dust_lithium"));
-    }
-
     // Power (D67).
     public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
     public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
@@ -109,8 +86,6 @@ public final class ModItems {
         }
     }
 
-    public static final DeferredItem<Item> SILICON = ITEMS.registerSimpleItem("silicon");
-    public static final DeferredItem<Item> SILICON_WAFER = ITEMS.registerSimpleItem("silicon_wafer");
     public static final DeferredItem<Item> BASIC_CHIP = ITEMS.registerSimpleItem("basic_chip");
     public static final DeferredItem<Item> ADVANCED_CHIP = ITEMS.registerSimpleItem("advanced_chip");
     public static final DeferredItem<Item> MILITARY_CHIP = ITEMS.registerSimpleItem("military_chip");
@@ -118,7 +93,6 @@ public final class ModItems {
             new CookingFuel(new ResolvableInt.Constant(6400), ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER))));
     // What tier II missiles burn (D92), from a Pressurized Reaction Chamber.
     public static final DeferredItem<Item> COMPOSITE_FUEL = ITEMS.registerSimpleItem("composite_fuel");
-    public static final DeferredItem<Item> BATTERY = ITEMS.registerSimpleItem("battery");
     public static final DeferredItem<Item> AIRFRAME = ITEMS.registerSimpleItem("airframe", properties -> properties.stacksTo(16));
 
     // Lock warning gear (D62, D63, DESIGN.md §6b.7).
@@ -141,11 +115,7 @@ public final class ModItems {
         };
     }
 
-    public static final List<DeferredItem<BlockItem>> ORES = List.of(BAUXITE_ORE, DEEPSLATE_BAUXITE_ORE, NITER_ORE, DEEPSLATE_NITER_ORE, RARE_EARTH_ORE,
-            DEEPSLATE_RARE_EARTH_ORE, LITHIUM_ORE, DEEPSLATE_LITHIUM_ORE);
-    public static final List<DeferredItem<Item>> MATERIALS = List.of(RAW_BAUXITE, NITER, RAW_RARE_EARTH, RAW_LITHIUM, ALUMINUM_INGOT, LITHIUM_INGOT,
-            ALUMINUM_DUST, RARE_EARTH_DUST, SILICON, SILICON_WAFER, BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL, COMPOSITE_FUEL, BATTERY,
-            AIRFRAME);
+    public static final List<DeferredItem<Item>> MATERIALS = List.of(BASIC_CHIP, ADVANCED_CHIP, MILITARY_CHIP, ROCKET_FUEL, COMPOSITE_FUEL, AIRFRAME);
 
     // Movement speed while aiming down sights, as a share of walking speed.
     private static final float AIM_MOVE_SPEED = 0.8F;
