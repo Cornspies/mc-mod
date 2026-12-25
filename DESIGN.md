@@ -149,6 +149,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D110 | **GregTech's suits are no better against our weapons than a MekaSuit.** No armor counts for more than netherite, and energy shields, however many somebody wears, absorb 75% of a bullet, 50% of a rocket and 10% of a missile | Agent, *provisional*. Follows D90; without it a charged suit made its wearer immune, and one without a shield still took only 9 damage from a missile that hit (netherite 24). §6d.2. |
 | D111 | **GregTech's world accelerator leaves supply crates and missile blocks alone** | Agent, *provisional*. Follows D91; next to one a crate opened at once and an interceptor never had to reload. Block tag `fusionfactions:not_accelerated`. |
 | D112 | **The rare earth and lithium of our chips and batteries only come from our own ores**, so their biomes stay worth a fight (D69). GregTech's aluminium, saltpeter and silicon work in our recipes; our materials don't work in its | Agent, *provisional*. §6d.3. |
+| D113 | **A radar keeps other teams from *setting* a home in its range, and nothing more.** Whoever has one there already can still go to it: raiders who set one while the radar was broken, and somebody who has left the team | Owner, 2026-12-25 (was OD-33). §6c.5. |
 
 ---
 
@@ -720,7 +721,7 @@ Decided in D93–D100, D106 and D107. The numbers are first defaults, *provision
 - The rest is the same for both, but the settings are separate, in `[teams]` and in `[playerHomes]`, and so is the waiting time.
 - **One of each** (`maxHomes`): setting it again moves it. If a server allows more, they are told apart by names (`/ff sethome <name>`); without a name it is "base". 0 turns them off. If the limit is lowered below what a team or a player has, none of them can be used until enough have been removed.
 - **Going home** takes 5 s of standing still (`homeWarmupSeconds`), and then 60 s have to pass until the next time (`homeCooldownSeconds`). Moving more than a block or being hurt interrupts it. Others see particles around whoever is about to leave and hear them go. The rules about fights and supply drops (§6c.4) count from the command until the player leaves.
-- **Where:** in any dimension, on solid and safe ground with room to stand. If the place is blocked later, nobody goes there until it is free again or the home is set anew. Not within `radar.intruderRange` (64 blocks) of another team's radar: raiders who got into a base once could otherwise come back whenever they like. The radar only matters when a home is set (OD-33).
+- **Where:** in any dimension, on solid and safe ground with room to stand. If the place is blocked later, nobody goes there until it is free again or the home is set anew. Not within `radar.intruderRange` (64 blocks) of another team's radar: raiders who got into a base once could otherwise come back whenever they like. The radar only matters when a home is set (D113).
 - `home.Homes` has the rules, `team.TeamHomes` and `home.PlayerHomes` the two kinds, `home.HomeTrip` the way there. Teams' homes are saved with the teams' leaders in `team.TeamData`, players' own with the player (`registry.ModAttachments.HOMES`).
 
 ---
@@ -817,7 +818,6 @@ None open (D60–D74). Details in §6b are *provisional* (§10).
 | OD-30 | Armor against weapons (owner wants it later; D9 had armor out of scope) | Armor that reduces or removes weapon knockback / also damage / enchantment instead of armor | — | Later |
 | OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000. GregTech's scale fits ours: our generator's 40 FE/t are 10 EU/t, a third of an LV machine's voltage | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final | Later |
 | OD-32 | A guide for players with FTB Quests (D105). Its newest NeoForge build is for 26.1.2 (2026-12-23) | — | Wait for its build for 26.4.1. It would be a new dependency, at least of the server's pack | Later |
-| OD-33 | Homes inside another team's base (D106, D107). A radar only keeps others from setting one. Raiders who break it can set a home and keep it when the radar is back, and whoever leaves a team keeps their own home in its base | Leave it / nobody goes to a home that another team's radar covers, unless their own team has a radar there too | The second; the exception keeps besiegers from locking a team out of its base with a radar of their own | Later |
 
 ---
 
@@ -1232,6 +1232,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-25 | D109–D111 | What has to come with GregTech, or it would break parts of the game, after the model of D88–D91: machines that didn't care about an EMP, suits that made players immune, crates that opened at once next to a world accelerator. The suits' armor points counted, too: they keep 80% off a direct hit, where netherite keeps off 45%, so D90 ("a direct hit still kills") needed the rule that no armor counts for more than netherite. *Provisional.* | Agent |
 | 2026-12-25 | D88, D91 extended | GregTech's chests, tanks, drums and crates come out of a blast with their contents. The Digital Miner leaves all machines of Mekanism and GregTech alone; before, a raider could have one carry off a whole base's machines, 151 blocks of Mekanism's and 1977 of GregTech's. Ores, metal blocks and building material stay minable. *Provisional.* | Agent |
 | 2026-12-25 | D112 | Our chips and batteries take only our own rare earth and lithium; GregTech's aluminium, saltpeter and silicon fit into our recipes, ours not into its. *Provisional*, part of OD-35. | Agent |
+| 2026-12-25 | OD-33 → D113 | The radar stays as it is: it keeps others from setting a home in its range, not from going to one they have. | Owner |
 
 ---
 
