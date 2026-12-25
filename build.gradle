@@ -168,8 +168,15 @@ dependencies {
         localRuntime "mekanism:Mekanism:${mekanismArtifact}:${it}"
     }
 
-    // GregTech itself, for the same reason. Its libraries are inside its jar, where the game finds them.
+    // GregTech itself, for the same reason. Its libraries are inside its jar, where the game finds them; the compiler
+    // needs them as well, because GregTech's classes are built on theirs.
     implementation("com.gregtechceu.gtceu:gtceu-${minecraft_version}:${gregtechVersion}") {
+        transitive = false
+    }
+    compileOnly("brachy.modularui:modularui-mc${minecraft_version}:${modularui_version}") {
+        transitive = false
+    }
+    compileOnly("com.tterrag.registrate:Registrate:${registrate_version}") {
         transitive = false
     }
 

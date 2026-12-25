@@ -57,11 +57,11 @@ public final class EmpGameTests {
             TEST_FUNCTIONS.register("emp_kept_out_by_claims", () -> EmpGameTests::keptOutByClaims),
             TEST_FUNCTIONS.register("emp_drains_gear", () -> EmpGameTests::drainsGear));
 
-    private static final int SECONDS = 3;
-    private static final int TICKS = SECONDS * 20;
+    static final int SECONDS = 3;
+    static final int TICKS = SECONDS * 20;
 
     // An EMP on top of this block, with a radius of 8 blocks and an effect that lasts for 3 seconds.
-    private static void pulse(GameTestHelper helper, BlockPos pos) {
+    static void pulse(GameTestHelper helper, BlockPos pos) {
         ModConfigSpec.ConfigValue<List<? extends Number>> seconds = ServerConfig.SPEC.getValues().get(List.of("missiles", "empDisableSeconds"));
         List<? extends Number> before = seconds.get();
         seconds.set(List.of(SECONDS, SECONDS, SECONDS));

@@ -2,6 +2,7 @@ package com.cornspies.fusionfactions.compat.mekanism;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.compat.StoppableEnergy;
 import com.cornspies.fusionfactions.missile.EmpZone;
 
 import mekanism.api.AutomationType;
@@ -43,15 +44,12 @@ public final class MekanismEmp {
             // Shared with every other one on its frequency, wherever they are.
             return first && drain(container);
         }
-        if (container instanceof StoppableEnergy stoppable) {
-            EmpZone before = stoppable.fusionfactions$stoppedBy();
-            if (before == null || before.end() < zone.end()) {
-                // An induction matrix keeps its store, but gives nothing: it can hold a team's work of weeks.
-                if (!(container instanceof MatrixEnergyContainer)) {
-                    drain(container);
-                }
-                stoppable.fusionfactions$setStoppedBy(zone);
+        if (container instanceof StoppableEnergy stoppable && stoppable.fusionfactions$isNew(zone)) {
+            // An induction matrix keeps its store, but gives nothing: it can hold a team's work of weeks.
+            if (!(container instanceof MatrixEnergyContainer)) {
+                drain(container);
             }
+            stoppable.fusionfactions$setStoppedBy(zone);
         }
         return container != null;
     }

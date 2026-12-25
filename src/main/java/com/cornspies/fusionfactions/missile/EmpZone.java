@@ -9,6 +9,7 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import com.cornspies.fusionfactions.compat.gregtech.GregTechEmp;
 import com.cornspies.fusionfactions.compat.mekanism.MekanismEmp;
 import com.cornspies.fusionfactions.config.MissileConfig;
 import com.cornspies.fusionfactions.registry.ModAttachments;
@@ -42,8 +43,8 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 // Where an EMP missile went off (D89, DESIGN.md §6.6): for a while, nothing in its radius has any power. The pulse empties
-// our blocks and Mekanism's and shuts them down. Until the time is over the same happens to whatever is placed or loaded
-// there, so breaking a block and placing it again doesn't help. Other mods' blocks only lose the FE they hold.
+// our blocks, Mekanism's and GregTech's and shuts them down. Until the time is over the same happens to whatever is placed
+// or loaded there, so breaking a block and placing it again doesn't help. Other mods' blocks only lose the FE they hold.
 // Lead between the impact and a block, or a player, keeps the EMP out (#fusionfactions:emp_shielding).
 // NeoForge's explosion event hears of every block before it is hit, so claim mods can keep the EMP out of protected land.
 // Zones aren't saved: a restart ends them, but our own blocks remember that they are shut down (power.EnergyBuffer).
@@ -178,13 +179,16 @@ public final class EmpZone {
                 (level, pos) -> level.getBlockState(pos).is(ModTags.EMP_SHIELDING) ? Boolean.TRUE : null, level -> Boolean.FALSE);
     }
 
-    // Shuts a block down. first: the zone hasn't seen it before. False if it has nothing to do with FE.
+    // Shuts a block down. first: the zone hasn't seen it before. False if it has nothing to do with energy.
     private boolean hit(BlockEntity block, boolean first) {
         if (block instanceof EmpTarget target) {
             target.energy().shutDown(this.end);
             return true;
         }
-        return MekanismEmp.isIts(block) ? MekanismEmp.hit(block, this, first) : first && drain(this.level, block.getBlockPos());
+        if (MekanismEmp.isIts(block)) {
+            return MekanismEmp.hit(block, this, first);
+        }
+        return GregTechEmp.isIts(block) ? GregTechEmp.hit(block, this, first) : first && drain(this.level, block.getBlockPos());
     }
 
     // Takes all FE out of another mod's block, from every side its energy handler is reachable from.
@@ -216,6 +220,10 @@ public final class EmpZone {
                 drained |= charge > 0;
                 continue;
             }
+            if (GregTechEmp.drain(stack, percent)) {
+                drained = true;
+                continue;
+            }
             EnergyHandler handler = ItemAccess.forPlayerSlot(player, slot).getCapability(Capabilities.Energy.ITEM);
             if (handler != null) {
                 drained |= extract(handler, share(handler.getAmountAsLong(), percent)) > 0;
@@ -225,7 +233,7 @@ public final class EmpZone {
     }
 
     // Without multiplying first: some charges are close to the largest number there is.
-    private static long share(long amount, int percent) {
+    public static long share(long amount, int percent) {
         return amount / 100L * percent + amount % 100L * percent / 100L;
     }
 

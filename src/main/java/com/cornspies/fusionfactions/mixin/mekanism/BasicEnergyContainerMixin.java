@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.cornspies.fusionfactions.compat.mekanism.StoppableEnergy;
+import com.cornspies.fusionfactions.compat.StoppableEnergy;
 import com.cornspies.fusionfactions.missile.EmpZone;
 
 import mekanism.api.AutomationType;

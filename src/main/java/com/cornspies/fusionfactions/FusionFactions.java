@@ -11,6 +11,7 @@ import com.cornspies.fusionfactions.config.StartupConfig;
 import com.cornspies.fusionfactions.gametest.CrateLootGameTests;
 import com.cornspies.fusionfactions.gametest.DefenseGameTests;
 import com.cornspies.fusionfactions.gametest.EmpGameTests;
+import com.cornspies.fusionfactions.gametest.GregTechGameTests;
 import com.cornspies.fusionfactions.gametest.HomeGameTests;
 import com.cornspies.fusionfactions.gametest.ImpactGameTests;
 import com.cornspies.fusionfactions.gametest.MachineGameTests;
@@ -104,6 +105,7 @@ public class FusionFactions {
         MachineGameTests.TEST_FUNCTIONS.register(modEventBus);
         RocketGameTests.TEST_FUNCTIONS.register(modEventBus);
         MekanismGameTests.TEST_FUNCTIONS.register(modEventBus);
+        GregTechGameTests.TEST_FUNCTIONS.register(modEventBus);
         MaterialGameTests.TEST_FUNCTIONS.register(modEventBus);
         EmpGameTests.TEST_FUNCTIONS.register(modEventBus);
         StorageGameTests.TEST_FUNCTIONS.register(modEventBus);
