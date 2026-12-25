@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "fusionfactions:block/shop_terminal_front",
+    "side": "fusionfactions:block/shop_terminal_side",
+    "top": "fusionfactions:block/shop_terminal_top"
+  }
+}

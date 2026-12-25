@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "fusionfactions:block/shop_terminal",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "fusionfactions:block/shop_terminal"
+    },
+    "facing=south": {
+      "model": "fusionfactions:block/shop_terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "fusionfactions:block/shop_terminal",
+      "y": 270
+    }
+  }
+}

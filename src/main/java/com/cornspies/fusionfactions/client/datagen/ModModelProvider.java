@@ -59,6 +59,9 @@ public class ModModelProvider extends ModelProvider {
 
         blockModels.createTrivialBlock(ModBlocks.WEAPON_WORKBENCH.get(), TexturedModel.CUBE_BOTTOM_TOP);
         blockModels.createTrivialBlock(ModBlocks.MISSILE_LAUNCHER.get(), TexturedModel.CUBE_BOTTOM_TOP);
+        // Its display is written on by client.ShopTerminalRenderer.
+        blockModels.createHorizontallyRotatedBlock(ModBlocks.SHOP_TERMINAL.get(), TexturedModel.ORIENTABLE_ONLY_TOP);
+        blockModels.registerSimpleItemModel(ModBlocks.SHOP_TERMINAL.get(), ModelLocationUtils.getModelLocation(ModBlocks.SHOP_TERMINAL.get()));
         // Radar and interceptor: 3D models from tools/machine_models.py. The radar's dish and the interceptor's head are drawn
         // by client.RadarDishRenderer and client.InterceptorRenderer, so their items show models that have them.
         Identifier radar = FusionFactions.id("block/radar");

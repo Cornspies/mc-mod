@@ -84,6 +84,7 @@ public class FusionFactionsClient {
         blockEntities.registerRenderer(ModBlockEntityTypes.INTERCEPTOR, InterceptorRenderer::new);
         blockEntities.registerRenderer(ModBlockEntityTypes.MISSILE_LAUNCHER, MissileLauncherRenderer::new);
         blockEntities.registerRenderer(ModBlockEntityTypes.SILO_HATCH, SiloRenderer::new);
+        blockEntities.registerRenderer(ModBlockEntityTypes.SHOP_TERMINAL, ShopTerminalRenderer::new);
         blockEntities.register(modEventBus);
     }
 
