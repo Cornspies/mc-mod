@@ -5,7 +5,7 @@ import java.util.function.Predicate;
 import com.cornspies.fusionfactions.FusionFactions;
 
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.permissions.PermissionSetSupplier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
@@ -28,8 +28,8 @@ public final class Economy {
         return PermissionAPI.requires(ECONOMY);
     }
 
-    public static boolean isAllowed(PermissionSetSupplier source) {
-        return PermissionAPI.getPermission(source, ECONOMY);
+    static boolean isAllowed(ServerPlayer player) {
+        return PermissionAPI.getPermission(player, ECONOMY);
     }
 
     private Economy() {

@@ -1,6 +1,7 @@
 {
   "values": [
     "#fusionfactions:missile_blocks",
-    "fusionfactions:supply_crate"
+    "fusionfactions:supply_crate",
+    "fusionfactions:shop_terminal"
   ]
 }

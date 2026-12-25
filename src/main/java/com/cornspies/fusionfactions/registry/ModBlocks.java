@@ -16,6 +16,7 @@ import com.cornspies.fusionfactions.power.CableBlock;
 import com.cornspies.fusionfactions.power.ChargingStationBlock;
 import com.cornspies.fusionfactions.power.CombustionGeneratorBlock;
 import com.cornspies.fusionfactions.power.SolarPanelBlock;
+import com.cornspies.fusionfactions.shop.ShopTerminalBlock;
 import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlock;
 import com.cornspies.fusionfactions.workbench.WeaponWorkbenchBlock;
 
@@ -90,6 +91,15 @@ public final class ModBlocks {
                     properties -> siloProperties(properties).strength(3.5F, 6.0F)));
         }
     }
+
+    // Opens a shop (D121). As unbreakable as a supply crate; operators place them.
+    public static final DeferredBlock<ShopTerminalBlock> SHOP_TERMINAL = BLOCKS.registerBlock("shop_terminal", ShopTerminalBlock::new, properties -> properties
+            .mapColor(MapColor.METAL)
+            .sound(BlockSoundSets.METAL)
+            .strength(-1.0F, 3_600_000.0F)
+            .noLootTable()
+            .lightLevel(state -> 7)
+            .pushReaction(PushReaction.IMMOVEABLE));
 
     public static ProcessingMachineBlock machine(Machine machine) {
         return MACHINES.get(machine).get();

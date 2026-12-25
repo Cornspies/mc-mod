@@ -48,6 +48,10 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> IMPLANT = DATA_COMPONENTS.registerComponentType("implant",
             builder -> builder.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 
+    // The shop that a terminal opens (D121), by its name.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> SHOP = DATA_COMPONENTS.registerComponentType("shop",
+            builder -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     // The stack as other players' clients get to see it in somebody's hand or on their head (mixin
     // ClientboundSetEquipmentPacketMixin): without what they shouldn't know.
     public static ItemStack withoutSecrets(ItemStack stack) {

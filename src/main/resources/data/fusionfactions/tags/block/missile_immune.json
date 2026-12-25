@@ -15,6 +15,7 @@
     "minecraft:jigsaw",
     "minecraft:test_block",
     "minecraft:test_instance_block",
-    "fusionfactions:supply_crate"
+    "fusionfactions:supply_crate",
+    "fusionfactions:shop_terminal"
   ]
 }

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "fusionfactions:supply_crate"
+    "fusionfactions:supply_crate",
+    "fusionfactions:shop_terminal"
   ]
 }

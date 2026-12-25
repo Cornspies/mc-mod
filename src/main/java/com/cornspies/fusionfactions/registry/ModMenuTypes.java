@@ -12,6 +12,7 @@ import com.cornspies.fusionfactions.missile.RadarMenu;
 import com.cornspies.fusionfactions.power.ChargingStationBlockEntity;
 import com.cornspies.fusionfactions.power.CombustionGeneratorBlockEntity;
 import com.cornspies.fusionfactions.power.MachineMenu;
+import com.cornspies.fusionfactions.shop.ShopMenu;
 import com.cornspies.fusionfactions.workbench.WeaponWorkbenchMenu;
 
 import net.minecraft.core.registries.Registries;
@@ -45,6 +46,10 @@ public final class ModMenuTypes {
     // The interceptor's rocket slot (D66) uses the machine menu too.
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> INTERCEPTOR = MENU_TYPES.register("interceptor",
             () -> new MenuType<>(InterceptorBlockEntity::clientMenu, FeatureFlags.VANILLA_SET));
+
+    // Shops (D121). What they deal in comes in packets of its own.
+    public static final DeferredHolder<MenuType<?>, MenuType<ShopMenu>> SHOP = MENU_TYPES.register("shop",
+            () -> new MenuType<>(ShopMenu::new, FeatureFlags.VANILLA_SET));
 
     private static final Map<Machine, DeferredHolder<MenuType<?>, MenuType<MachineMenu>>> MACHINES = new EnumMap<>(Machine.class);
 

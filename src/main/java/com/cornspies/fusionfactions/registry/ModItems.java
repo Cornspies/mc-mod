@@ -14,6 +14,7 @@ import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.missile.MissileItem;
 import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.missile.TargetDesignatorItem;
+import com.cornspies.fusionfactions.shop.ShopTerminalItem;
 import com.cornspies.fusionfactions.weapon.RocketLauncherItem;
 import com.cornspies.fusionfactions.weapon.WeaponItem;
 import com.cornspies.fusionfactions.weapon.WeaponStats;
@@ -94,6 +95,10 @@ public final class ModItems {
     // What tier II missiles burn (D92), from a Pressurized Reaction Chamber.
     public static final DeferredItem<Item> COMPOSITE_FUEL = ITEMS.registerSimpleItem("composite_fuel");
     public static final DeferredItem<Item> AIRFRAME = ITEMS.registerSimpleItem("airframe", properties -> properties.stacksTo(16));
+
+    // A shop's terminal (D121). /ff shop terminal gives one that is linked to its shop.
+    public static final DeferredItem<ShopTerminalItem> SHOP_TERMINAL = ITEMS.registerItem("shop_terminal",
+            properties -> new ShopTerminalItem(ModBlocks.SHOP_TERMINAL.get(), properties), Item.Properties::useBlockDescriptionPrefix);
 
     // Lock warning gear (D62, D63, DESIGN.md §6b.7).
     public static final DeferredItem<TacticalHelmetItem> TACTICAL_HELMET = ITEMS.registerItem("tactical_helmet", TacticalHelmetItem::new,

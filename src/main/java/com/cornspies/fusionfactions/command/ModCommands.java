@@ -9,6 +9,7 @@ import com.cornspies.fusionfactions.home.WarpCommands;
 import com.cornspies.fusionfactions.missile.MissileCommands;
 import com.cornspies.fusionfactions.missile.RaidCommands;
 import com.cornspies.fusionfactions.shop.MoneyCommands;
+import com.cornspies.fusionfactions.shop.ShopCommands;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropCommands;
 import com.cornspies.fusionfactions.team.TeamCommands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -46,6 +47,7 @@ public final class ModCommands {
                 .then(WarpCommands.remove())
                 .then(MoneyCommands.money())
                 .then(MoneyCommands.pay())
+                .then(ShopCommands.build())
                 .then(SupplyDropCommands.build())
                 .then(MissileCommands.build())
                 .then(RaidCommands.build())
