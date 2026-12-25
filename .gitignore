@@ -38,6 +38,7 @@ run/
 run-server/
 run-client2/
 .mekanism/
+.gregtech/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
