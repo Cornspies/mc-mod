@@ -1,7 +1,7 @@
 # Fusion Factions — Design Document
 
 > **Mod ID:** `fusionfactions` · **Package:** `com.cornspies.fusionfactions` · **License:** MIT
-> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; homes of single players (D107) and GregTech as a second required dependency (M19) built, not released yet · **Last updated:** 2026-12-25
+> **Status:** Phase 1 released as v0.1.0; Phase 2 released as v0.2.0; Phase 3 released as v0.3.0; v0.3.1 released (M16, weapon config/pellets/sounds, Minecraft 26.4); v0.4.0 released (M17 Mekanism and fixes, M18 teams, raids and fair fights), not playtested yet; v0.5.0 built (homes of single players, M19 GregTech, M20 materials, warps, money and shops), not released yet · **Last updated:** 2026-12-25
 > **Audience:** the project owner and the coding agent (Claude Code). Read together with `CLAUDE.md`.
 
 ---
@@ -27,7 +27,8 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 - **Phase 2:** a **missile launcher** for long-range raiding, designed to sit alongside Mekanism.
 - **Phase 3:** **industry** (ores, power, machines, materials) that missiles and weapons are built from, and a guided **rocket launcher**.
 - **Since M17, Mekanism is part of the game** (D81): its machines process our materials, and its power, machines and storage are what raids are about.
-- **Since M19, so is GregTech** (D108), in our own port of it. So far it stands next to our chain of materials; how deep it goes into it is OD-35.
+- **Since M19, so is GregTech** (D108), in our own port of it. Our mod has no ores and materials of its own any more: guns are built from Mekanism's, missiles and what belongs to them from GregTech's (D115, D116).
+- **Since M20 there is an economy** (D119–D121): money, shops and warps, so that a server can have a marketplace and prizes for tournaments.
 
 **Inspiration:** *Fusion Warfare* by TeamMonumental (Minecraft 1.7.10, last updated April 2016, GPLv2), <https://github.com/TeamMonumental/FusionWarfare>. We take the *feel* of its weapons and its falling supply crate. This is **not a port**: no code is copied and models are not reproduced 1:1. Appendix A summarizes what the original did, as reference only.
 
@@ -105,10 +106,10 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D66 | The **interceptor needs FE and ammo**: its own crafted **interceptor rockets** | Owner, 2026-10-16. |
 | D67 | Power: **combustion generator and solar panel**, our **own FE cable**, a **charging station**; `requirePower` **defaults to true** for every missile block and machine | Owner, 2026-10-16. Amends D59. |
 | D68 | Missile inventory icons redrawn, clearer: at **32×32**, in a Minecraft pixel style | Owner, 2026-10-16; 32×32 instead of the first 64×64 on 2026-10-17. |
-| D69 | Ores: **bauxite** (aluminum), **niter** (oxidizer), **rare earth**, **lithium**. Bauxite and niter everywhere; rare earth and lithium only in some biomes | Owner, 2026-10-16. Contested regions. Lithium dust is Mekanism's since D92. |
-| D70 | Machines: **crusher, chemical mixer, circuit fabricator, assembler** | Owner, 2026-10-16. **Amended by D92:** crusher and chemical mixer are retired, Mekanism's machines do their work. |
-| D71 | **Three chip tiers**: basic, advanced, military, for missile tiers I / II / III | Owner, 2026-10-16. Built on Mekanism's control circuits since D92. |
-| D72 | The new materials are needed by **missiles, missile blocks and weapons, every part** (barrel, grip, core and ammo) | Owner, 2026-10-16. |
+| D69 | Ores: **bauxite** (aluminum), **niter** (oxidizer), **rare earth**, **lithium**. Bauxite and niter everywhere; rare earth and lithium only in some biomes | Owner, 2026-10-16. Contested regions. **Replaced by D116.** |
+| D70 | Machines: **crusher, chemical mixer, circuit fabricator, assembler** | Owner, 2026-10-16. **Amended by D92:** Mekanism's and GregTech's machines do the work of crusher and chemical mixer, which are gone since M20. |
+| D71 | **Three chip tiers**: basic, advanced, military, for missile tiers I / II / III | Owner, 2026-10-16. Built on Mekanism's control circuits since D92, and on GregTech's circuits since D115. |
+| D72 | The new materials are needed by **missiles, missile blocks and weapons, every part** (barrel, grip, core and ammo) | Owner, 2026-10-16. **Amended by D115:** guns and ammo take only vanilla's and Mekanism's things. |
 | D73 | Build order: **industry first** (M11–M13), then the rocket launcher (M14), then interceptor ammo, icons and the release (M15) | Owner, 2026-10-16. |
 | D74 | Missiles, rockets and missile blocks are built in the **assembler** instead of the crafting table | Owner, 2026-10-16 (part of D70). |
 | D75 | **Weapon stats are in the synced server config**, one section per weapon (`[weapons.<weapon>]`); the table in `weapon/Weapons.java` holds the defaults | Was OD-29. Owner, 2026-11-07. Upgrade parts apply on top of the configured values. |
@@ -117,7 +118,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D78 | **Radars and interceptors work when nobody is near**: an approaching missile wakes (loads) the ones it concerns | Owner, 2026-12-11. They used to sleep with their chunks, so an empty base got no warning and next to no air defense. |
 | D79 | **The missile silo fires salvos**: up to six missiles of any tier, one after another, after a countdown with an alarm and opening doors. A complete silo's walls **only break to breaching missiles** | Owner, 2026-12-11. Gives the silo a purpose besides tier III (D57 stays): a salvo gets through air defense that would stop single missiles. |
 | D80 | **The interceptor is a turret**: it turns towards missiles and fires bursts of rockets, which **can miss**, and it reports its kills | Owner, 2026-12-11. One turret stops a single missile, several stop a salvo. |
-| D81 | **Mekanism is a required dependency.** Until it is published for Minecraft 26.x we build it from source, from one pinned commit, and our mod accepts exactly that build. Its optional modules (Generators, Additions, Tools) stay optional | Owner, 2026-12-23. Replaces D47. |
+| D81 | **Mekanism is a required dependency.** Until it is published for Minecraft 26.x we build it from source, from one pinned commit, and our mod accepts exactly that build. Its optional modules (Generators, Additions, Tools) stay optional | Owner, 2026-12-23. Replaces D47. **Amended by D114:** there is a published build now. |
 | D82 | **Guns of the same kind share the pause between shots.** Another kind of gun has to wait 0.4 s after a shot | Owner, 2026-12-23. The pause belonged to each gun, so a hotbar full of loaded shotguns fired without one. `[weapons] switchTicks`. |
 | D83 | **No lock and no bullets on people the shooter can't hurt:** the rocket launcher doesn't lock on to team mates, creative players and invisible ones, and with friendly fire off bullets fly through team mates | Owner, 2026-12-23. |
 | D84 | **Every bullet a shield stops costs it at least 5 durability**, small ones too | Owner, 2026-12-23: a simple vanilla item shouldn't stop an expensive weapon for long. A new shield (336) holds off a gatling for about 3.4 s. `[weapons] shieldDurabilityPerBullet`. |
@@ -127,8 +128,8 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D88 | **Storage blocks of other mods come out of a missile's blast as an item with their contents**, like shulker boxes; Mekanism's machines spill their items. Blasts no longer destroy items on the ground | Owner, 2026-12-23 (the last part is the agent's, *provisional*). Amends D52. Block tag `fusionfactions:missile_drops`; since M19 with GregTech's chests, tanks, drums and crates. |
 | D89 | **An EMP is a blackout.** For 30 / 60 / 90 s nothing in its radius has power, Mekanism's machines, generators and storage included, and it takes 25 / 50 / 75% of the charge of what players there wear and carry. **Lead** keeps it out | Owner, 2026-12-23. An induction matrix keeps its store but gives nothing for that time (agent, *provisional*). |
 | D90 | **A charged MekaSuit is very good armor, not immunity:** it absorbs 75% of what a bullet does after armor, 50% of a rocket and 15% of a missile, whose direct hit still kills | Owner, 2026-12-23. A data map (`data/mekanism/data_maps/damage_type/mekasuit_absorption.json`), so a datapack can change it. |
-| D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks but ores, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. Since M19 the miner leaves every machine of Mekanism and GregTech alone, too. |
-| D92 | **One chain of materials with Mekanism.** Our chips are built on its control circuits; airframes, launchers and silos need its steel and refined obsidian; tier II missiles burn a fuel from its reaction chamber. Our crusher and chemical mixer retire (placed ones work for one more version). Lithium dust only comes from ore, gunpowder from niter, sulfur and charcoal | Owner, 2026-12-23. Without it the dependency would have done nothing for the players. §6b.2–§6b.5. |
+| D91 | **Mekanism's machines leave what a raid is about alone.** The Digital Miner takes none of our blocks, and no obsidian, chests, barrels or shulker boxes; the cardboard box picks up no missile block and no part of Mekanism's multiblocks; teleporters don't move crates, missiles, rockets and bullets | Owner, 2026-12-23. Block and entity tags, so a datapack can change them. Since M19 the miner leaves every machine of Mekanism and GregTech alone, too. |
+| D92 | **One chain of materials with Mekanism.** Our chips are built on its control circuits; airframes, launchers and silos need its steel and refined obsidian; tier II missiles burn a fuel from its reaction chamber. Our crusher and chemical mixer retire (placed ones work for one more version). Lithium dust only comes from ore, gunpowder from niter, sulfur and charcoal | Owner, 2026-12-23. Without it the dependency would have done nothing for the players. §6b.2–§6b.5. **Amended by D115 and D116:** GregTech is part of the chain, and lithium and gunpowder come from wherever the two mods make them. |
 | D93 | **Players make their own teams:** a command to found a team, invite, join, leave and lead. They are vanilla teams, like before | Owner, 2026-12-23. Radar alerts, reports and friendly fire go by vanilla teams, which only operators could create. §6c.1. |
 | D94 | **Battle reports:** once an attack is over, both sides are told who launched what, what was hit and broken and who was hurt; defenders who are away get it at their next login | Owner, 2026-12-23. §6.9. |
 | D95 | **The server announces raids** when they open and close, and **a status command** tells everyone when the next crate and the next raid come | Owner, 2026-12-23. §6.5, §6c.2. |
@@ -136,7 +137,7 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D97 | **Air defense asks for help:** the team hears when an interceptor has no rockets, no power or a roof above it while a missile is coming | Owner, 2026-12-23. §6.9. |
 | D98 | **Intruder alarm:** radars also notice players of other teams nearby | Owner, 2026-12-23. §6.9. |
 | D99 | **Supply crates have to be held:** one opens after a team has stood next to it for 30 seconds; an enemy in the circle stops the clock | Owner, 2026-12-23. Replaces D13. §5.2. |
-| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. Also counts for homes (D106, D107). |
+| D100 | **No teleporting out of a fight**, and none from or to the area around a supply crate, with Mekanism's teleporters | Owner, 2026-12-23. §6c.4. Also counts for homes (D106, D107) and warps (D119). |
 | D101 | **A threat-warning unit for the MekaSuit's helmet**, the same as our implant | Owner, 2026-12-23. §6b.7. |
 | D102 | **Weapon tooltips show numbers:** damage, piercing, magazine and range | Owner, 2026-12-23. §4.2. |
 | D103 | **Against swimming and gliding players only the front counts as the head** | Owner, 2026-12-23. Before, most hits on them were headshots. §4.2. |
@@ -144,12 +145,20 @@ A NeoForge mod for a **faction server, where teams fight each other**:
 | D105 | **The guide for players will be quests in FTB Quests**, once it is out for Minecraft 26.4.1 | Owner, 2026-12-23. OD-32. |
 | D106 | **A team has a home:** its leader sets it and its members can go there. One per team; a setting allows more | Owner, 2026-12-23. §6c.5. |
 | D107 | **Every player has a home of their own** besides their team's, with settings of its own | Owner, 2026-12-23. §6c.5. |
-| D108 | **GregTech is a required dependency as well**, in our own port of it to Minecraft 26.4.1. Like Mekanism it is built from source, from pinned commits, and our mod accepts exactly that build | Owner, 2026-12-25. §6d. |
+| D108 | **GregTech is a required dependency as well**, in our own port of it to Minecraft 26.4.1. It is built from source, from pinned commits, and our mod accepts exactly that build | Owner, 2026-12-25. §6d. |
 | D109 | **An EMP is a blackout for GregTech's machines, too:** machines, generators, battery buffers and power substations, and what players there wear and carry | Agent, *provisional*. Follows D89. §6.6. |
 | D110 | **GregTech's suits are no better against our weapons than a MekaSuit.** No armor counts for more than netherite, and energy shields, however many somebody wears, absorb 75% of a bullet, 50% of a rocket and 10% of a missile | Agent, *provisional*. Follows D90; without it a charged suit made its wearer immune, and one without a shield still took only 9 damage from a missile that hit (netherite 24). §6d.2. |
 | D111 | **GregTech's world accelerator leaves supply crates and missile blocks alone** | Agent, *provisional*. Follows D91; next to one a crate opened at once and an interceptor never had to reload. Block tag `fusionfactions:not_accelerated`. |
-| D112 | **The rare earth and lithium of our chips and batteries only come from our own ores**, so their biomes stay worth a fight (D69). GregTech's aluminium, saltpeter and silicon work in our recipes; our materials don't work in its | Agent, *provisional*. §6d.3. |
+| D112 | **The rare earth and lithium of our chips and batteries only come from our own ores**, so their biomes stay worth a fight (D69). GregTech's aluminium, saltpeter and silicon work in our recipes; our materials don't work in its | Agent, *provisional*. **Replaced by D116.** |
 | D113 | **A radar keeps other teams from *setting* a home in its range, and nothing more.** Whoever has one there already can still go to it: raiders who set one while the radar was broken, and somebody who has left the team | Owner, 2026-12-25 (was OD-33). §6c.5. |
+| D114 | **Mekanism is its authors' published build 10.8.0.89**, although that is an alpha. Our mod accepts exactly this one | Owner, 2026-12-25 (was OD-41). Amends D81. §6.3. |
+| D115 | **Missiles, rockets and the missile blocks need GregTech's parts, guns and ammo don't:** fights can start on the first evening, raids take industry | Owner, 2026-12-25 (was OD-35). Amends D72. §6b.5. |
+| D116 | **Our ores and materials are gone;** GregTech's and Mekanism's take their place. The less this mod has to do itself, the better | Owner, 2026-12-25 (was OD-38). Replaces D69 and D112, amends D92. Left are the three chips, the airframe, two fuels, the circuit fabricator and the assembler (OD-42). §6b.2. |
+| D117 | **Blocks of redstone are crafted by hand again** | Owner, 2026-12-25 (was OD-36). GregTech takes vanilla's recipe away, so we bring our own. §6b.2. |
+| D118 | **Our port of GregTech is published on GitHub**, only there for now, and our build fetches it from there | Owner, 2026-12-25 (was OD-34). §6d.1. |
+| D119 | **Warps:** places that everyone can go to, such as `/warp hub`, set by moderators | Owner, 2026-12-25. §6c.6. |
+| D120 | **Money:** every player has an account. Money comes from selling, from other players and as a prize | Owner, 2026-12-25. §6c.7. |
+| D121 | **Shops:** operators set what a shop sells and buys, and players trade at its terminals | Owner, 2026-12-25. §6c.7. |
 
 ---
 
@@ -189,7 +198,7 @@ These rules exist because the original mod broke all of them (see Appendix A.4).
 
 ### 3.4 Integration policy
 
-- **Mekanism is required** (D81), exactly the build that `gradle.properties` pins. Recipes, tags and data files may use its items and chemicals freely. Code uses its API (`mekanism.api`) where that is enough; whatever has to reach into its internals (`mekanism.common`) stays in the `compat.mekanism` package, and mixins into it in `mixin.mekanism`, so an update of Mekanism can only break things there. Game tests and data generation may use its internals.
+- **Mekanism is required** (D81, D114), exactly the build that `gradle.properties` pins. Recipes, tags and data files may use its items and chemicals freely. Code uses its API (`mekanism.api`) where that is enough; whatever has to reach into its internals (`mekanism.common`) stays in the `compat.mekanism` package, and mixins into it in `mixin.mekanism`, so an update of Mekanism can only break things there. Game tests and data generation may use its internals.
 - **GregTech is required** as well (D108), exactly the build that `gradle.properties` pins. The same rules: whatever has to reach into its internals stays in `compat.gregtech` and `mixin.gregtech`. What it shares with Mekanism (`StoppableEnergy`) is in `compat`.
 - Every other third-party mod is an **optional (soft) dependency**. Its code lives in an isolated `compat` package that is loaded only when the other mod is present. Our mod must work without it.
 - Prefer NeoForge's standard **energy capability (FE)** and common `c:` item tags. Mekanism and most tech mods interoperate through these.
@@ -282,10 +291,10 @@ Body-shot hits to kill a full-health player at the fastest fire rate. Time to ki
 
 A sniper headshot kills an unarmored or iron-armored player in one hit.
 
-**Recipes** *(D27)*. Weapons are built from three parts (barrel, fusion core, grip). Up to v0.2.0 the parts were crafted from vanilla items; since Phase 3 they come out of the assembler, and ammo takes niter instead of gunpowder (§6b.5):
+**Recipes** *(D27)*. Weapons are built from three parts (barrel, fusion core, grip). Up to v0.2.0 the parts were crafted from vanilla items; since Phase 3 they come out of the assembler (§6b.5):
 
 - Weapons are shapeless. Pistol = barrel + core + grip. Auto pistol = pistol + core. SMG = auto pistol + barrel + grip. Shotgun = 2 barrels + core + grip. A gun made from another gun keeps its upgrade parts (recipe type `fusionfactions:weapon_upgrade`).
-- Sniper rifle = 2 barrels + 2 cores + grip + spyglass, and gatling gun = 4 barrels + 2 cores + grip + iron block. These two only load when `heavyWeaponRecipes = true` in `config/fusionfactions-startup.toml` *(D26)*. It's a startup config, so changing it needs a server restart.
+- Sniper rifle = 2 barrels + 2 cores + grip + spyglass, and gatling gun = 4 barrels + 2 cores + grip + a block of steel. These two only load when `heavyWeaponRecipes = true` in `config/fusionfactions-startup.toml` *(D26)*. It's a startup config, so changing it needs a server restart.
 
 ### 4.4 Assets
 
@@ -428,8 +437,10 @@ Decided in D46–D59. The numbers below are first defaults, *provisional* until 
 
 ### 6.3 Mekanism status (as of 2026-10-06, checked again 2026-10-17, 2026-12-19, 2026-12-22 and 2026-12-25)
 
-- **Update (2026-12-25):** the first published build for 26.4.1 is out since 2026-12-24: 10.8.0.89, an alpha, on Modrinth and on Mekanism's Maven (modmaven.dev). It is ours plus 21 commits. Tried with it: our code compiles unchanged, the generated data is identical and all 145 game tests pass. Its authors warn that updating from one alpha to the next may delete blocks or their contents. Every build of it calls itself just `10.8.0`, so our mod couldn't tell two alphas apart. Whether we switch to it is OD-41; until then everything stays as below.
-- **Update (2026-12-23, D81):** Mekanism is a required dependency now. There is still no published build for 26.x, so `tools/build_mekanism.py` builds commit `5839cd90` of the `26.4` branch (2026-12-21, version 10.8.0) from source into a local Maven folder, and GitHub's build does the same and caches the result. The commit is part of the version number (`10.8.0-5839cd90`) and our mod accepts only that version, so a server and a client with different builds notice it at the start. Mekanism calls 10.8.0 an alpha: saved data can still change, so the live server gets it only after its release. The rest of this section is history.
+- **Update (2026-12-25, D114):** we use the first published build for 26.4.1, 10.8.0.89, an alpha of 2026-12-24. Gradle downloads it from Mekanism's Maven (modmaven.dev), players get it on Modrinth, and the script that built Mekanism from source is gone.
+  - Its authors warn that going from one alpha to the next may delete blocks or their contents, so our mod accepts only this one. Every build of 10.8.0 calls itself just `10.8.0`, so a range of versions can't tell them apart: the time in the jar's manifest does (`compat.mekanism.MekanismBuild`; `mekanism_built` in `gradle.properties`). With another build the game stops at the start and names the right one.
+  - The live server waits for a version that isn't an alpha. The rest of this section is history.
+- **Update (2026-12-23, D81):** Mekanism is a required dependency now. There is still no published build for 26.x, so `tools/build_mekanism.py` builds commit `5839cd90` of the `26.4` branch (2026-12-21, version 10.8.0) from source into a local Maven folder, and GitHub's build does the same and caches the result. The commit is part of the version number (`10.8.0-5839cd90`) and our mod accepts only that version, so a server and a client with different builds notice it at the start. Mekanism calls 10.8.0 an alpha: saved data can still change, so the live server gets it only after its release.
 - **Not yet released for 26.x.** The latest public release is 10.7.19 for 1.21.1. On 2026-10-17 there was still no 26.3 build anywhere: not on Modrinth, GitHub releases or their Maven (modmaven.dev), and their CI only publishes from `release/**` branches.
 - **Update (2026-12-19):** still no public 26.x release. Active development has moved to the `26.4` branch of <https://github.com/mekanism/Mekanism/tree/26.4>, targeting Minecraft `26.4.1`, NeoForge `26.4.1.3-beta`, Java 25, and JEI `32.4.0.8`.
 - Earlier active development was on the `26.3` branch (mod version `10.8.0`, NeoForge `26.3.0.52-beta` → `[26.3.0.76,)`). Their 26.1, 26.2 and 26.3 branches stopped when the next drop came out, without a release.
@@ -567,42 +578,31 @@ What Fusion Warfare's missiles did, and what to avoid, is in Appendix A.3.
 
 ## 6b. Phase 3 — Industry and the rocket launcher
 
-Decided in D60–D74. As in Phase 2, the numbers below are first defaults, *provisional* until the Phase 3 playtests, and go into the synced config where they are balance values.
+Decided in D60–D74; the materials changed with Mekanism (D92) and GregTech (D115, D116). As in Phase 2, the numbers below are first defaults, *provisional* until the Phase 3 playtests, and go into the synced config where they are balance values.
 
 ### 6b.1 Goals
 
-- Missiles become an industrial effort: real-world-inspired materials (aluminum, oxidizer, chips, batteries) mined from the world and processed in machines that need power. Teams have to build, defend and raid factories, not just crates.
+- Missiles become an industrial effort: materials mined from the world and processed in machines that need power. Teams have to build, defend and raid factories, not just crates.
+- Guns don't: fights can start on the first evening (D115).
 - A guided rocket launcher for fights between players, with counterplay for those who carry the right gear.
-- Contested regions: the scarce ores only exist in some biomes.
+- Contested regions: what missiles need comes from GregTech's ore veins, aluminium from deep down in the Overworld or from the End, saltpeter and rare earth from the Nether. (Up to v0.4.0, two ores of ours only existed in mountains and in deserts, D69. That is over with D116.)
 
-### 6b.2 Resources (D69)
+### 6b.2 Raw materials (D116, D117)
 
-Each ore has a stone and a deepslate variant and drops a raw item (Fortune works like on vanilla ores). All items get `c:` tags (`c:ores/aluminum`, `c:raw_materials/aluminum`, `c:ingots/aluminum`, `c:dusts/…`), so aluminum or niter from other mods works in our recipes and ours in theirs. GregTech's work in ours, but not the other way around, and rare earth and lithium are the exception (§6d.3).
+Our mod has no ores and no raw materials of its own. Up to v0.4.0 it had four ores (D69) and everything made from them; Mekanism's and GregTech's take their place. Recipes ask for common tags where there are any (`c:plates/steel`, `c:dusts/aluminium`), so it doesn't matter which mod has made something.
 
-| Ore | Drops | Where | Processed into |
-|---|---|---|---|
-| Bauxite | raw bauxite | everywhere, y −16 to 112 (most around 48), about as common as copper: 16 veins of up to 10 per chunk | aluminum ingot (furnace), aluminum dust |
-| Niter | 2–4 niter | everywhere, y 0 to 80, 8 veins of up to 8 per chunk | used as is: the oxidizer for rocket fuel, ammo and gunpowder |
-| Rare earth | raw rare earth | **only in mountain biomes** (`c:is_mountain`), y −32 to 160 so it also shows in the mountains themselves, 8 veins of up to 7 per chunk (about 5 blocks per chunk) | rare earth dust |
-| Lithium | raw lithium | **only in desert and badlands biomes** (`c:is_desert`, `c:is_badlands`), y −32 to 64, 3 veins of up to 7 per chunk (about 10 blocks per chunk) | lithium ingot (furnace), lithium dust (Mekanism's) |
-
-Bauxite and niter need a stone pickaxe, rare earth and lithium an iron one. Raw bauxite and raw lithium (and the ores and dusts) smelt into ingots; raw rare earth is only ground. Where an ore generates is the biome tag `fusionfactions:has_ore/<ore>`, which a datapack can change.
-
-**Mekanism's machines** process all of it (D92; recipes `fusionfactions:mekanism/…`, generated by `ModRecipeProvider`):
-
-| Machine | Does |
+| Material | Where it comes from, the easy ways |
 |---|---|
-| Enrichment chamber | an ore block → 2 dust, 3 raw → 4 dust (Mekanism's usual rates); niter ore → 6 niter |
-| Crusher | aluminum or lithium ingot → dust |
-| Metallurgic infuser | quartz dust + 20 mB carbon, or sand + 40 mB carbon → silicon; aluminum dust + 20 mB niter → 2 rocket fuel |
-| Chemical oxidizer, or directly in a machine's slot | niter → 10 mB niter, a chemical of ours (`registry.ModChemicals`) |
-| Pressurized reaction chamber | rocket fuel + 100 mB ethene + 100 mB oxygen → composite fuel |
+| Steel | Mekanism's metallurgic infuser, on the first evening (OD-39: we leave that shortcut), or GregTech's blast furnaces |
+| Control circuits, refined obsidian, ethene | Mekanism |
+| Gunpowder, lithium dust | Mekanism (from flint or sulfur; from salt water) and GregTech. Our own recipe for gunpowder is gone, and Mekanism's, which were switched off (D92), work again |
+| Aluminium | GregTech's: dust from sapphire in an electrolyzer; bauxite is in the End and in a few veins of the Overworld. Ingots, and so plates, take an electric blast furnace |
+| Saltpeter, rare earth | GregTech's: saltpeter from an ore in the Nether or from andesite, rare earth from monazite, also in the Nether, or from redstone ore |
+| Circuits, plates, motors, sensors, emitters, batteries | GregTech |
+| TNT | Only GregTech's chemical reactor: its default setting `removeVanillaTNTRecipe` stays on (OD-37). All missiles but EMPs and all guided rockets need it |
+| Blocks of redstone | The crafting table (D117). GregTech's setting `disableManualCompression` leaves all of vanilla's storage blocks to its compressor, so we bring our own recipe for this one, `fusionfactions:redstone_block`, and `redstone` for the way back. The assembler takes one, and every gun begins with it |
 
-**Lithium** (D92): there is only one lithium dust, Mekanism's. Ours turns into it (registry alias). Mekanism makes it from salt water anywhere, which would have emptied the deserts of their point, so the crystallizer recipe is switched off. Lithium gas from salt water still feeds fusion reactors.
-
-**Gunpowder** (D92): 3 niter + sulfur dust + charcoal → 4. Mekanism's recipes from flint and from sulfur spikes are switched off: with them, 9 cobblestone made a block of TNT.
-
-**Existing worlds:** ores only generate in chunks generated after the update. A server that has explored the area around spawn has to explore further out, or reset parts of the map.
+**Worlds from before:** what is left of our ores and materials turns into the other mods' by itself. `registry.OldNames` has the list, as aliases in the registries: bauxite, aluminum, silicon and wafers become GregTech's, niter saltpeter, the ore of rare earth monazite, batteries GregTech's small lithium batteries, lithium dust Mekanism's.
 
 ### 6b.3 Power (D66, D67, D59 amended)
 
@@ -611,50 +611,55 @@ Bauxite and niter need a stone pickaxe, rare earth and lithium an iron one. Raw 
 - **FE cable:** one tier, connects automatically to cables and to any block with the energy capability (ours, Mekanism's, …), carries 2000 FE/t. Cables form a network; whatever is pushed into it is split evenly between the blocks on it that take FE, never back to the block it came from. Up to 4096 cables per network. Cables hold no FE.
 - **Charging station:** charges the FE item in its slot (the handheld radar, or any FE item from other mods) at 500 FE/t, from a 50k FE buffer. Hoppers can take items out once they are full.
 - `requirePower` now defaults to **true**: launchers, silo, radar, interceptor and all machines need FE. Existing config files keep their old value (`false`) until the admin changes it (`docs/SERVER.md` says so). The interceptor always needs FE (D66). Output, throughput and charging rate are in `[power]`.
-- Recipes (crafting table, so power comes before the machines): generator from iron, copper, a furnace and redstone; solar panel from glass panes, aluminum, a daylight detector and iron; 8 cables from copper and dried kelp; charging station from iron, copper, aluminum and a redstone block.
+- Recipes (crafting table, so power comes before the machines): generator from iron, copper, a furnace and redstone; solar panel from glass panes, steel, a daylight detector and iron; 8 cables from copper and dried kelp; charging station from iron, copper, steel and a redstone block.
 
-### 6b.4 Machines (D70, D87, D92)
+### 6b.4 Machines (D70, D87)
 
-Every machine is a block with a menu: input slots, an output slot, a progress arrow and an energy bar (50k FE buffer). It works only while powered (if `requirePower`), pausing without power. Hoppers and pipes insert from the top and sides and extract from the bottom; each input slot holds one kind of item, so a hopper can't fill every slot with the same thing. Machine recipes are datapack recipes (types `fusionfactions:crushing`, `mixing`, `fabricating`, `assembling`, generated with `runData`), so servers can change them.
+Every machine is a block with a menu: input slots, an output slot, a progress arrow and an energy bar (50k FE buffer). It works only while powered (if `requirePower`), pausing without power. Hoppers and pipes insert from the top and sides and extract from the bottom; each input slot holds one kind of item, so a hopper can't fill every slot with the same thing. Machine recipes are datapack recipes (types `fusionfactions:fabricating` and `assembling`, generated with `runData`), so servers can change them.
 
-A recipe is shapeless: its inputs (with counts) can be in any input slots, and **nothing else may be in them**. So recipes differ in the kinds of items they take, not only in amounts (the barrel takes copper, the airframe doesn't). Changing the inputs to another recipe restarts the progress. **Recipe choice** (D87): the button in the assembler and the circuit fabricator lists their recipes. With one chosen, the machine builds only that, and hoppers and pipes only bring its ingredients, each into one slot; "Anything that fits" is the old behavior. JEI's transfer button switches the choice along. The crusher, mixer and fabricator show their state in a readout; the assembler's 3×3 grid leaves no room, so its arrow's tooltip shows it.
+A recipe is shapeless: its inputs (with counts) can be in any input slots, and **nothing else may be in them**. So recipes differ in the kinds of items they take, not only in amounts (the barrel takes copper, the airframe doesn't). Changing the inputs to another recipe restarts the progress. **Recipe choice** (D87): the button in the assembler and the circuit fabricator lists their recipes. With one chosen, the machine builds only that, and hoppers and pipes only bring its ingredients, each into one slot; "Anything that fits" is the old behavior. JEI's transfer button switches the choice along. The fabricator shows its state in a readout; the assembler's 3×3 grid leaves no room, so its arrow's tooltip shows it.
 
 | Machine | Does | FE/t, ticks |
 |---|---|---|
-| Crusher (*retired*) | raw bauxite, rare earth, lithium or their ore → 2 dusts; niter ore → 5 niter; quartz → 2 silicon dust; sand → 1 silicon dust (200 ticks); aluminum ingot → aluminum dust | 20, 100 |
-| Chemical mixer (*retired*) | 1 aluminum dust + 2 niter + 1 binder (slime ball or resin clump) → 2 rocket fuel | 40, 200 |
-| Circuit fabricator | silicon → 2 wafers; wafer + inputs → chip (below) | 60, 200 (wafers 100, advanced chip 300, military chip 400 at 100 FE/t) |
+| Circuit fabricator | builds the three chips (below) | 60, 200 (advanced chip 300, military chip 400 at 100 FE/t) |
 | Assembler | builds missiles, rockets, interceptor rockets, the missile blocks and the weapons' parts from 3×3 inputs, like a powered crafting table with its own recipes | 40, 100 (missile blocks 200–300; missiles 80 FE/t, 200 / 400 ticks by tier) |
 
-**Retired** (D92): the crusher and the chemical mixer have no crafting recipe any more and are gone from the creative tab and JEI; their tooltips name the machine that took over. Placed ones keep working for one version, then they go, with silicon dust, which only they make.
+**Gone** (D92): the crusher and the chemical mixer retired in v0.4.0 and were removed in M20, with the recipe types `crushing` and `mixing`. In a world from before, a placed crusher becomes Mekanism's and a chemical mixer GregTech's LV mixer, both empty: what was in them is lost (`docs/SERVER.md` says so).
 
-### 6b.5 Materials (D71, D72)
+### 6b.5 Chips, fuels and recipes (D71, D72, D115)
+
+How far a team has to be:
+
+| What | Takes |
+|---|---|
+| Guns, their parts, ammo, the workbench, our two machines, our power blocks | Vanilla's things and Mekanism's first machines: steel, basic control circuits |
+| Tier I missiles, guided and interceptor rockets, designator | GregTech's **LV** age |
+| Launcher, radar, interceptor, silo casing and hatch, tier II missiles, tactical helmet, handheld radar | **MV**, for the aluminium's electric blast furnace |
+| Silo controller | **HV** circuits |
+
+What only our mod has:
 
 | Material | Recipe | Used for |
 |---|---|---|
-| Aluminum ingot / dust | bauxite, see 6b.2 | airframes, weapon barrels and grips, fuel |
-| Rocket fuel | metallurgic infuser: aluminum dust + niter → 2 | tier I missiles, rockets, interceptor rockets; also generator fuel |
-| Composite fuel | pressurized reaction chamber: rocket fuel + ethene + oxygen | tier II missiles (4 each) |
-| Silicon | metallurgic infuser: quartz dust or sand + carbon (`c:silicon`) | wafers |
-| Silicon wafer | circuit fabricator | chips |
-| Basic chip | fabricator: wafer + basic control circuit + copper ingot | tier I missiles, interceptor rockets, guided rockets, fusion core, designator |
-| Advanced chip | fabricator: basic chip + advanced control circuit + gold ingot + rare earth dust | tier II missiles, radar, interceptor, launcher, tactical helmet, handheld radar, implant |
-| Military chip | fabricator: advanced chip + elite control circuit + 2 rare earth dust + lithium dust | silo controller (tier III missiles stay crate-only, D57) |
-| Battery | assembler: lithium ingot + copper ingot + redstone | handheld radar, guided rockets |
-| Airframe | assembler: 4 aluminum ingots + steel ingot | missiles (one per tier level), rockets |
+| Rocket fuel | GregTech's mixer: aluminium dust + 2 saltpeter dust → 2 (30 EU/t, 200 ticks) | tier I missiles, rockets, interceptor rockets, composite fuel; also burns in generators |
+| Composite fuel | Mekanism's pressurized reaction chamber: rocket fuel + 100 mB ethene + 100 mB oxygen | tier II missiles (4 each) |
+| Basic chip | fabricator: LV circuit + basic control circuit + copper ingot | tier I missiles, rockets, interceptor rockets, designator, advanced chip |
+| Advanced chip | fabricator: basic chip + MV circuit + advanced control circuit + rare earth dust | tier II missiles, radar, interceptor, launcher, tactical helmet, handheld radar, implant, military chip |
+| Military chip | fabricator: advanced chip + HV circuit + elite control circuit + 2 lithium dust | silo controller (tier III missiles stay crate-only, D57) |
+| Airframe | assembler: 4 steel plates + steel frame | missiles (one per tier level), rockets |
 
-The control circuits come from the tags `c:circuits/basic`, `/advanced` and `/elite`. Our chips aren't in these tags, or they would work as circuits in Mekanism's recipes.
+Mekanism's control circuits come from the tags `c:circuits/basic`, `/advanced` and `/elite`, GregTech's circuits from `gtceu:circuits/lv`, `/mv` and `/hv`. Our chips aren't in any of them, or they would work as circuits in both mods' recipes. Whether we still need chips of our own is OD-42.
 
-**Recipe changes (D72):**
+**Recipes:**
 
-- **Missiles:** built in the assembler. Tier I: an airframe, 2 rocket fuel, a basic chip and the payload; tier II: 2 airframes, 4 composite fuel, an advanced chip and a richer payload. Payloads I / II: explosive 2 / 4 TNT; breaching a diamond and TNT / 2 netherite scrap and 2 TNT; EMP 2 lightning rods / 2 lightning rods and 2 redstone blocks; incendiary 4 blaze powder and TNT / 4 blaze rods and 2 TNT. Tier III stays crate-only (D57) unless the owner decides otherwise.
-- **Missile blocks** (assembler): designator = spyglass, basic chip, 2 aluminum, redstone; launcher = 4 aluminum, 2 obsidian, a steel casing, an advanced chip, a dispenser; 8 silo casing = 4 refined obsidian, 4 steel and 4 aluminum ingots (20 of each for a silo); silo hatch = 2 casing, an iron trapdoor, 2 aluminum, redstone; silo controller = 2 casing, a launcher, a military chip, a redstone block; radar = 4 aluminum, a compass, 2 amethyst, an advanced chip, a redstone block; interceptor = 4 aluminum, 2 firework rockets, a dispenser, an advanced chip.
-- **Machines** (crafting table): circuit fabricator from aluminum, redstone, comparators, a diamond and iron; assembler from aluminum, pistons, a crafting table, iron and a redstone block.
-- **Weapons, every part** (assembler): barrel = 2 aluminum + iron + copper; grip = 2 leather + aluminum; fusion core = basic chip + amethyst + aluminum; ammo (8) = copper ingot + niter + redstone, shapeless (niter replaces the gunpowder). Weapon recipes themselves stay as they are (built from the parts).
+- **Missiles** (assembler). Tier I: an airframe, 2 rocket fuel, a basic chip and the payload; tier II: 2 airframes, 4 composite fuel, an advanced chip and a richer payload. Payloads I / II: explosive 2 / 4 TNT; breaching a diamond and TNT / 2 netherite scrap and 2 TNT; EMP 2 lightning rods / 2 lightning rods and 2 redstone blocks; incendiary 4 blaze powder and TNT / 4 blaze rods and 2 TNT. Tier III stays crate-only (D57) unless the owner decides otherwise.
+- **Missile blocks** (assembler): designator = spyglass, basic chip, LV emitter, 2 steel plates; launcher = 4 aluminium plates, 2 obsidian, a steel casing (Mekanism's), an advanced chip, a dispenser; 8 silo casing = 4 refined obsidian, 4 steel plates, 4 aluminium plates (20 of each for a silo); silo hatch = 2 casing, an iron trapdoor, 2 aluminium plates, redstone; silo controller = 2 casing, a launcher, a military chip, a redstone block; radar = 4 aluminium plates, an LV sensor, an LV emitter, an advanced chip, a redstone block; interceptor = 4 aluminium plates, 2 LV motors, a dispenser, an advanced chip.
+- **Machines** (crafting table): circuit fabricator from steel, redstone, comparators, a diamond and iron; assembler from steel, pistons, a crafting table, iron and a redstone block.
+- **Guns** (assembler): barrel = 2 steel + iron + copper; grip = 2 leather + iron; fusion core = basic control circuit + amethyst shard + steel. Ammo (8) = copper ingot + gunpowder + redstone, shapeless at the crafting table. The guns themselves are crafted from the parts (§4.3).
 
 ### 6b.6 Rocket launcher (D61–D65)
 
-- A seventh weapon, **legendary-crate-only** (like the sniper and gatling: 25% of legendary crates, on top of their other loot, M15). Its **rockets are their own ammo item** (D65, amends D20), built in the assembler from an airframe, rocket fuel, a basic chip, a battery and TNT → 4 rockets (60 FE/t, 200 ticks). Rockets stack to 16.
+- A seventh weapon, **legendary-crate-only** (like the sniper and gatling: 25% of legendary crates, on top of their other loot, M15). Its **rockets are their own ammo item** (D65, amends D20), built in the assembler from an airframe, rocket fuel, a basic chip, an LV battery of GregTech's and TNT → 4 rockets (60 FE/t, 200 ticks). Rockets stack to 16.
 - **Lock-on** (D61), decided by the server (`weapon.LockOn`): while a player aims down sights, the nearest other player within 96 blocks, within 5° of the crosshair (to their middle or their eyes) and in sight becomes the target. After 1.5 s of keeping them there the launcher locks on. Losing them for more than 0.5 s drops the target; the progress holds meanwhile. The shooter sees brackets close in on the target with "LOCKING n%" and hears beeps that speed up; once locked, red brackets, "LOCKED" and a fast tone. Only players can be locked on to, and only those the shooter can hurt and see (D83): no team mates, creative or invisible players.
 - Fire with a lock: the rocket homes on that player, flying 1.5 blocks/tick and turning at most 6° per tick, so dodging sideways at the last moment or getting behind cover beats it. Without a lock it flies straight. It lives for 10 s and bursts when its fuel runs out. Firing leaves a back blast of smoke behind the shooter instead of a tracer.
 - **Blast:** entities only, no block damage (D64). 16 damage at the center, falling off over 3 blocks (measured to each entity's hitbox), reduced by cover like a vanilla explosion, and a push away from the center. Its own damage type `fusionfactions:rocket` (an explosion, so Blast Protection counts) with the shooter as the causing entity, so friendly fire rules apply. It ignores the short protection after a hit (D85). The shooter's own blast hurts them too.
@@ -665,9 +670,9 @@ The control circuits come from the tags `c:circuits/basic`, `/advanced` and `/el
 
 The target only gets a warning if they have one of these:
 
-- **Tactical helmet** (D63): diamond-level protection (3 armor, 2 toughness, diamond durability, repaired with aluminum), built in the assembler from 3 aluminum, 2 diamonds, an advanced chip and a glass pane. It has one implant field at the weapon workbench, in the sight field's place; the weapons' fields are hidden while the helmet is in.
+- **Tactical helmet** (D63): diamond-level protection (3 armor, 2 toughness, diamond durability, repaired with aluminium), built in the assembler from 3 aluminium plates, 2 diamonds, an advanced chip and a glass pane. It has one implant field at the weapon workbench, in the sight field's place; the weapons' fields are hidden while the helmet is in.
 - **Threat-warning implant:** built in the assembler from an advanced chip, a gold ingot, 2 redstone and an amethyst shard, installed into the tactical helmet at the workbench (and taken out again there). The helmet's tooltip says whether it has one.
-- **Handheld radar:** an FE item (100k FE), built in the assembler from an advanced chip, a battery, a compass, 2 aluminum and a glass pane, charged at the charging station (or any FE charger). Held in either hand with charge left it warns like the implant and uses 10 FE/t while held, taken once a second. Empty, it does nothing.
+- **Handheld radar:** an FE item (100k FE), built in the assembler from an advanced chip, an LV battery, an LV sensor, 2 aluminium plates and a glass pane, charged at the charging station (or any FE charger). Held in either hand with charge left it warns like the implant and uses 10 FE/t while held, taken once a second. Empty, it does nothing.
 - **Threat-warning unit** (D101): a module for the MekaSuit's helmet, built in the assembler from Mekanism's module base and our implant and installed at its modification station. It warns like the implant while it is switched on and the helmet has any charge (`compat.mekanism.MekaSuitModules`).
 - **The warning** (`weapon.LockWarning`, `client.ThreatWarningHud`): "LOCK WARNING" with a slow tone while someone is locking on, "LOCKED ON" with a faster tone once they have, "ROCKET INCOMING" flashing with a fast tone while a guided rocket homes on the player. An arrow around the crosshair points towards the shooter (or the rocket).
 
@@ -685,9 +690,9 @@ The 12 missile inventory icons are redrawn at **32×32** (`tools/missile_icons.p
 
 ---
 
-## 6c. Teams, raids and moderators
+## 6c. Teams, raids, moderators and the economy
 
-Decided in D93–D100, D106 and D107. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
+Decided in D93–D100, D106, D107 and D119–D121. The numbers are first defaults, *provisional* until the playtest, and in the synced config.
 
 ### 6c.1 Teams (D93)
 
@@ -706,11 +711,12 @@ Decided in D93–D100, D106 and D107. The numbers are first defaults, *provision
 ### 6c.3 Moderators (D96)
 
 - The commands for drops, missiles, raids and `goto` need the permission `fusionfactions.moderate`. Operators (level 2) have it, and so do the players on our own list, which admins (level 3) edit with `/ff moderator add|remove|list`. A permission mod can give it instead. Moderators get none of vanilla's operator commands.
+- Moderators also set the warps (§6c.6). Money and shops need another permission, which they don't have (§6c.7).
 - Coordinates in the lists can be clicked. That puts `/ff goto …` into the chat line, as vanilla does with its own.
 
 ### 6c.4 Fights and teleporting (D100)
 
-- For 15 s after hurting another player or being hurt by one, players can't teleport: neither with Mekanism (the teleporter, the portable one and the Meka-Tool's unit) nor home (§6c.5). This also counts for what they ride on.
+- For 15 s after hurting another player or being hurt by one, players can't teleport: neither with Mekanism (the teleporter, the portable one and the Meka-Tool's unit) nor home (§6c.5) or to a warp (§6c.6). This also counts for what they ride on.
 - Nothing teleports from or to within 64 blocks (horizontal) of a supply drop, from its announcement until the crate is gone.
 - Ender pearls, other commands and players in creative mode aren't affected. `[combat]`, `util.TeleportLock`; `compat.mekanism.MekanismTeleports` applies it to Mekanism's teleporters.
 
@@ -725,17 +731,37 @@ Decided in D93–D100, D106 and D107. The numbers are first defaults, *provision
 - **Where:** in any dimension, on solid and safe ground with room to stand. If the place is blocked later, nobody goes there until it is free again or the home is set anew. Not within `radar.intruderRange` (64 blocks) of another team's radar: raiders who got into a base once could otherwise come back whenever they like. The radar only matters when a home is set (D113).
 - `home.Homes` has the rules, `team.TeamHomes` and `home.PlayerHomes` the two kinds, `home.HomeTrip` the way there. Teams' homes are saved with the teams' leaders in `team.TeamData`, players' own with the player (`registry.ModAttachments.HOMES`).
 
+### 6c.6 Warps (D119)
+
+- **Places of the server that everyone can go to**, such as a hub or a marketplace. A moderator sets one where they stand with `/ff setwarp <name>` and removes it with `/ff delwarp <name>`. Whoever arrives looks where the moderator looked.
+- `/warp <name>` takes a player there, and `/warp` alone lists all of them, to click on. If another mod has a command `/warp`, that one stays and ours is `/ff warp`.
+- There can be any number of them, in any dimension, saved with the world (`home.WarpData`).
+- **The way there is the one of homes** (`home.HomeTrip`): 5 s of standing still (`warpWarmupSeconds`), then 10 s until the next one (`warpCooldownSeconds`), on safe ground, and not out of a fight or from or to a supply drop (§6c.4). Radars don't matter: moderators know what they do.
+
+### 6c.7 Money and shops (D120, D121)
+
+- **Money** is a number on every player's account, whole amounts only (`shop.Accounts`, saved with the world). It isn't an item, so nobody loses it with their life or in a raid, and nothing can duplicate it. It comes from selling, from other players (`/ff pay <player> <amount>`, only to somebody who is online) and from operators (`/ff money give @a[team=red] 500`, also from a command block): prizes for a tournament, for example. `/ff money` tells players how much they have. `[shop]`: `moneyFormat` ("%s Credits") and `startingMoney` (0).
+- **Shops** belong to the server (`shop.Shops`). A shop is a title and a list of offers: so many of an item, what players pay for them and what they get for them, one of the two or both. Shops never run out of goods or money.
+  - Items count with their components: a used or enchanted tool isn't what the offer shows, so the shop doesn't buy it.
+  - Each shop is a file, `<world>/fusionfactions/shops/<name>.json`. Operators change it in the game, in the shop's own screen (the pencil), or by hand, followed by `/ff shop reload`. What a file has wrong is named, left out and never overwritten. A deleted shop's file stays under another name.
+  - The server warns when a shop sells something for less than a shop pays for it. It can't see that something crafted from cheap ingredients sells for more.
+- **Terminals** open them: blocks for the hub or the marketplace, made with `/ff shop terminal <name>`. In survival nobody can break one, and nothing blows it up or moves it. They work for everyone within the server's spawn protection, too, where only operators can use other blocks (`mixin.ServerGamePacketListenerImplMixin`). `/ff shop open <name> [<players>]` opens a shop without one, for example from a command block.
+- **The screen** (`client.ShopScreen`) has the offers on the left, searchable, and the chosen one on the right with the prices, how many the player has and how often to trade. Shift-clicking something in the inventory shows what the shop pays for it. JEI shows recipes for what a shop deals in, and operators can drag items from it into an offer.
+- **Who may:** whoever has the permission `fusionfactions.economy`, which are operators (level 2). Our moderators don't have it: with money or a shop of their own, anybody could give themselves anything.
+- **The server decides** (§3.2): the client only says which offer, buying or selling, and how often. The server checks the terminal's distance, the money, the items and the room for them. If the shop has changed since the client saw it, nothing is traded and the player sees the new prices. Every trade and every payment is in the log.
+- The offers' and the screen's textures come from `tools/shop_textures.py`. What the economy may still need is OD-43.
+
 ---
 
 ## 6d. GregTech
 
-Decided in D108–D112, built in M19. What admins and players have to know is in `docs/SERVER.md`.
+Decided in D108–D111 and D115–D118, built in M19 and M20. What admins and players have to know is in `docs/SERVER.md`.
 
 ### 6d.1 Our port (D108)
 
-- Nobody publishes GregTech CEu: Modern for Minecraft 26.x, so we use the owner's port: three git repositories next to each other, GregTech-Modern itself and its libraries ModularUI-Modern and Registrate. `tools/build_gregtech.py` builds the commits that `gradle.properties` pins into `.gregtech/maven`. It takes them from `../GTCEu-26.3`, or from the address in `GREGTECH_SOURCE`.
-- The commit is part of the version (`8.0.0-bf968a2d`) and our mod accepts only that one, as for Mekanism. A jar from the port's own build has the same content but calls itself `8.0.0`, so it is refused.
-- License: LGPL-3.0. We depend on it and copy no code or assets. Whoever gets its jar from us must be able to get our port's source code, too.
+- Nobody publishes GregTech CEu: Modern for Minecraft 26.x, so we use the owner's port. It has three git repositories, GregTech itself and its libraries ModularUI and Registrate, which are on GitHub (D118). `tools/build_gregtech.py` fetches the commits that `gradle.properties` pins from there and builds them into `.gregtech/maven`; GitHub's build does the same. With `--from <folder>` it takes the port's working folder instead, for trying out what isn't published yet.
+- The commit is part of the version (`8.0.0-bf968a2d`) and our mod accepts only that one. A jar from the port's own build has the same content but calls itself `8.0.0`, so it is refused.
+- License: LGPL-3.0. We depend on it and copy no code or assets. Whoever gets its jar from us must be able to get our port's source code, too, which is what the three repositories are for.
 
 ### 6d.2 In a raid (D109–D111)
 
@@ -754,20 +780,12 @@ Decided in D108–D112, built in M19. What admins and players have to know is in
 
 - **Machines:** the world accelerator leaves our crates and missile blocks alone (D111). Mekanism's Digital Miner and cardboard box leave GregTech's machines and its power substation alone (D91). GregTech's own miners only take ores.
 
-### 6d.3 Materials (D112)
+### 6d.3 Materials (D115–D117)
 
-| Ours | GregTech's | GregTech's in our recipes |
-|---|---|---|
-| Aluminum | aluminium | yes |
-| Niter | saltpeter | yes |
-| Silicon | silicon | yes |
-| Steel (Mekanism's) | steel | yes, and Mekanism's in GregTech's recipes |
-| Rare earth, lithium | rare earth, lithium | no: chips and batteries name our own items (and Mekanism's lithium dust, which comes from our ore) |
-
-- GregTech gets rare earth from redstone ore and lithium from salt and clay, in any biome. If they counted, nobody would need the mountains and deserts any more.
-- Our materials don't count in its recipes: our aluminum comes out of a furnace, GregTech's needs an electric blast furnace.
-- **Its default settings change recipes that ours build on:** TNT only comes from its chemical reactor (OD-37), blocks of redstone only from its compressor (OD-36); iron trapdoors and glass panes take its tools; a furnace makes no charcoal. Its gunpowder takes our niter.
-- **Ores:** it replaces vanilla's ores with its own veins in new land. Ours and Mekanism's generate as before (checked: bauxite 61, niter 20 per chunk; lithium 10 in deserts and badlands).
+- Which of its things ours are made of is in §6b.2 and §6b.5: circuits, plates and components for missiles, rockets and the missile blocks, nothing for guns and ammo.
+- **Its default settings change recipes that ours build on**, and stay as they are, except for redstone blocks (D117): TNT only comes from its chemical reactor, and iron trapdoors and glass panes take its tools; a furnace makes no charcoal.
+- **Steel is one material:** Mekanism's works in GregTech's recipes and the other way around, and so do osmium and uranium. Mekanism makes steel without a blast furnace, which shortens GregTech's first age (OD-39: we leave that).
+- **Ores:** in new land it replaces vanilla's ores with its own veins. Mekanism's generate as before.
 
 ### 6d.4 Power
 
@@ -800,31 +818,19 @@ None open (OD-24 to OD-28 → D47–D59).
 
 None open (D60–D74). Details in §6b are *provisional* (§10).
 
-### GregTech (M19)
+### GregTech, Mekanism and M20
 
-| ID | Question | Options | Recommendation | Blocks |
-|---|---|---|---|---|
-| OD-34 | Where GitHub's build gets our port of GregTech from. It isn't published anywhere, and without it the build fails | Publish its three repositories and set the variable `GREGTECH_SOURCE` / put the built files (20 MB) into this repository / switch GitHub's build off | Publish it: the build is ready for that, and players who get the jar have a right to the source anyway (LGPL) | Pushing M19 |
-| OD-35 | How deep GregTech goes into our chain of materials. So far nothing of ours needs it, apart from OD-36 and OD-37 | Leave it / missiles, rockets and missile blocks need its parts, guns and ammo don't / everything does, and its assemblers replace our last two machines | The second: raids become a work of industry, but fights can start on the first evening. For example the advanced and the military chip also take its MV and HV circuit, airframes and silo casing its steel plates | The first playtest |
-| OD-36 | Blocks of redstone. GregTech's setting `disableManualCompression` (on) takes their crafting recipe away; only its compressor makes them. Our assembler needs one, so every part of a gun waits for its steam age | Leave it / redstone dust instead, in the assembler and the charging station / switch the setting off | Redstone dust. Radar, silo controller and EMP missile II keep the block | The first playtest |
-| OD-37 | TNT. GregTech's setting `removeVanillaTNTRecipe` (on) takes its recipe away; only its chemical reactor makes it, from toluene and sulfuric acid. All missiles but EMPs and all guided rockets need it | Leave it / switch the setting off | Leave it: no team blows its way into a base in the first days, and missiles are supposed to take industry | The first playtest |
-| OD-38 | Things that exist twice under one name: bauxite ore, lithium ore, rare earth, lithium dust and silicon wafer | Leave it / rename ours / retire our bauxite, niter, aluminum and silicon for GregTech's | Rename ours. Retire nothing: with GregTech's aluminium, which takes an electric blast furnace, the first guns would come days later | The first playtest |
-| OD-39 | Shortcuts between Mekanism and GregTech. Mekanism makes steel without a blast furnace, and its steel, osmium and uranium count in GregTech's recipes | Leave it / switch off Mekanism's recipes for them | Leave it until the playtest: on a PvP server, quicker is better than slower | Later |
-| OD-40 | Lock warnings in GregTech's suits. Their helmets can't take our implant, so whoever wears one needs a handheld radar | Leave it / a module for them, like the MekaSuit's unit (D101) | Build it | Later |
-
-### Mekanism
-
-| ID | Question | Options | Recommendation | Blocks |
-|---|---|---|---|---|
-| OD-41 | The published Mekanism. D81 has us build it ourselves only until there is one, and since 2026-12-24 there is an alpha, 10.8.0.89 (§6.3) | Keep our own build / use the published one | The published one: players get it from Modrinth, and neither admins nor GitHub have to build it any more. The live server still waits for a version that isn't an alpha | The next jar for players |
+None open (OD-33 to OD-41 → D113–D118). The owner left two things as they are: TNT only comes from GregTech's chemical reactor (OD-37), and Mekanism's quick way to steel stays (OD-39). A module for lock warnings in GregTech's helmets (OD-40) waits for OD-30.
 
 ### Later
 
 | ID | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| OD-30 | Armor against weapons (owner wants it later; D9 had armor out of scope) | Armor that reduces or removes weapon knockback / also damage / enchantment instead of armor | — | Later |
-| OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000. GregTech's scale fits ours: our generator's 40 FE/t are 10 EU/t, a third of an LV machine's voltage | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final | Later |
-| OD-32 | A guide for players with FTB Quests (D105). Its newest NeoForge build is for 26.1.2 (2026-12-23) | — | Wait for its build for 26.4.1. It would be a new dependency, at least of the server's pack | Later |
+| OD-30 | Armor against weapons: which armors the server allows, and whether some of them reduce or remove weapon knockback (D9 had armor out of scope) | Vanilla's armor and a few of our own / Mekanism's and GregTech's suits as well, as now (D90, D110) | The owner works on the balance and decides then. Until that, no work on GregTech's helmets (was OD-40) | Later |
+| OD-31 | One energy scale with Mekanism (D104). Ours don't fit: a coal gives 64,000 FE in our generator, and Mekanism's best energy cube holds 75,000. GregTech's scale fits ours: our generator's 40 FE/t are 10 EU/t, a third of an LV machine's voltage | Scale our numbers to Mekanism's; our cable, solar panel and charging station could retire then | Wait for its 10.8.0 release, so the numbers are final. The owner looks into it | Later |
+| OD-32 | A guide for players with FTB Quests (D105). Its newest NeoForge build is for 26.1.2 (2026-12-23) | — | Wait for its build for 26.4.1. It would be a new dependency, at least of the server's pack. The owner looks into it | Later |
+| OD-42 | Our chips and the circuit fabricator (D70, D71). Since D115 a chip is little more than a circuit of GregTech's and one of Mekanism's put together | Leave them / recipes take the two mods' circuits directly, and chips and fabricator go / the assembler goes as well | The second, after the playtest: "if this mod has to do less, it is good" (owner). The assembler has to stay as long as guns shall not need GregTech, whose own assembler does | Later |
+| OD-43 | What the economy may still need (D119–D121) | Players offer things to each other, not only to the server / a limit per player and day for what shops buy, against farms / a place without fights around the marketplace / prizes that are paid by themselves, for example for holding a crate | Wait for the playtest, and see how players come by their money | Later |
 
 ---
 
@@ -868,9 +874,10 @@ The supply crate comes first because it is self-contained and proves out the sha
 | Milestone | Deliverables |
 |---|---|
 | **M16 Silo and air defense** ✅ *done, released in v0.3.1 (2026-12-19)* | Radars and interceptors that work with nobody near (D78); the silo's salvos, countdown, doors, blast-proof walls and building guide (D79); the interceptor as a turret that can miss (D80); loaded missiles visible on launchers; game tests. |
-| **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. A later version removes the retired crusher and chemical mixer, silicon dust and the recipe types `crushing` and `mixing`. |
+| **M17 Mekanism and the review** ✅ *done, released in v0.4.0 (2026-12-23)* | A review of the whole mod with 126 findings, all fixed; Mekanism 10.8.0 as a required dependency, built from source (D81); weapons against MekaSuits (D90), Mekanism's machines against our blocks (D91), storage in blasts (D88), the EMP blackout (D89) and one chain of materials (D92); game tests in GitHub's build. |
 | **M18 Teams, raids and fair fights** ✅ *done, released in v0.4.0 (2026-12-23)* | Teams players make themselves (D93), battle reports (D94), announced raids and `/ff status` (D95), the raid switch and moderators (D96), calls for help from air defense (D97), the intruder alarm (D98), holding a crate (D99), the teleport lock (D100), the MekaSuit's threat-warning unit (D101), numbers in tooltips (D102), headshots on prone players (D103), team homes (D106); game tests. |
-| **M19 GregTech** *(built, not merged: branch `m19-gregtech`)* | GregTech, in the owner's port, as a required dependency built from source (D108); what has to come with it: the EMP (D109), its energy shields (D110) and its world accelerator (D111), storage in blasts and the Digital Miner (D88, D91), materials (D112); game tests. Waiting for the owner: OD-34 to OD-40, and a playtest. |
+| **M19 GregTech** ✅ *done 2026-12-25, for v0.5.0* | GregTech, in the owner's port, as a required dependency built from source (D108); what has to come with it: the EMP (D109), its energy shields (D110) and its world accelerator (D111), storage in blasts and the Digital Miner (D88, D91); game tests. |
+| **M20 Materials, warps and shops** ✅ *done 2026-12-25, for v0.5.0* | The published Mekanism (D114); our ores, materials, crusher and chemical mixer are gone, missiles take GregTech's parts and guns don't (D115, D116); redstone blocks by hand (D117); GregTech's port from GitHub (D118); warps (D119), money (D120) and shops with terminals (D121); game tests. Not playtested yet. |
 
 ---
 
@@ -1095,6 +1102,20 @@ The supply crate comes first because it is self-contained and proves out the sha
 - `Ingredient.of(DeferredHolder)` is ambiguous since then; use `.get()`.
 - Private classes in classes are mixin targets by name: `@Mixin(targets = "…BatteryBufferMachine$EnergyBatteryTrait")`.
 
+### Learned while building M20 (2026-12-25, verified against the 26.4.1, Mekanism and GregTech sources)
+
+- **Old names:** `DeferredRegister.addAlias(old, new)` turns what a world has of a removed block or item into another one, also into another mod's. Block entities of a type that is gone are left out, with an error in the log, so what they held is lost. In a saved chunk, the name of a block state has the key `id` since 26.4.
+- **GregTech's recipes in our data:** its builders (`GTRecipeTypes.MIXER_RECIPES.recipeBuilder(id)`) work in the data run, but `outputItems(ItemLike, int)` makes an item stack there and fails ("Components not bound yet"). `outputItems(Ingredient.of(…), int)` doesn't.
+- **Telling two builds with the same version apart:** the jar's manifest, through `IModFile.getContents()` (`compat.mekanism.MekanismBuild`). An exception from our mod's constructor stops the game with nothing but its text on the screen, so the text has to say what to do.
+- **Players by name:** `GameProfileArgument` also finds players who are away, but asks Mojang's server about names it doesn't know, on the server's thread. For things between players, `EntityArgument.player()` is enough.
+- **Command suggestions:** the client gets the whole tree and hides what the player may not use; the suggestions of our own providers aren't checked, so they have to look at the permission themselves.
+- **Operators in game tests:** `PlayerList.op(nameAndId)` gives level 0 on the test server. Use `op(nameAndId, Optional.of(LevelBasedPermissionSet.GAMEMASTER), Optional.empty())`.
+- **Screens:** `AbstractWidget.visible` is protected, use `setVisible` and `isVisible`. An `EditBox` with the focus captures the keyboard (`Screen.isInputCaptured`), so an "e" in it doesn't close the inventory. `ComponentRenderUtils.clipText` always adds "…", also if the text fits. Overriding `slotClicked` gives clicks on slots another meaning.
+- **Text in the world** (`client.ShopTerminalRenderer`): `submitText` with `Font.DisplayMode.POLYGON_OFFSET`, or it flickers in the block's surface.
+- **`playToClient(type, codec, handler)`** is fine in common code as long as the handler touches no client class: `player.containerMenu` is enough for a menu's news.
+- **Spawn protection** is checked in `ServerGamePacketListenerImpl.handleUseItemOn`, twice (the second time through `ServerLevel.mayInteract`), and only a dedicated server has one. Game tests can't check what we change about it.
+- **MixinExtras** comes with NeoForge: `@WrapOperation` changes a call and leaves room for other mods' changes to it.
+
 ### Reference code
 
 - **Mekanism `26.4` branch** (MIT): <https://github.com/mekanism/Mekanism/tree/26.4>. Real-world code for block entities, menus and screens, energy, models and data generation on 26.4.
@@ -1107,7 +1128,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 - JEI: beta builds.
 - Open Parties and Claims: NeoForge beta `0.32.8`.
 - Curios: `17.0.0-beta.2+26.3` (used by Mekanism's build).
-- Mekanism: not released yet (§6.3).
+- Mekanism: not released then. For what is there now, see §6.3.
 
 ---
 
@@ -1241,6 +1262,22 @@ The supply crate comes first because it is self-contained and proves out the sha
 | 2026-12-25 | D88, D91 extended | GregTech's chests, tanks, drums and crates come out of a blast with their contents. The Digital Miner leaves all machines of Mekanism and GregTech alone; before, a raider could have one carry off a whole base's machines, 151 blocks of Mekanism's and 1977 of GregTech's. Ores, metal blocks and building material stay minable. *Provisional.* | Agent |
 | 2026-12-25 | D112 | Our chips and batteries take only our own rare earth and lithium; GregTech's aluminium, saltpeter and silicon fit into our recipes, ours not into its. *Provisional*, part of OD-35. | Agent |
 | 2026-12-25 | OD-33 → D113 | The radar stays as it is: it keeps others from setting a home in its range, not from going to one they have. | Owner |
+| 2026-12-25 | OD-34 → D118 | The port of GregTech goes on GitHub, only there for now, as three repositories. | Owner |
+| 2026-12-25 | OD-35 → D115 | Missiles, rockets and the missile blocks need GregTech's parts, guns and ammo don't. | Owner |
+| 2026-12-25 | OD-36 → D117 | Blocks of redstone are crafted by hand again. | Owner |
+| 2026-12-25 | OD-37, OD-39 | TNT stays in GregTech's chemical reactor, and Mekanism's way of making steel stays. | Owner |
+| 2026-12-25 | OD-38 → D116 | Asked about the things that exist twice, the owner had them all switched to Mekanism's and GregTech's: "if this mod has to do less, it is good". | Owner |
+| 2026-12-25 | OD-40 | No module for GregTech's helmets now. The owner first decides which armors are allowed, with OD-30. | Owner |
+| 2026-12-25 | OD-41 → D114 | The published alpha of Mekanism instead of our own build. | Owner |
+| 2026-12-25 | Cleanup | Crusher, chemical mixer, silicon dust and their recipe types are removed, one version after they retired. | Owner |
+| 2026-12-25 | D114 details | Our mod accepts exactly 10.8.0.89, by the time in its manifest: from one alpha to the next, saved things can get lost. *Provisional.* | Agent |
+| 2026-12-25 | D115, D116 details | Recipes as in §6b.5. Tier I missiles and rockets come with GregTech's LV, launchers, silos and air defense with MV, the silo's controller with HV. The fusion core takes Mekanism's basic control circuit directly, or guns would need GregTech. Ammo takes gunpowder again. The three chips and the airframe stay for now (OD-42). Rare earth and lithium aren't tied to mountains and deserts any more. *Provisional.* | Agent |
+| 2026-12-25 | D116 details | Old blocks and items turn into the other mods' by themselves. What was in crushers and chemical mixers is lost: their block entities can't become another mod's. *Provisional.* | Agent |
+| 2026-12-25 | D119 | The owner asked for global warp points such as `/warp hub` and `/warp marketplace`. | Owner |
+| 2026-12-25 | D119 details | Moderators set them, everyone can use them. The way there is the one of homes, with 5 s and 10 s. `/warp` only if no other mod has it. *Provisional.* | Agent |
+| 2026-12-25 | D120, D121 | The owner wants a currency and a marketplace: players sell things of Minecraft's and of mods for money or win it in tournaments, and buy other things with it, such as parts for machines or tools for raiding. | Owner |
+| 2026-12-25 | D120 details | A number on an account instead of coins. Whole amounts, "Credits" by default, nobody starts with any. Players can pay each other. Operators give prizes, moderators can't. *Provisional.* | Agent |
+| 2026-12-25 | D121 details | Shops of the server, not of players. Offers are set in the game or in a file. Terminals can't be broken by players and work in the spawn protection. Shops only buy exactly what the offer shows, and never run out. *Provisional.* | Agent |
 
 ---
 
