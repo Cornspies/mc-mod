@@ -28,9 +28,8 @@ jobs:
           # The open source cache. The default ("enhanced") is closed source and has its own terms of use.
           cache-provider: basic
 
-      # The same for GregTech, our port of it (D108). The port isn't published anywhere, so GitHub has to be told where its
-      # three repositories are: in the variable GREGTECH_SOURCE of this repository (Settings, Secrets and variables, Actions,
-      # Variables), as the address they have in common, for example https://example.com/me.
+      # Nobody publishes GregTech for this Minecraft version, so we build our own port of it (D108, D118). That takes a few
+      # minutes, so it is kept until we need another one.
       - name: Read which GregTech we need
         id: gregtech
         run: echo "key=$(grep -E '^(minecraft_version|gregtech_version|gregtech_commit|modularui_commit|registrate_version|registrate_commit)=' gradle.properties | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
@@ -43,8 +42,6 @@ jobs:
 
       - name: Build GregTech
         run: python3 tools/build_gregtech.py
-        env:
-          GREGTECH_SOURCE: ${{ vars.GREGTECH_SOURCE }}
 
       - name: Build with Gradle
         run: ./gradlew build
