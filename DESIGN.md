@@ -1081,6 +1081,7 @@ The supply crate comes first because it is self-contained and proves out the sha
 - **Electric items:** `GTCapabilityHelper.getElectricItem(stack)`. Its suits are empty shells: they have no charge without a battery module (`getModularItem(stack).attach(module, item, false)`).
 - **Its armor modules change damage in `LivingIncomingDamageEvent`**, before armor. Vanilla's armor formula takes damage into account: strong hits beat 20 armor points, but not the 42 and 20 toughness of a full QuarkTech suit (attributes stop at 30 and 20).
 - **The hurt cooldown** is `LivingEntity.damageCooldownTime` in 26.4.1; `Entity.invulnerableTime` is something else. Tests that hurt somebody twice have to reset it.
+- **What a mob wears only counts once it has ticked**, and next to a test's starting point it may stand in a chunk that doesn't: a chunk border runs somewhere else in every test and every run. `TestServer.keepTicking` keeps its chunk going. A new test that uses mobs should be run some 30 times before it is trusted (`--repeatCount`).
 - **Its recipes are made in code** whenever the server loads its data, depending on its settings, and vanilla's are removed there as well (`data/recipe/configurable/RecipeRemoval`). Its jar holds no recipe files.
 - **Dev runs differ from a real server:** GregTech switches energy converters and low-quality gems on in them.
 - Its library Registrate logs all it registers at DEBUG, 40,000 lines at every start; our runs log at INFO now.

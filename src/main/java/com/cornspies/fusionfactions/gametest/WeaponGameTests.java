@@ -18,7 +18,6 @@ import com.cornspies.fusionfactions.weapon.WeaponItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -256,10 +255,7 @@ public final class WeaponGameTests {
                 helper.setBlock(0, 1, z, Blocks.WATER);
                 helper.setBlock(0, 2, z, Blocks.WATER);
             }
-            // The runner only keeps the 1x1x1 structure's chunk active. Bullets freeze in chunks that
-            // don't tick, so force-load the lane. The runner un-forces all chunks after the batch.
-            BlockPos lane = helper.absolutePos(new BlockPos(0, 0, z));
-            helper.getLevel().setChunkForced(SectionPos.blockToSectionCoord(lane.getX()), SectionPos.blockToSectionCoord(lane.getZ()), true);
+            TestServer.keepTicking(helper, new BlockPos(0, 0, z));
         }
     }
 

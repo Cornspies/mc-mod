@@ -310,6 +310,8 @@ public final class GregTechGameTests {
     }
 
     private static LivingEntity wear(GameTestHelper helper, BlockPos pos, ItemStack head, ItemStack chest, ItemStack legs, ItemStack feet) {
+        // What it wears only counts once it has ticked.
+        TestServer.keepTicking(helper, pos);
         LivingEntity wearer = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, pos);
         wearer.setItemSlot(EquipmentSlot.HEAD, head);
         wearer.setItemSlot(EquipmentSlot.CHEST, chest);

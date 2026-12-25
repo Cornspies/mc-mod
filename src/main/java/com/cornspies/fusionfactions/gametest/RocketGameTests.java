@@ -17,7 +17,6 @@ import com.cornspies.fusionfactions.weapon.upgrade.UpgradeType;
 import com.cornspies.fusionfactions.workbench.WeaponWorkbenchMenu;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Unit;
@@ -185,11 +184,10 @@ public final class RocketGameTests {
                 helper.setBlock(x, 0, z, Blocks.STONE);
             }
         }
-        // Every chunk the range touches, also sideways: rockets and pigs stop in chunks that don't tick.
+        // Every chunk the range touches, also sideways.
         for (int x = -2; x <= 6; x += 4) {
             for (int z = 0; z <= length; z += 4) {
-                BlockPos pos = helper.absolutePos(new BlockPos(x, 0, z));
-                helper.getLevel().setChunkForced(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()), true);
+                TestServer.keepTicking(helper, new BlockPos(x, 0, z));
             }
         }
     }

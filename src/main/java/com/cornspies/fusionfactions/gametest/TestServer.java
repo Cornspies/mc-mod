@@ -9,7 +9,9 @@ import com.cornspies.fusionfactions.FusionFactions;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongList;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +39,13 @@ public final class TestServer {
             CompletableFuture<?> light = level.getChunkSource().getLightEngine().waitForPendingTasks(EDGE_CHUNK, EDGE_CHUNK);
             waitUntil(server, light::isDone);
         }
+    }
+
+    // Mobs, bullets and rockets stand still in chunks that don't tick, and the framework only keeps the chunk going in which a
+    // test starts. Where chunks begin is different for every test and every run. It lets go of all of them after the batch.
+    static void keepTicking(GameTestHelper helper, BlockPos pos) {
+        ChunkPos chunk = ChunkPos.containing(helper.absolutePos(pos));
+        helper.getLevel().setChunkForced(chunk.x(), chunk.z(), true);
     }
 
     // Whether all chunks in which entities should move are ready for it, and the blocks in the chunks around them, too. Entities are
