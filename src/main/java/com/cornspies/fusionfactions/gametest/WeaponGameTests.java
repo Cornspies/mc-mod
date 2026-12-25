@@ -379,12 +379,15 @@ public final class WeaponGameTests {
         return husk;
     }
 
-    // Vanilla's armor formula (CombatRules), with `piercing` of the armor's protection ignored.
+    // Vanilla's armor formula (CombatRules), with `piercing` of the armor's protection ignored. No armor counts for more than
+    // netherite (D110): a husk has two armor points of its own, so in full diamond it has more than that.
     private static float expectedDamage(LivingEntity target, float damage, float piercing) {
-        float armor = target.getArmorValue();
-        float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-        float realArmor = Math.clamp(armor - damage / (2.0F + toughness / 4.0F), armor * 0.2F, 20.0F);
-        return damage * (1.0F - realArmor / 25.0F * (1.0F - piercing));
+        float own = protection(damage, target.getArmorValue(), (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+        return damage * (1.0F - Math.min(own, protection(damage, 20.0F, 12.0F)) * (1.0F - piercing));
+    }
+
+    private static float protection(float damage, float armor, float toughness) {
+        return Math.clamp(armor - damage / (2.0F + toughness / 4.0F), armor * 0.2F, 20.0F) / 25.0F;
     }
 
     // Passes once the target has taken exactly one bullet's damage, as expectedDamage computes it.

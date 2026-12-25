@@ -7,7 +7,7 @@
       "absorption": 0.5
     },
     "fusionfactions:missile": {
-      "absorption": 0.15
+      "absorption": 0.1
     }
   }
 }

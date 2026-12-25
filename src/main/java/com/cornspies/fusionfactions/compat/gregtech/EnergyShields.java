@@ -17,7 +17,8 @@ import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 // weapons only a part of it, like the MekaSuit (D90, D110): very good armor, but not immunity.
 public final class EnergyShields {
     // How much of a type of damage all shields together absorb at most, from 0 to 1. Types without an entry aren't limited.
-    // Mekanism's data map for its suit (data/mekanism/data_maps/damage_type/mekasuit_absorption.json) looks the same.
+    // Mekanism's data map for its suit (data/mekanism/data_maps/damage_type/mekasuit_absorption.json) looks the same. These
+    // shields work before the armor and the MekaSuit after it, so 10% of a missile here is what 15% are there.
     public record Absorption(float absorption) {
         private static final Codec<Absorption> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.floatRange(0.0F, 1.0F).fieldOf("absorption").forGetter(Absorption::absorption)).apply(instance, Absorption::new));

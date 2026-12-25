@@ -11,6 +11,10 @@ import com.cornspies.fusionfactions.config.PowerConfig;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.gametest.TestPlayers.TestPlayer;
 import com.cornspies.fusionfactions.missile.EmpZone;
+import com.cornspies.fusionfactions.missile.MissileData;
+import com.cornspies.fusionfactions.missile.MissileFlight;
+import com.cornspies.fusionfactions.missile.MissileManager;
+import com.cornspies.fusionfactions.missile.MissileType;
 import com.cornspies.fusionfactions.missile.RadarBlockEntity;
 import com.cornspies.fusionfactions.power.ChargingStationBlockEntity;
 import com.cornspies.fusionfactions.power.CombustionGeneratorBlockEntity;
@@ -79,6 +83,7 @@ public final class GregTechGameTests {
 
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("gregtech_shield_absorbs_part", () -> GregTechGameTests::shieldAbsorbsPart),
+            TEST_FUNCTIONS.register("gregtech_suit_protects_like_netherite", () -> GregTechGameTests::suitProtectsLikeNetherite),
             TEST_FUNCTIONS.register("accelerator_keeps_off", () -> GregTechGameTests::acceleratorKeepsOff),
             TEST_FUNCTIONS.register("gregtech_cables_power_ours", () -> GregTechGameTests::cablesPowerOurs));
 
@@ -89,7 +94,8 @@ public final class GregTechGameTests {
             TEST_FUNCTIONS.register("emp_stops_power_substation", () -> GregTechGameTests::empStopsPowerSubstation),
             TEST_FUNCTIONS.register("emp_stops_substation_hatch", () -> GregTechGameTests::empStopsHatchOnly),
             TEST_FUNCTIONS.register("emp_drains_gregtech_gear", () -> GregTechGameTests::empDrainsGear),
-            TEST_FUNCTIONS.register("blast_cuts_gregtech_power", () -> GregTechGameTests::blastCutsPower));
+            TEST_FUNCTIONS.register("blast_cuts_gregtech_power", () -> GregTechGameTests::blastCutsPower),
+            TEST_FUNCTIONS.register("gregtech_suit_does_not_stop_missiles", () -> GregTechGameTests::suitDoesNotStopMissiles));
 
     static <T extends MetaMachine> T place(GameTestHelper helper, BlockPos pos, Block block, Direction front, Class<T> type) {
         helper.setBlock(pos, block);
@@ -288,7 +294,7 @@ public final class GregTechGameTests {
         LivingEntity wearer = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new BlockPos(2, 1, 2));
         wearer.setItemSlot(EquipmentSlot.CHEST, shield(helper, GTItems.QUANTUM_CHESTPLATE.asStack()));
         wearer.setItemSlot(EquipmentSlot.LEGS, shield(helper, GTItems.QUANTUM_LEGGINGS.asStack()));
-        Map<ResourceKey<DamageType>, Float> left = Map.of(ModDamageTypes.BULLET, 5.0F, ModDamageTypes.ROCKET, 10.0F, ModDamageTypes.MISSILE, 17.0F, DamageTypes.CACTUS, 0.0F);
+        Map<ResourceKey<DamageType>, Float> left = Map.of(ModDamageTypes.BULLET, 5.0F, ModDamageTypes.ROCKET, 10.0F, ModDamageTypes.MISSILE, 18.0F, DamageTypes.CACTUS, 0.0F);
         left.forEach((type, expected) -> {
             LivingIncomingDamageEvent event = new LivingIncomingDamageEvent(wearer, new DamageContainer(helper.getLevel().damageSources().source(type), 20.0F));
             NeoForge.EVENT_BUS.post(event);
@@ -301,6 +307,55 @@ public final class GregTechGameTests {
         install(helper, armor, GTItemModules.DAMAGE_BLOCK[GTValues.LuV].value(), ItemStack.EMPTY);
         install(helper, armor, GTItemModules.BATTERY.value(), charged(GTItems.ENERGY_LAPOTRONIC_ORB.asStack()));
         return armor;
+    }
+
+    private static LivingEntity wear(GameTestHelper helper, BlockPos pos, ItemStack head, ItemStack chest, ItemStack legs, ItemStack feet) {
+        LivingEntity wearer = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, pos);
+        wearer.setItemSlot(EquipmentSlot.HEAD, head);
+        wearer.setItemSlot(EquipmentSlot.CHEST, chest);
+        wearer.setItemSlot(EquipmentSlot.LEGS, legs);
+        wearer.setItemSlot(EquipmentSlot.FEET, feet);
+        return wearer;
+    }
+
+    // GregTech's best suit has more armor points than vanilla knows, but against our weapons it is no better than netherite
+    // (D110). Everything else hurts its wearer less.
+    private static void suitProtectsLikeNetherite(GameTestHelper helper) {
+        LivingEntity suit = wear(helper, new BlockPos(1, 1, 2), GTItems.QUANTUM_HELMET.asStack(), GTItems.QUANTUM_CHESTPLATE.asStack(),
+                GTItems.QUANTUM_LEGGINGS.asStack(), GTItems.QUANTUM_BOOTS.asStack());
+        LivingEntity netherite = wear(helper, new BlockPos(3, 1, 2), new ItemStack(Items.NETHERITE_HELMET), new ItemStack(Items.NETHERITE_CHESTPLATE),
+                new ItemStack(Items.NETHERITE_LEGGINGS), new ItemStack(Items.NETHERITE_BOOTS));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(suit.getArmorValue() > netherite.getArmorValue() && netherite.getArmorValue() == 20, "the armor should count"))
+                .thenExecute(() -> {
+                    for (ResourceKey<DamageType> type : List.of(ModDamageTypes.BULLET, ModDamageTypes.ROCKET, ModDamageTypes.MISSILE)) {
+                        helper.assertValueEqual(hurt(helper, suit, type), hurt(helper, netherite, type), type.identifier() + " damage in the suit, compared to netherite");
+                    }
+                    helper.assertTrue(hurt(helper, suit, DamageTypes.MOB_ATTACK) < hurt(helper, netherite, DamageTypes.MOB_ATTACK), "a zombie should hurt less in the suit");
+                })
+                .thenSucceed();
+    }
+
+    // How much of 18 points of damage gets through.
+    private static float hurt(GameTestHelper helper, LivingEntity wearer, ResourceKey<DamageType> type) {
+        wearer.setHealth(wearer.getMaxHealth());
+        wearer.damageCooldownTime = 0;
+        wearer.hurtServer(helper.getLevel(), helper.getLevel().damageSources().source(type), 18.0F);
+        helper.assertTrue(wearer.getHealth() < wearer.getMaxHealth(), type.identifier() + " damage should get through");
+        return wearer.getMaxHealth() - wearer.getHealth();
+    }
+
+    // Even the smallest missile kills whoever it hits, also in GregTech's best suit with two charged shields (D90, D110).
+    private static void suitDoesNotStopMissiles(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(8, 1, 8);
+        helper.setBlock(pos.below(), Blocks.OBSIDIAN);
+        LivingEntity wearer = wear(helper, pos, GTItems.QUANTUM_HELMET.asStack(), shield(helper, GTItems.QUANTUM_CHESTPLATE.asStack()),
+                shield(helper, GTItems.QUANTUM_LEGGINGS.asStack()), GTItems.QUANTUM_BOOTS.asStack());
+        MissileFlight flight = MissileManager.launch(helper.getLevel(), MissileType.EXPLOSIVE, 1, helper.absolutePos(BlockPos.ZERO), helper.absolutePos(pos), null);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(MissileData.get(helper.getLevel().getServer()).find(flight.id()) == null, "the missile should have hit");
+            helper.assertTrue(wearer.isDeadOrDying(), "the wearer should be dead, but has " + wearer.getHealth() + " health left");
+        });
     }
 
     // A world accelerator speeds up our generator, but not the clock of a supply crate, which would open at once (D111).

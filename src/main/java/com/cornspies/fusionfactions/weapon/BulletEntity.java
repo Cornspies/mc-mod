@@ -35,9 +35,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 // A fast projectile with slight drop (D19). Damage uses our own damage type with the shooter as the
@@ -247,13 +245,9 @@ public class BulletEntity extends Projectile {
         }
     }
 
-    // Armor piercing (D24): bullets ignore part of the target's armor. Only LivingIncomingDamageEvent is
-    // early enough to change the armor reduction.
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getSource().getDirectEntity() instanceof BulletEntity bullet && bullet.armorPiercing > 0.0F) {
-            float kept = 1.0F - bullet.armorPiercing;
-            event.getContainer().addModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * kept);
-        }
+    // How much of the target's armor it ignores, from 0 to 1 (ArmorRules).
+    float armorPiercing() {
+        return this.armorPiercing;
     }
 
     // Every bullet costs a shield some durability (D84). Vanilla doesn't count hits of less than 3 damage at all: a shield

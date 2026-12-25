@@ -51,6 +51,7 @@ import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropManager;
 import com.cornspies.fusionfactions.util.TeleportLock;
 import com.cornspies.fusionfactions.util.TrailPayload;
+import com.cornspies.fusionfactions.weapon.ArmorRules;
 import com.cornspies.fusionfactions.weapon.BulletEntity;
 import com.cornspies.fusionfactions.weapon.GunshotPayload;
 import com.cornspies.fusionfactions.weapon.LockOn;
@@ -145,7 +146,7 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(MekanismTeleports::onTeleport);
         NeoForge.EVENT_BUS.addListener(HomeTrip::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(HomeTrip::onDamage);
-        NeoForge.EVENT_BUS.addListener(BulletEntity::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(ArmorRules::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(BulletEntity::onShieldBlock);
         NeoForge.EVENT_BUS.addListener(TacticalHelmetItem::onAnvilUpdate);
         NeoForge.EVENT_BUS.addListener(Trigger::onPlayerTick);
