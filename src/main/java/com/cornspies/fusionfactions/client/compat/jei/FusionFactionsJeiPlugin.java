@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.client.ClientMachineRecipes;
 import com.cornspies.fusionfactions.client.ProcessingMachineScreen;
+import com.cornspies.fusionfactions.client.ShopScreen;
 import com.cornspies.fusionfactions.industry.Machine;
 import com.cornspies.fusionfactions.industry.MachineRecipe;
 import com.cornspies.fusionfactions.power.MachineMenu;
@@ -20,8 +21,11 @@ import com.cornspies.fusionfactions.registry.ModRecipes;
 
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.builder.IClickableIngredientFactory;
+import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiClickableArea;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
@@ -33,8 +37,12 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.runtime.IClickableIngredient;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 // JEI support, loaded by JEI only when it is installed (it finds the @JeiPlugin annotation); nothing else references
@@ -88,6 +96,45 @@ public class FusionFactionsJeiPlugin implements IModPlugin {
                         ProcessingMachineScreen.ARROW_HEIGHT, FusionFactionsJeiPlugin.this.type(machine)));
             }
         });
+        // Recipes and uses of what a shop deals in.
+        registration.addGuiContainerHandler(ShopScreen.class, new IGuiContainerHandler<ShopScreen>() {
+            @Override
+            public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(IClickableIngredientFactory factory, ShopScreen screen, double mouseX, double mouseY) {
+                ShopScreen.Hovered hovered = screen.hovered(mouseX, mouseY);
+                return hovered == null ? Optional.empty() : factory.createBuilder(hovered.stack()).buildWithArea(area(hovered.area()));
+            }
+        });
+        registration.addGhostIngredientHandler(ShopScreen.class, new ShopHandler());
+    }
+
+    private static Rect2i area(ScreenRectangle rectangle) {
+        return new Rect2i(rectangle.left(), rectangle.top(), rectangle.width(), rectangle.height());
+    }
+
+    // Whoever changes a shop can drag items from JEI into its display to add an offer for them (D121).
+    private static class ShopHandler implements IGhostIngredientHandler<ShopScreen> {
+        @Override
+        public <I> List<Target<I>> getTargetsTyped(ShopScreen screen, ITypedIngredient<I> ingredient, boolean doStart) {
+            ItemStack stack = ingredient.getItemStack().orElse(ItemStack.EMPTY);
+            if (!screen.isEditing() || stack.isEmpty()) {
+                return List.of();
+            }
+            return List.of(new Target<>() {
+                @Override
+                public Rect2i getArea() {
+                    return area(screen.display());
+                }
+
+                @Override
+                public void accept(I dropped) {
+                    screen.startAdding(stack);
+                }
+            });
+        }
+
+        @Override
+        public void onComplete() {
+        }
     }
 
     @Override
