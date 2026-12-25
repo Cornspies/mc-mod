@@ -81,7 +81,7 @@ public final class GregTechGameTests {
             TEST_FUNCTIONS.register("emp_stops_substation_hatch", () -> GregTechGameTests::empStopsHatchOnly),
             TEST_FUNCTIONS.register("emp_drains_gregtech_gear", () -> GregTechGameTests::empDrainsGear));
 
-    private static <T extends MetaMachine> T place(GameTestHelper helper, BlockPos pos, Block block, Direction front, Class<T> type) {
+    static <T extends MetaMachine> T place(GameTestHelper helper, BlockPos pos, Block block, Direction front, Class<T> type) {
         helper.setBlock(pos, block);
         T machine = helper.getBlockEntity(pos, type);
         machine.setFrontFacing(front);

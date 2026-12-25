@@ -8,7 +8,27 @@ import java.util.function.Predicate;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.missile.MissileBlast;
 import com.cornspies.fusionfactions.missile.MissileType;
+import com.cornspies.fusionfactions.registry.ModTags;
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
+import com.gregtechceu.gtceu.api.item.datacomponents.LargeFluidContent;
+import com.gregtechceu.gtceu.api.item.datacomponents.LargeItemContent;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
+import com.gregtechceu.gtceu.common.data.GTItems;
+import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
+import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
+import com.gregtechceu.gtceu.common.machine.storage.CrateMachine;
+import com.gregtechceu.gtceu.common.machine.storage.CreativeChestMachine;
+import com.gregtechceu.gtceu.common.machine.storage.CreativeTankMachine;
+import com.gregtechceu.gtceu.common.machine.storage.DrumMachine;
+import com.gregtechceu.gtceu.common.machine.storage.QuantumChestMachine;
+import com.gregtechceu.gtceu.common.machine.storage.QuantumTankMachine;
+import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
+import brachy.modularui.compat.neoforge.fluids.capability.IFluidHandler;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.security.SecurityMode;
 import mekanism.common.component.containers.type.ContainerType;
@@ -23,22 +43,30 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.qio.TileEntityQIODriveArray;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
@@ -52,7 +80,9 @@ public final class StorageGameTests {
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("blast_leaves_storage", () -> StorageGameTests::leavesStorage),
             TEST_FUNCTIONS.register("blast_leaves_qio_drives", () -> StorageGameTests::leavesQioDrives),
+            TEST_FUNCTIONS.register("blast_leaves_gregtech_storage", () -> StorageGameTests::leavesGregTechStorage),
             TEST_FUNCTIONS.register("blast_spills_machines", () -> StorageGameTests::spillsMachines),
+            TEST_FUNCTIONS.register("blast_spills_gregtech_machines", () -> StorageGameTests::spillsGregTechMachines),
             TEST_FUNCTIONS.register("blast_spares_items", () -> StorageGameTests::sparesItems));
 
     // Everything here stands around this block, out of reach of the test's own block.
@@ -160,6 +190,60 @@ public final class StorageGameTests {
         helper.succeed();
     }
 
+    // GregTech's chests, tanks, drums and taped crates drop with everything in them. A crate without tape spills its
+    // contents, as if somebody had broken it.
+    private static void leavesGregTechStorage(GameTestHelper helper) {
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (block instanceof MetaMachineBlock machine) {
+                BlockEntity storage = machine.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
+                boolean creative = storage instanceof CreativeChestMachine || storage instanceof CreativeTankMachine;
+                boolean stores = !creative && (storage instanceof QuantumChestMachine || storage instanceof QuantumTankMachine || storage instanceof DrumMachine
+                        || storage instanceof CrateMachine);
+                helper.assertValueEqual(block.defaultBlockState().is(ModTags.MISSILE_DROPS), stores, "whether missiles leave " + block);
+            }
+        }
+        MetaMachine chest = GregTechGameTests.place(helper, CENTER.north(2), GTMachines.SUPER_CHEST[GTValues.LV].getBlock(), Direction.SOUTH, MetaMachine.class);
+        MetaMachine drum = GregTechGameTests.place(helper, CENTER.south(2), GTMachines.STEEL_DRUM.getBlock(), Direction.NORTH, MetaMachine.class);
+        MetaMachine tank = GregTechGameTests.place(helper, CENTER.south(2).east(2), GTMachines.SUPER_TANK[GTValues.LV].getBlock(), Direction.NORTH, MetaMachine.class);
+        CrateMachine taped = GregTechGameTests.place(helper, CENTER.east(2), GTMachines.STEEL_CRATE.getBlock(), Direction.NORTH, CrateMachine.class);
+        taped.inventory.setStackInSlot(7, new ItemStack(Items.DIAMOND, 5));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPose(Pose.CROUCHING);
+        player.setItemInHand(InteractionHand.MAIN_HAND, GTItems.DUCT_TAPE.asStack());
+        taped.onUseWithItem(new ExtendedUseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(taped.getBlockPos()), Direction.UP, taped.getBlockPos(), false)));
+        helper.assertTrue(taped.isTaped(), "the crate should be taped");
+        GregTechGameTests.place(helper, CENTER.west(2), GTMachines.BRONZE_CRATE.getBlock(), Direction.NORTH, CrateMachine.class).inventory
+                .setStackInSlot(3, new ItemStack(Items.EMERALD, 6));
+        // They only notice what goes in once they are loaded, which is in the next tick.
+        helper.startSequence().thenExecuteAfter(2, () -> {
+            for (int stack = 0; stack < 20; stack++) {
+                ItemStack rest = chest.getItemHandlerCap(null, false).insertItem(0, new ItemStack(Items.COBBLESTONE, 64), false);
+                helper.assertTrue(rest.isEmpty(), "the chest should take the cobblestone");
+            }
+            drum.getFluidHandlerCap(null, false).fill(GTMaterials.Diesel.getFluid(12_000), IFluidHandler.FluidAction.EXECUTE);
+            tank.getFluidHandlerCap(null, false).fill(GTMaterials.Diesel.getFluid(500_000), IFluidHandler.FluidAction.EXECUTE);
+            blast(helper);
+            checkGregTechStorage(helper);
+        }).thenSucceed();
+    }
+
+    private static void checkGregTechStorage(GameTestHelper helper) {
+        LargeItemContent cobblestone = dropped(helper, GTMachines.SUPER_CHEST[GTValues.LV].getBlock()).get(GTDataComponents.LARGE_ITEM_CONTENT);
+        helper.assertTrue(cobblestone != null && cobblestone.stored().is(Items.COBBLESTONE), "the chest should still hold cobblestone");
+        helper.assertValueEqual(cobblestone.amount(), 1280L, "cobblestone in the chest");
+        SimpleFluidContent diesel = dropped(helper, GTMachines.STEEL_DRUM.getBlock()).get(GTDataComponents.FLUID_CONTENT);
+        helper.assertValueEqual(diesel == null ? 0 : diesel.getAmount(), 12_000, "diesel in the drum");
+        LargeFluidContent more = dropped(helper, GTMachines.SUPER_TANK[GTValues.LV].getBlock()).get(GTDataComponents.LARGE_FLUID_CONTENT);
+        helper.assertValueEqual(more == null ? 0L : more.amount(), 500_000L, "diesel in the tank");
+        ItemContainerContents diamonds = dropped(helper, GTMachines.STEEL_CRATE.getBlock()).get(DataComponents.CONTAINER);
+        helper.assertTrue(diamonds != null && diamonds.nonEmptyItemCopyStream().anyMatch(stack -> stack.is(Items.DIAMOND) && stack.getCount() == 5),
+                "the taped crate should still hold 5 diamonds");
+        helper.assertValueEqual(count(helper, Items.DIAMOND), 0, "diamonds next to the crate that holds them");
+        helper.assertFalse(dropped(helper, GTMachines.BRONZE_CRATE.getBlock()).has(DataComponents.CONTAINER), "the crate without tape should be empty");
+        helper.assertValueEqual(count(helper, Items.EMERALD), 6, "emeralds out of the crate without tape");
+    }
+
     // Machines are gone, but spill the items in their slots, each of them once.
     private static void spillsMachines(GameTestHelper helper) {
         fill(place(helper, CENTER.north(2), MekanismBlocks.CRUSHER.value()), 0, Items.RAW_IRON, 10);
@@ -185,6 +269,22 @@ public final class StorageGameTests {
         }
         helper.assertBlockNotPresent(MekanismBlocks.DIGITAL_MINER.value(), miner);
         helper.assertBlockNotPresent(MekanismBlocks.BOUNDING_BLOCK.value(), miner.above());
+        helper.succeed();
+    }
+
+    // GregTech's machines spill what is in their slots by themselves, batteries included.
+    private static void spillsGregTechMachines(GameTestHelper helper) {
+        GregTechGameTests.place(helper, CENTER.north(2), GTMachines.MACERATOR[GTValues.LV].getBlock(), Direction.SOUTH, SimpleTieredMachine.class).importItems
+                .setStackInSlot(0, new ItemStack(Items.RAW_IRON, 10));
+        GregTechGameTests.place(helper, CENTER.south(2), GTMachines.BATTERY_BUFFER_4[GTValues.LV].getBlock(), Direction.NORTH, BatteryBufferMachine.class)
+                .getBatteryInventory().setStackInSlot(0, GTItems.BATTERY_LV_SODIUM.asStack());
+        blast(helper);
+        helper.assertValueEqual(count(helper, Items.RAW_IRON), 10, "raw iron out of the macerator");
+        helper.assertValueEqual(count(helper, GTItems.BATTERY_LV_SODIUM.asItem()), 1, "batteries out of the buffer");
+        for (Block block : List.of(GTMachines.MACERATOR[GTValues.LV].getBlock(), GTMachines.BATTERY_BUFFER_4[GTValues.LV].getBlock())) {
+            helper.assertValueEqual(count(helper, block.asItem()), 0, "dropped items of " + block);
+            helper.assertBlockNotPresent(block, block == GTMachines.MACERATOR[GTValues.LV].getBlock() ? CENTER.north(2) : CENTER.south(2));
+        }
         helper.succeed();
     }
 

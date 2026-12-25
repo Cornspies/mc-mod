@@ -7,6 +7,71 @@
     "#mekanism:fluid_tanks",
     "#mekanism:personal_storage",
     "mekanism:cardboard_box",
-    "mekanism:qio_drive_array"
+    "mekanism:qio_drive_array",
+    "gtceu:lv_super_chest",
+    "gtceu:mv_super_chest",
+    "gtceu:hv_super_chest",
+    "gtceu:ev_super_chest",
+    "gtceu:iv_quantum_chest",
+    "gtceu:luv_quantum_chest",
+    "gtceu:zpm_quantum_chest",
+    "gtceu:uv_quantum_chest",
+    "gtceu:uhv_quantum_chest",
+    {
+      "id": "gtceu:uev_quantum_chest",
+      "required": false
+    },
+    {
+      "id": "gtceu:uiv_quantum_chest",
+      "required": false
+    },
+    {
+      "id": "gtceu:uxv_quantum_chest",
+      "required": false
+    },
+    {
+      "id": "gtceu:opv_quantum_chest",
+      "required": false
+    },
+    "gtceu:lv_super_tank",
+    "gtceu:mv_super_tank",
+    "gtceu:hv_super_tank",
+    "gtceu:ev_super_tank",
+    "gtceu:iv_quantum_tank",
+    "gtceu:luv_quantum_tank",
+    "gtceu:zpm_quantum_tank",
+    "gtceu:uv_quantum_tank",
+    "gtceu:uhv_quantum_tank",
+    {
+      "id": "gtceu:uev_quantum_tank",
+      "required": false
+    },
+    {
+      "id": "gtceu:uiv_quantum_tank",
+      "required": false
+    },
+    {
+      "id": "gtceu:uxv_quantum_tank",
+      "required": false
+    },
+    {
+      "id": "gtceu:opv_quantum_tank",
+      "required": false
+    },
+    "gtceu:wood_crate",
+    "gtceu:bronze_crate",
+    "gtceu:steel_crate",
+    "gtceu:aluminium_crate",
+    "gtceu:stainless_steel_crate",
+    "gtceu:titanium_crate",
+    "gtceu:tungsten_steel_crate",
+    "gtceu:wood_drum",
+    "gtceu:bronze_drum",
+    "gtceu:steel_drum",
+    "gtceu:aluminium_drum",
+    "gtceu:stainless_steel_drum",
+    "gtceu:gold_drum",
+    "gtceu:titanium_drum",
+    "gtceu:tungsten_steel_drum"
   ]
 }
