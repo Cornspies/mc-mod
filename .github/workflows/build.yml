@@ -28,21 +28,6 @@ jobs:
           # The open source cache. The default ("enhanced") is closed source and has its own terms of use.
           cache-provider: basic
 
-      # We use a build of Mekanism of our own (DESIGN.md D81, OD-41), so this builds the commit that
-      # gradle.properties pins. That takes a few minutes, but only when the pin changes: the result is cached.
-      - name: Read which Mekanism we need
-        id: mekanism
-        run: echo "key=$(grep -E '^(minecraft_version|mekanism_version|mekanism_commit)=' gradle.properties | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Mekanism
-        uses: actions/cache@v6
-        with:
-          path: .mekanism/maven
-          key: mekanism-${{ steps.mekanism.outputs.key }}-${{ hashFiles('tools/build_mekanism.py') }}
-
-      - name: Build Mekanism
-        run: python3 tools/build_mekanism.py
-
       # The same for GregTech, our port of it (D108). The port isn't published anywhere, so GitHub has to be told where its
       # three repositories are: in the variable GREGTECH_SOURCE of this repository (Settings, Secrets and variables, Actions,
       # Variables), as the address they have in common, for example https://example.com/me.

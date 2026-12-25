@@ -17,10 +17,10 @@ tasks.named('wrapper', Wrapper).configure {
 version = mod_version
 group = mod_group_id
 
-// Mekanism's own version number, with the commit it was built from.
-def mekanismVersion = "${mekanism_version}-${mekanism_commit.take(8)}"
-def mekanismArtifact = "${minecraft_version}-${mekanismVersion}.homebaked"
-// The same for GregTech, our port of it.
+def mekanismArtifact = "${minecraft_version}-${mekanism_version}"
+// What Mekanism calls itself in the game: its version number without the build.
+def mekanismModVersion = mekanism_version.tokenize('.').take(3).join('.')
+// Our port of GregTech, with the commit it was built from.
 def gregtechVersion = "${gregtech_version}-${gregtech_commit.take(8)}"
 
 sourceSets.main.resources {
@@ -33,10 +33,10 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Mekanism, built from source by tools/build_mekanism.py.
+    // Mekanism.
     maven {
-        name = 'Mekanism, built here'
-        url = file('.mekanism/maven')
+        name = 'ModMaven'
+        url = 'https://modmaven.dev/'
         content {
             includeGroup 'mekanism'
         }
@@ -151,9 +151,6 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
-if (!file(".mekanism/maven/mekanism/Mekanism/${mekanismArtifact}").directory) {
-    throw new GradleException("Mekanism ${mekanismVersion} isn't built yet. Run this first: python3 tools/build_mekanism.py")
-}
 if (!file(".gregtech/maven/com/gregtechceu/gtceu/gtceu-${minecraft_version}/${gregtechVersion}").directory) {
     throw new GradleException("GregTech ${gregtechVersion} isn't built yet. Run this first: python3 tools/build_gregtech.py")
 }
@@ -215,7 +212,9 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
-            mekanism_version       : mekanismVersion,
+            mekanism_mod_version   : mekanismModVersion,
+            mekanism_version       : mekanism_version,
+            mekanism_built         : mekanism_built,
             gregtech_version       : gregtechVersion,
             mod_id                 : mod_id,
             mod_name               : mod_name,

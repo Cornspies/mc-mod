@@ -80,22 +80,28 @@ config="${mod_id}.mixins.json"
     ordering="NONE"
     side="BOTH"
 
-# Mekanism, exactly the build we were made with (gradle.properties): a server and a client with different ones notice it at
-# the start. It loads before us, so our data files can change its recipes.
+# Mekanism. This only checks the version number, which many builds share; compat.mekanism.MekanismBuild checks the build. It
+# loads before us, so our data files can change its recipes.
 [[dependencies.${mod_id}]]
     modId="mekanism"
     type="required"
-    versionRange="[${mekanism_version}]"
+    versionRange="[${mekanism_mod_version}]"
     ordering="AFTER"
     side="BOTH"
 
-# GregTech, our port of it, for the same reasons exactly the build we were made with.
+# GregTech, our port of it, exactly the build we were made with (gradle.properties): a server and a client with different ones
+# notice it at the start.
 [[dependencies.${mod_id}]]
     modId="gtceu"
     type="required"
     versionRange="[${gregtech_version}]"
     ordering="AFTER"
     side="BOTH"
+
+# The one build of Mekanism that we were made with, for MekanismBuild.
+[modproperties.${mod_id}]
+mekanism_build="${mekanism_version}"
+mekanism_built="${mekanism_built}"
 
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't

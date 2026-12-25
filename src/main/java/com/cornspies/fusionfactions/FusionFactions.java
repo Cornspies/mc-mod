@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.cornspies.fusionfactions.command.Moderation;
 import com.cornspies.fusionfactions.command.ModCommands;
 import com.cornspies.fusionfactions.compat.gregtech.EnergyShields;
+import com.cornspies.fusionfactions.compat.mekanism.MekanismBuild;
 import com.cornspies.fusionfactions.compat.mekanism.MekaSuitModules;
 import com.cornspies.fusionfactions.compat.mekanism.MekanismTeleports;
 import com.cornspies.fusionfactions.config.ServerConfig;
@@ -80,6 +81,8 @@ public class FusionFactions {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public FusionFactions(IEventBus modEventBus, ModContainer modContainer) {
+        MekanismBuild.check(modContainer);
+
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntityTypes.BLOCK_ENTITY_TYPES.register(modEventBus);
         ModEntityTypes.ENTITY_TYPES.register(modEventBus);
