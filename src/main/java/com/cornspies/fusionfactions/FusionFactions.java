@@ -22,6 +22,7 @@ import com.cornspies.fusionfactions.gametest.MekanismGameTests;
 import com.cornspies.fusionfactions.gametest.MissileGameTests;
 import com.cornspies.fusionfactions.gametest.PowerGameTests;
 import com.cornspies.fusionfactions.gametest.RocketGameTests;
+import com.cornspies.fusionfactions.gametest.ShopGameTests;
 import com.cornspies.fusionfactions.gametest.StorageGameTests;
 import com.cornspies.fusionfactions.gametest.SupplyDropGameTests;
 import com.cornspies.fusionfactions.gametest.TeamGameTests;
@@ -50,6 +51,8 @@ import com.cornspies.fusionfactions.registry.ModMenuTypes;
 import com.cornspies.fusionfactions.registry.ModRecipes;
 import com.cornspies.fusionfactions.registry.ModSounds;
 import com.cornspies.fusionfactions.registry.OldNames;
+import com.cornspies.fusionfactions.shop.Accounts;
+import com.cornspies.fusionfactions.shop.Economy;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropManager;
 import com.cornspies.fusionfactions.util.TeleportLock;
 import com.cornspies.fusionfactions.util.TrailPayload;
@@ -118,6 +121,7 @@ public class FusionFactions {
         TeamGameTests.TEST_FUNCTIONS.register(modEventBus);
         HomeGameTests.TEST_FUNCTIONS.register(modEventBus);
         WarpGameTests.TEST_FUNCTIONS.register(modEventBus);
+        ShopGameTests.TEST_FUNCTIONS.register(modEventBus);
         DefenseGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
@@ -141,6 +145,8 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(ModCommands::register);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ModCommands::registerShort);
         NeoForge.EVENT_BUS.addListener(Moderation::registerPermissions);
+        NeoForge.EVENT_BUS.addListener(Economy::registerPermissions);
+        NeoForge.EVENT_BUS.addListener(Accounts::onLogin);
         NeoForge.EVENT_BUS.addListener(MissileManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(Raids::onServerTick);
         NeoForge.EVENT_BUS.addListener(BattleReports::onServerTick);

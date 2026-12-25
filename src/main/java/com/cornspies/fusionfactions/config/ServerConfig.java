@@ -4,8 +4,8 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 // Gameplay settings for a server (DESIGN.md §3.3, §5.4): supply crates here, teams in TeamConfig, homes in HomeConfig, warps in
-// WarpConfig, teleporting in CombatConfig, weapon stats in WeaponConfig, weapon upgrades in UpgradeConfig, missiles in MissileConfig,
-// power in PowerConfig, the rocket launcher in RocketConfig.
+// WarpConfig, money and shops in ShopConfig, teleporting in CombatConfig, weapon stats in WeaponConfig, weapon upgrades in UpgradeConfig,
+// missiles in MissileConfig, power in PowerConfig, the rocket launcher in RocketConfig.
 // Registered as FML's SYNCED type, which replaced the old SERVER type: it is loaded per server
 // instance and can be overridden per world in <world>/syncedconfig.
 public final class ServerConfig {
@@ -104,6 +104,7 @@ public final class ServerConfig {
         TeamConfig.define(builder);
         HomeConfig.definePlayers(builder);
         WarpConfig.define(builder);
+        ShopConfig.define(builder);
         CombatConfig.define(builder);
         WeaponConfig.define(builder);
         UpgradeConfig.define(builder);
