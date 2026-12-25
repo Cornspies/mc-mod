@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 1,
-      "ingredient": "#c:ingots/lithium"
+      "ingredient": "fusionfactions:lithium_ingot"
     },
     {
       "count": 1,

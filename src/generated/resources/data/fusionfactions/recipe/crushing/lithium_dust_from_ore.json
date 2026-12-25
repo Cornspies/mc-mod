@@ -3,7 +3,10 @@
   "inputs": [
     {
       "count": 1,
-      "ingredient": "#c:ores/lithium"
+      "ingredient": [
+        "fusionfactions:lithium_ore",
+        "fusionfactions:deepslate_lithium_ore"
+      ]
     }
   ],
   "result": {

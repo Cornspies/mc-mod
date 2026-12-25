@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 1,
-      "ingredient": "#c:raw_materials/lithium"
+      "ingredient": "fusionfactions:raw_lithium"
     }
   ],
   "result": {

@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:ores/lithium"
+            "items": "fusionfactions:lithium_ore"
           }
         ]
       },

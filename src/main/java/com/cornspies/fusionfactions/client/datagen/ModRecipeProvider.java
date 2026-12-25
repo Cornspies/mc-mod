@@ -85,13 +85,12 @@ public class ModRecipeProvider extends RecipeProvider {
     @Override
     protected void buildRecipes() {
         // Resources (DESIGN.md §6b.2): ores, raw items and dusts smelt into ingots, faster in a blast furnace. Niter is used as it
-        // is, rare earth as dust.
-        this.smeltAndBlast(List.of(ModItems.RAW_BAUXITE.get(), ModItems.BAUXITE_ORE.get(), ModItems.DEEPSLATE_BAUXITE_ORE.get()),
-                ModItems.ALUMINUM_INGOT.get(), 0.7F);
-        this.smeltAndBlastDust("aluminum", ModItems.ALUMINUM_DUST.get(), ModItems.ALUMINUM_INGOT.get(), 0.7F);
-        this.smeltAndBlast(List.of(ModItems.RAW_LITHIUM.get(), ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get()),
-                ModItems.LITHIUM_INGOT.get(), 1.0F);
-        this.smeltAndBlastDust("lithium", MekanismItems.LITHIUM_DUST, ModItems.LITHIUM_INGOT.get(), 1.0F);
+        // is, rare earth as dust. Only our own items, not every mod's: GregTech melts its aluminium and silicon in an electric
+        // blast furnace, and its lithium isn't the contested one (D112).
+        this.smeltAndBlast(List.of(ModItems.RAW_BAUXITE.get(), ModItems.BAUXITE_ORE.get(), ModItems.DEEPSLATE_BAUXITE_ORE.get(),
+                ModItems.ALUMINUM_DUST.get()), ModItems.ALUMINUM_INGOT.get(), 0.7F);
+        this.smeltAndBlast(List.of(ModItems.RAW_LITHIUM.get(), ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get(),
+                MekanismItems.LITHIUM_DUST), ModItems.LITHIUM_INGOT.get(), 1.0F);
 
         // Power (D67, DESIGN.md §6b.3): crafted, because the machines need power before they can make anything.
         this.shaped(RecipeCategory.REDSTONE, ModItems.COMBUSTION_GENERATOR.get())
@@ -133,7 +132,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModItems.ALUMINUM_INGOT.get()), this.has(ModTags.INGOTS_ALUMINUM))
                 .save(this.output);
 
-        this.smeltAndBlastDust("silicon", ModItems.SILICON_DUST.get(), ModItems.SILICON.get(), 0.3F);
+        this.smeltAndBlast(List.of(ModItems.SILICON_DUST.get()), ModItems.SILICON.get(), 0.3F);
         this.machines();
         this.mekanismMachines();
         this.crushing();
@@ -232,10 +231,11 @@ public class ModRecipeProvider extends RecipeProvider {
     // What Mekanism's machines make of our materials (D92), at the rates of its own: an ore gives two dusts, three raw materials
     // give four. No recipe of Mekanism takes any of these inputs; its machines would silently use the first one that fits.
     private void mekanismMachines() {
-        this.oreDust("aluminum", ModItems.ALUMINUM_DUST, 0.35F);
-        this.oreDust("rare_earth", ModItems.RARE_EARTH_DUST, 0.5F);
-        this.oreDust("lithium", MekanismItems.LITHIUM_DUST, 0.5F);
+        this.enriching(c("ores/aluminum"), 1, ModItems.ALUMINUM_DUST, 2, 0.35F, "aluminum_dust_from_ore");
+        this.enriching(c("raw_materials/aluminum"), 3, ModItems.ALUMINUM_DUST, 4, 0.35F, "aluminum_dust_from_raw");
         this.enriching(c("ores/niter"), 1, ModItems.NITER, 6, 0.2F, "niter_from_ore");
+        this.contestedDust("rare_earth", ModItems.RARE_EARTH_ORE, ModItems.DEEPSLATE_RARE_EARTH_ORE, ModItems.RAW_RARE_EARTH, ModItems.RARE_EARTH_DUST);
+        this.contestedDust("lithium", ModItems.LITHIUM_ORE, ModItems.DEEPSLATE_LITHIUM_ORE, ModItems.RAW_LITHIUM, MekanismItems.LITHIUM_DUST);
         this.ingotDust("aluminum", ModItems.ALUMINUM_DUST, 0.175F);
         this.ingotDust("lithium", MekanismItems.LITHIUM_DUST, 0.25F);
 
@@ -262,9 +262,11 @@ public class ModRecipeProvider extends RecipeProvider {
                 this.has(ModItems.ROCKET_FUEL.get()), 0.2F, "reaction/composite_fuel");
     }
 
-    private void oreDust(String material, ItemLike dust, float experience) {
-        this.enriching(c("ores/" + material), 1, dust, 2, experience, material + "_dust_from_ore");
-        this.enriching(c("raw_materials/" + material), 3, dust, 4, experience, material + "_dust_from_raw");
+    // Rare earth and lithium, the contested ores (D69): only ours, not every ore of that name. GregTech has a lithium ore of its
+    // own that is found everywhere (D112).
+    private void contestedDust(String material, ItemLike ore, ItemLike deepslateOre, ItemLike raw, ItemLike dust) {
+        this.enriching(Ingredient.of(ore, deepslateOre), this.has(ore), 1, dust, 2, 0.5F, material + "_dust_from_ore");
+        this.enriching(Ingredient.of(raw), this.has(raw), 3, dust, 4, 0.5F, material + "_dust_from_raw");
     }
 
     private void ingotDust(String material, ItemLike dust, float experience) {
@@ -274,8 +276,12 @@ public class ModRecipeProvider extends RecipeProvider {
     }
 
     private void enriching(TagKey<Item> input, int count, ItemLike result, int made, float experience, String name) {
-        this.save(ItemStackToItemStackRecipeBuilder.enriching(this.item(input, count), new ItemStackTemplate(result.asItem(), made))
-                .category(EnrichingBookCategory.EFFICIENCY), input, experience, "enriching/" + name);
+        this.enriching(this.tag(input), this.has(input), count, result, made, experience, name);
+    }
+
+    private void enriching(Ingredient input, Criterion<?> hasInput, int count, ItemLike result, int made, float experience, String name) {
+        this.save(ItemStackToItemStackRecipeBuilder.enriching(IngredientCreatorAccess.item().from(input, count), new ItemStackTemplate(result.asItem(), made))
+                .category(EnrichingBookCategory.EFFICIENCY), hasInput, experience, "enriching/" + name);
     }
 
     private void infusing(TagKey<Item> input, ChemicalStackIngredient chemical, ItemLike result, int made, float experience, String name) {
@@ -305,12 +311,13 @@ public class ModRecipeProvider extends RecipeProvider {
         this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 2).input(this.tag(c("ores/aluminum")), 1).save(this.output, "aluminum_dust_from_ore");
         this.machine(Machine.CRUSHER, ModItems.ALUMINUM_DUST.get(), 1).input(this.tag(ModTags.INGOTS_ALUMINUM), 1).save(this.output,
                 "aluminum_dust_from_ingot");
-        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(this.tag(c("raw_materials/rare_earth")), 1).save(this.output,
+        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(ModItems.RAW_RARE_EARTH.get()).save(this.output,
                 "rare_earth_dust_from_raw_rare_earth");
-        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(this.tag(c("ores/rare_earth")), 1).save(this.output,
+        this.machine(Machine.CRUSHER, ModItems.RARE_EARTH_DUST.get(), 2).input(Ingredient.of(ModItems.RARE_EARTH_ORE.get(), ModItems.DEEPSLATE_RARE_EARTH_ORE.get()), 1).save(this.output,
                 "rare_earth_dust_from_ore");
-        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(this.tag(c("raw_materials/lithium")), 1).save(this.output, "lithium_dust_from_raw_lithium");
-        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(this.tag(c("ores/lithium")), 1).save(this.output, "lithium_dust_from_ore");
+        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(ModItems.RAW_LITHIUM.get()).save(this.output, "lithium_dust_from_raw_lithium");
+        this.machine(Machine.CRUSHER, MekanismItems.LITHIUM_DUST, 2).input(Ingredient.of(ModItems.LITHIUM_ORE.get(), ModItems.DEEPSLATE_LITHIUM_ORE.get()), 1).save(this.output,
+                "lithium_dust_from_ore");
         this.machine(Machine.CRUSHER, ModItems.NITER.get(), 5).input(this.tag(c("ores/niter")), 1).save(this.output, "niter_from_ore");
         this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 2).input(this.tag(Tags.Items.GEMS_QUARTZ), 1).save(this.output, "silicon_dust_from_quartz");
         this.machine(Machine.CRUSHER, ModItems.SILICON_DUST.get(), 1).input(this.tag(Tags.BlockItems.SANDS.item()), 1).ticks(200).save(this.output,
@@ -327,8 +334,8 @@ public class ModRecipeProvider extends RecipeProvider {
     }
 
     // Circuit fabricator: wafers, and the three chips (D71), each built on the one before and on a control circuit of Mekanism's
-    // (D92). The better ones need rare earth and lithium, the contested ores. The chips are no control circuits themselves
-    // (c:circuits), or they would be a way around osmium for all of Mekanism's machines.
+    // (D92). The better ones need rare earth and lithium from the contested ores, not GregTech's (D112). The chips are no control
+    // circuits themselves (c:circuits), or they would be a way around osmium for all of Mekanism's machines.
     private void fabricating() {
         this.machine(Machine.CIRCUIT_FABRICATOR, ModItems.SILICON_WAFER.get(), 2).input(this.tag(c("silicon")), 1).ticks(100).save(this.output,
                 "silicon_wafer");
@@ -341,14 +348,14 @@ public class ModRecipeProvider extends RecipeProvider {
                 .input(ModItems.BASIC_CHIP.get())
                 .input(this.tag(c("circuits/advanced")), 1)
                 .input(this.tag(Tags.Items.INGOTS_GOLD), 1)
-                .input(this.tag(c("dusts/rare_earth")), 1)
+                .input(ModItems.RARE_EARTH_DUST.get())
                 .ticks(300)
                 .save(this.output, "advanced_chip");
         this.machine(Machine.CIRCUIT_FABRICATOR, ModItems.MILITARY_CHIP.get(), 1)
                 .input(ModItems.ADVANCED_CHIP.get())
                 .input(this.tag(c("circuits/elite")), 1)
-                .input(this.tag(c("dusts/rare_earth")), 2)
-                .input(this.tag(c("dusts/lithium")), 1)
+                .input(ModItems.RARE_EARTH_DUST.get(), 2)
+                .input(MekanismItems.LITHIUM_DUST)
                 .ticks(400)
                 .energy(100)
                 .save(this.output, "military_chip");
@@ -363,7 +370,7 @@ public class ModRecipeProvider extends RecipeProvider {
         Ingredient redstone = this.tag(Tags.Items.DUSTS_REDSTONE);
         this.machine(Machine.ASSEMBLER, ModItems.AIRFRAME.get(), 1).input(aluminum, 4).input(steel, 1).save(this.output, "airframe");
         this.machine(Machine.ASSEMBLER, ModItems.BATTERY.get(), 1)
-                .input(this.tag(c("ingots/lithium")), 1)
+                .input(ModItems.LITHIUM_INGOT.get())
                 .input(this.tag(Tags.Items.INGOTS_COPPER), 1)
                 .input(redstone, 1)
                 .save(this.output, "battery");
@@ -528,26 +535,21 @@ public class ModRecipeProvider extends RecipeProvider {
 
     private void smeltAndBlast(List<ItemLike> inputs, ItemLike result, float experience) {
         for (ItemLike input : inputs) {
-            this.smeltAndBlast(Ingredient.of(input), this.has(input), input, result, experience);
+            this.smeltAndBlast(input, result, experience);
         }
     }
 
-    // Any mod's dust of the material, not just ours.
-    private void smeltAndBlastDust(String material, ItemLike ours, ItemLike result, float experience) {
-        this.smeltAndBlast(this.tag(c("dusts/" + material)), this.has(c("dusts/" + material)), ours, result, experience);
-    }
-
-    // The recipes are named after the given input.
-    private void smeltAndBlast(Ingredient ingredient, Criterion<?> unlock, ItemLike input, ItemLike result, float experience) {
+    private void smeltAndBlast(ItemLike input, ItemLike result, float experience) {
+        Ingredient ingredient = Ingredient.of(input);
         String resultName = getItemName(result);
         String suffix = "_" + getItemName(input);
         SimpleCookingRecipeBuilder.smelting(ingredient, RecipeCategory.MISC, CookingBookCategory.MISC, result, experience, 200)
                 .group(resultName)
-                .unlockedBy(getHasName(input), unlock)
+                .unlockedBy(getHasName(input), this.has(input))
                 .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id(resultName + "_from_smelting" + suffix)));
         SimpleCookingRecipeBuilder.blasting(ingredient, RecipeCategory.MISC, CookingBookCategory.MISC, result, experience, 100)
                 .group(resultName)
-                .unlockedBy(getHasName(input), unlock)
+                .unlockedBy(getHasName(input), this.has(input))
                 .save(this.output, ResourceKey.create(Registries.RECIPE, FusionFactions.id(resultName + "_from_blasting" + suffix)));
     }
 }

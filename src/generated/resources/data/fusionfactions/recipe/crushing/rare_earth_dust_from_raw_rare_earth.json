@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 1,
-      "ingredient": "#c:raw_materials/rare_earth"
+      "ingredient": "fusionfactions:raw_rare_earth"
     }
   ],
   "result": {

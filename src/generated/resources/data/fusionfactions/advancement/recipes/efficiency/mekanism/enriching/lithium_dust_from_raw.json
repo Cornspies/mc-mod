@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:raw_materials/lithium"
+            "items": "fusionfactions:raw_lithium"
           }
         ]
       },

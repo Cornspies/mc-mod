@@ -12,11 +12,11 @@
     },
     {
       "count": 2,
-      "ingredient": "#c:dusts/rare_earth"
+      "ingredient": "fusionfactions:rare_earth_dust"
     },
     {
       "count": 1,
-      "ingredient": "#c:dusts/lithium"
+      "ingredient": "mekanism:dust_lithium"
     }
   ],
   "result": {

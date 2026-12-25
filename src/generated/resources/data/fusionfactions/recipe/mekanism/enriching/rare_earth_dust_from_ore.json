@@ -4,7 +4,10 @@
   "experience": 0.5,
   "input": {
     "count": 1,
-    "ingredient": "#c:ores/rare_earth"
+    "ingredient": [
+      "fusionfactions:rare_earth_ore",
+      "fusionfactions:deepslate_rare_earth_ore"
+    ]
   },
   "output": {
     "count": 2,

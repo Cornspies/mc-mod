@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:dusts/lithium"
+            "items": "mekanism:dust_lithium"
           }
         ]
       },

@@ -1,12 +1,19 @@
 package com.cornspies.fusionfactions.gametest;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.industry.MachineRecipe;
 import com.cornspies.fusionfactions.registry.ModChemicals;
 import com.cornspies.fusionfactions.registry.ModItems;
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
 
 import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalIds;
@@ -26,14 +33,18 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ItemLike;
@@ -52,7 +63,10 @@ public final class MaterialGameTests {
             TEST_FUNCTIONS.register("lithium_comes_from_ore", () -> MaterialGameTests::lithiumComesFromOre),
             TEST_FUNCTIONS.register("mekanism_makes_materials", () -> MaterialGameTests::mekanismMakesMaterials),
             TEST_FUNCTIONS.register("infuser_makes_rocket_fuel", () -> MaterialGameTests::infuserMakesRocketFuel),
-            TEST_FUNCTIONS.register("gunpowder_from_niter", () -> MaterialGameTests::gunpowderFromNiter));
+            TEST_FUNCTIONS.register("gunpowder_from_niter", () -> MaterialGameTests::gunpowderFromNiter),
+            TEST_FUNCTIONS.register("ores_smelt_into_ours", () -> MaterialGameTests::oresSmeltIntoOurs),
+            TEST_FUNCTIONS.register("contested_ores_stay_ours", () -> MaterialGameTests::contestedOresStayOurs),
+            TEST_FUNCTIONS.register("gregtech_materials_fit", () -> MaterialGameTests::gregTechMaterialsFit));
 
     private static ChemicalStack chemical(GameTestHelper helper, ResourceKey<Chemical> chemical, int amount) {
         return new ChemicalStack(helper.getLevel().registryAccess().getOrThrow(chemical), amount);
@@ -174,6 +188,73 @@ public final class MaterialGameTests {
                         helper.assertFalse(made.is(Items.GUNPOWDER) || made.is(Items.TNT), holder.id().identifier() + " makes " + made);
                     }
                 }
+            }
+        }
+        helper.succeed();
+    }
+
+    // GregTech has furnace recipes for every ore and dust with a shared tag. Ours still give our ingots, and nothing else.
+    private static void oresSmeltIntoOurs(GameTestHelper helper) {
+        Map<Item, List<ItemLike>> smelted = Map.of(
+                ModItems.ALUMINUM_INGOT.get(), List.of(ModItems.RAW_BAUXITE, ModItems.BAUXITE_ORE, ModItems.DEEPSLATE_BAUXITE_ORE, ModItems.ALUMINUM_DUST),
+                ModItems.LITHIUM_INGOT.get(), List.of(ModItems.RAW_LITHIUM, ModItems.LITHIUM_ORE, ModItems.DEEPSLATE_LITHIUM_ORE, MekanismItems.LITHIUM_DUST),
+                ModItems.SILICON.get(), List.of(ModItems.SILICON_DUST));
+        for (RecipeType<? extends AbstractCookingRecipe> furnace : List.of(RecipeType.SMELTING, RecipeType.BLASTING)) {
+            smelted.forEach((ingot, inputs) -> inputs.forEach(input -> {
+                SingleRecipeInput stack = new SingleRecipeInput(new ItemStack(input));
+                expect(helper, helper.getLevel().recipeAccess().recipeMap().byType(furnace).stream().map(RecipeHolder::value)
+                        .filter(recipe -> recipe.matches(stack, helper.getLevel())).map(recipe -> recipe.assemble(stack)), furnace + ": " + input.asItem(), ingot, 1);
+            }));
+        }
+        helper.succeed();
+    }
+
+    // GregTech makes rare earth from redstone and lithium from salt or clay, and has a lithium ore of its own, all over the world.
+    // None of it takes the place of ours, or nobody would have to fight for the contested ores (D69, D112).
+    private static void contestedOresStayOurs(GameTestHelper helper) {
+        List<ItemStack> theirs = List.of(ChemicalHelper.get(TagPrefix.dust, GTMaterials.RareEarth), ChemicalHelper.get(TagPrefix.dust, GTMaterials.Lithium),
+                ChemicalHelper.get(TagPrefix.rawOre, GTMaterials.Lithium), ChemicalHelper.get(TagPrefix.ore, GTMaterials.Lithium));
+        List<ItemStack> ours = Stream.<ItemLike>of(ModItems.RARE_EARTH_DUST, MekanismItems.LITHIUM_DUST, ModItems.LITHIUM_INGOT).map(ItemStack::new).toList();
+        for (ItemStack stack : theirs) {
+            helper.assertFalse(stack.isEmpty(), "GregTech should have these: " + theirs);
+        }
+        for (RecipeHolder<?> holder : helper.getLevel().recipeAccess().getRecipes()) {
+            Identifier id = holder.id().identifier();
+            switch (holder.value()) {
+                case MachineRecipe recipe -> theirs.forEach(stack -> helper.assertFalse(
+                        recipe.inputs().stream().anyMatch(input -> input.ingredient().test(stack)), id + " takes " + stack));
+                case AbstractCookingRecipe recipe -> theirs.stream().filter(recipe.input()).forEach(stack -> isNot(helper, id, recipe.assemble(new SingleRecipeInput(stack)), ours));
+                case ItemStackToItemStackRecipe<?, ?> recipe -> theirs.stream().map(stack -> stack.copyWithCount(64)).filter(recipe)
+                        .forEach(stack -> isNot(helper, id, recipe.getOutput(stack).create(), ours));
+                case GTRecipe recipe -> recipe.getOutputContents(ItemRecipeCapability.CAP).stream().map(made -> ItemRecipeCapability.CAP.of(made.content()).ingredient())
+                        .forEach(made -> ours.forEach(stack -> helper.assertFalse(made.test(stack), id + " makes " + stack)));
+                default -> {
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void isNot(GameTestHelper helper, Identifier recipe, ItemStack made, List<ItemStack> ours) {
+        helper.assertFalse(ours.stream().anyMatch(stack -> stack.is(made.getItem())), recipe + " makes " + made);
+    }
+
+    // GregTech's aluminium, saltpeter and silicon work in our recipes, but ours are no way around its electric blast furnace.
+    private static void gregTechMaterialsFit(GameTestHelper helper) {
+        ItemStack aluminium = ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Aluminium);
+        ItemStack silicon = ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Silicon);
+        for (Map.Entry<String, ItemStack> input : Map.of("assembling/barrel", aluminium, "fabricating/silicon_wafer", silicon).entrySet()) {
+            MachineRecipe recipe = (MachineRecipe) helper.getLevel().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, FusionFactions.id(input.getKey()))).orElseThrow()
+                    .value();
+            helper.assertTrue(recipe.inputs().stream().anyMatch(slot -> slot.ingredient().test(input.getValue())), input.getKey() + " should take " + input.getValue());
+        }
+        infuse(helper, ChemicalHelper.get(TagPrefix.dust, GTMaterials.Aluminium).getItem(), ModChemicals.NITER, 20, ModItems.ROCKET_FUEL, 2);
+        turnsInto(helper, MekanismRecipeType.CHEMICAL_CONVERSION.getRecipes(helper.getLevel()), ChemicalHelper.get(TagPrefix.dust, GTMaterials.Saltpeter).getItem(),
+                ModChemicals.NITER, 10);
+        for (String theirs : List.of("ingots/aluminium", "dusts/aluminium", "ingots/silicon")) {
+            TagKey<Item> tag = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", theirs));
+            for (ItemLike ours : List.of(ModItems.ALUMINUM_INGOT, ModItems.ALUMINUM_DUST, ModItems.SILICON)) {
+                helper.assertFalse(new ItemStack(ours).is(tag), ours.asItem() + " shouldn't be in " + theirs);
             }
         }
         helper.succeed();

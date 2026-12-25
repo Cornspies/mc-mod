@@ -1,5 +1,6 @@
 {
   "values": [
-    "fusionfactions:silicon"
+    "fusionfactions:silicon",
+    "#c:ingots/silicon"
   ]
 }

@@ -2,6 +2,6 @@
   "values": [
     "#c:raw_materials/aluminum",
     "#c:raw_materials/rare_earth",
-    "#c:raw_materials/lithium"
+    "fusionfactions:raw_lithium"
   ]
 }
