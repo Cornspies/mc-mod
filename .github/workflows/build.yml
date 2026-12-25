@@ -28,7 +28,7 @@ jobs:
           # The open source cache. The default ("enhanced") is closed source and has its own terms of use.
           cache-provider: basic
 
-      # Mekanism has no published build for Minecraft 26.x yet (DESIGN.md D81), so we build the commit that
+      # We use a build of Mekanism of our own (DESIGN.md D81, OD-41), so this builds the commit that
       # gradle.properties pins. That takes a few minutes, but only when the pin changes: the result is cached.
       - name: Read which Mekanism we need
         id: mekanism

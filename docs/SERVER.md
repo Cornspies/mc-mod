@@ -8,10 +8,10 @@ Install three jars on the server **and** on every client: this mod, [Mekanism](#
 
 ## Mekanism
 
-[Mekanism](https://github.com/mekanism/Mekanism) 10.8.0 is required on the server and on every client. It isn't published for Minecraft 26.x yet, only its source code is. So we build it ourselves, from one fixed commit (`5839cd90`). Our mod accepts exactly that build, and says so at the start if another one is installed.
+[Mekanism](https://github.com/mekanism/Mekanism) 10.8.0 is required on the server and on every client. We build it ourselves, from one fixed commit (`5839cd90`). Our mod accepts exactly that build, and says so at the start if another one is installed. That includes Mekanism's own first build for Minecraft 26.4.1 (10.8.0.89, an alpha), which is a little newer.
 
 - **Where to get it:** on a computer with git, Python 3 and Java 25, run `python3 tools/build_mekanism.py` in a copy of this project. The file for the server and the players is then `.mekanism/maven/mekanism/Mekanism/26.4.1-10.8.0-5839cd90.homebaked/Mekanism-26.4.1-10.8.0-5839cd90.homebaked.jar`. Its MIT license allows you to pass it on to your players.
-- **It is an alpha version.** Its authors may still change how it saves things. Better wait with a live server until they have released 10.8.0.
+- **It is an alpha version.** Its authors may still change how it saves things. Better wait with a live server until they release a version that isn't an alpha.
 - **Mekanism: Generators, Additions and Tools** are optional. Their jars are in the same folder. If the server has one of them, every player needs it too.
 
 ### What we change in Mekanism

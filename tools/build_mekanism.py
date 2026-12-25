@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builds Mekanism from source into .mekanism/maven, where our Gradle build looks for it.
 
-Mekanism is a required dependency, but nobody publishes a build of it for Minecraft 26.x yet, only its source code
-(DESIGN.md 6.3). This script builds the commit that gradle.properties pins (mekanism_commit). Run it once after cloning
+Mekanism is a required dependency, and we use a build of our own: when we began, nothing was published for Minecraft 26.x
+(DESIGN.md 6.3, OD-41). This script builds the commit that gradle.properties pins (mekanism_commit). Run it once after cloning
 the project, and again whenever that line changes:
 
     python3 tools/build_mekanism.py

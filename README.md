@@ -33,7 +33,7 @@ Install the jar on the server and on every client (the next version needs Minecr
 ## Development
 
 - Design and roadmap: [DESIGN.md](DESIGN.md)
-- Mekanism is a required dependency, but no build of it for Minecraft 26.x is published yet. Build it from source once (needs Java 25, git and Python 3, and takes a few minutes): `python3 tools/build_mekanism.py`
-- GregTech is required, too, and there is no build for Minecraft 26.x either. We use a port of our own, whose source has to be next to this project (or wherever `GREGTECH_SOURCE` points to). Build it once: `python3 tools/build_gregtech.py`
+- Mekanism is a required dependency, in a build of our own. Build it from source once (needs Java 25, git and Python 3, and takes a few minutes): `python3 tools/build_mekanism.py`
+- GregTech is required, too. Nobody publishes it for Minecraft 26.x, so we use a port of our own, whose source has to be next to this project (or wherever `GREGTECH_SOURCE` points to). Build it once: `python3 tools/build_gregtech.py`
 - Build: `./gradlew build` (Java 25). The jar ends up in `build/libs/`.
 - License: [MIT](LICENSE). `TEMPLATE_LICENSE.txt` covers the files taken from the NeoForge MDK.

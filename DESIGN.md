@@ -426,8 +426,9 @@ Decided in D46–D59. The numbers below are first defaults, *provisional* until 
 - Raid windows (D46); claim mods are respected through the explosion event (§6.6), without direct integration (D45).
 - Powered with FE (Mekanism-compatible), optional (D59).
 
-### 6.3 Mekanism status (as of 2026-10-06, checked again 2026-10-17, 2026-12-19 and 2026-12-22)
+### 6.3 Mekanism status (as of 2026-10-06, checked again 2026-10-17, 2026-12-19, 2026-12-22 and 2026-12-25)
 
+- **Update (2026-12-25):** the first published build for 26.4.1 is out since 2026-12-24: 10.8.0.89, an alpha, on Modrinth and on Mekanism's Maven (modmaven.dev). It is ours plus 21 commits. Tried with it: our code compiles unchanged, the generated data is identical and all 145 game tests pass. Its authors warn that updating from one alpha to the next may delete blocks or their contents. Every build of it calls itself just `10.8.0`, so our mod couldn't tell two alphas apart. Whether we switch to it is OD-41; until then everything stays as below.
 - **Update (2026-12-23, D81):** Mekanism is a required dependency now. There is still no published build for 26.x, so `tools/build_mekanism.py` builds commit `5839cd90` of the `26.4` branch (2026-12-21, version 10.8.0) from source into a local Maven folder, and GitHub's build does the same and caches the result. The commit is part of the version number (`10.8.0-5839cd90`) and our mod accepts only that version, so a server and a client with different builds notice it at the start. Mekanism calls 10.8.0 an alpha: saved data can still change, so the live server gets it only after its release. The rest of this section is history.
 - **Not yet released for 26.x.** The latest public release is 10.7.19 for 1.21.1. On 2026-10-17 there was still no 26.3 build anywhere: not on Modrinth, GitHub releases or their Maven (modmaven.dev), and their CI only publishes from `release/**` branches.
 - **Update (2026-12-19):** still no public 26.x release. Active development has moved to the `26.4` branch of <https://github.com/mekanism/Mekanism/tree/26.4>, targeting Minecraft `26.4.1`, NeoForge `26.4.1.3-beta`, Java 25, and JEI `32.4.0.8`.
@@ -810,6 +811,12 @@ None open (D60–D74). Details in §6b are *provisional* (§10).
 | OD-38 | Things that exist twice under one name: bauxite ore, lithium ore, rare earth, lithium dust and silicon wafer | Leave it / rename ours / retire our bauxite, niter, aluminum and silicon for GregTech's | Rename ours. Retire nothing: with GregTech's aluminium, which takes an electric blast furnace, the first guns would come days later | The first playtest |
 | OD-39 | Shortcuts between Mekanism and GregTech. Mekanism makes steel without a blast furnace, and its steel, osmium and uranium count in GregTech's recipes | Leave it / switch off Mekanism's recipes for them | Leave it until the playtest: on a PvP server, quicker is better than slower | Later |
 | OD-40 | Lock warnings in GregTech's suits. Their helmets can't take our implant, so whoever wears one needs a handheld radar | Leave it / a module for them, like the MekaSuit's unit (D101) | Build it | Later |
+
+### Mekanism
+
+| ID | Question | Options | Recommendation | Blocks |
+|---|---|---|---|---|
+| OD-41 | The published Mekanism. D81 has us build it ourselves only until there is one, and since 2026-12-24 there is an alpha, 10.8.0.89 (§6.3) | Keep our own build / use the published one | The published one: players get it from Modrinth, and neither admins nor GitHub have to build it any more. The live server still waits for a version that isn't an alpha | The next jar for players |
 
 ### Later
 
