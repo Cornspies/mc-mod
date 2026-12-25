@@ -17,6 +17,11 @@ import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.registry.ModEntityTypes;
 import com.cornspies.fusionfactions.weapon.LockWarning;
 import com.cornspies.fusionfactions.weapon.ModDamageTypes;
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.common.data.GTItems;
+import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
+import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
 
 import mekanism.api.event.MekanismTeleportEvent;
 import mekanism.api.gear.IModuleHelper;
@@ -29,6 +34,7 @@ import mekanism.common.tile.machine.TileEntityDigitalMiner;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -48,6 +54,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -63,10 +70,14 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class MekanismGameTests {
     public static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, FusionFactions.MODID);
 
+    // Whose machines the others shouldn't carry away.
+    private static final List<String> MODS = List.of(FusionFactions.MODID, "mekanism", "gtceu");
+
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("suit_absorbs_part", () -> MekanismGameTests::suitAbsorbsPart),
             TEST_FUNCTIONS.register("digital_miner_keeps_off", () -> MekanismGameTests::digitalMinerKeepsOff),
             TEST_FUNCTIONS.register("cardboard_box_keeps_off", () -> MekanismGameTests::cardboardBoxKeepsOff),
+            TEST_FUNCTIONS.register("cardboard_box_keeps_contents", () -> MekanismGameTests::cardboardBoxKeepsContents),
             TEST_FUNCTIONS.register("teleporters_keep_off", () -> MekanismGameTests::teleportersKeepOff),
             TEST_FUNCTIONS.register("no_teleport_out_of_a_fight", () -> MekanismGameTests::noTeleportOutOfFight),
             TEST_FUNCTIONS.register("threat_warning_unit", () -> MekanismGameTests::threatWarningUnit));
@@ -124,6 +135,11 @@ public final class MekanismGameTests {
             helper.assertFalse(TileEntityDigitalMiner.canBreakBlock(helper.getLevel(), pos, block.defaultBlockState()),
                     "a digital miner should leave " + block + " alone");
         }
+        // Nor the machines, cables and storage of the mods we need, whatever they add.
+        List<Block> taken = BuiltInRegistries.BLOCK.stream().filter(block -> block.defaultBlockState().hasBlockEntity() && !(block instanceof SignBlock))
+                .filter(block -> MODS.contains(BuiltInRegistries.BLOCK.getKey(block).getNamespace()))
+                .filter(block -> TileEntityDigitalMiner.canBreakBlock(helper.getLevel(), pos, block.defaultBlockState())).toList();
+        helper.assertTrue(taken.isEmpty(), "a digital miner should leave these alone, too: " + taken);
         helper.assertTrue(TileEntityDigitalMiner.canBreakBlock(helper.getLevel(), pos, Blocks.IRON_ORE.defaultBlockState()), "it should still dig ores");
         helper.succeed();
     }
@@ -133,7 +149,8 @@ public final class MekanismGameTests {
         BlockPos pos = new BlockPos(2, 1, 2);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         List<Block> kept = List.of(ModBlocks.MISSILE_LAUNCHER.get(), ModBlocks.SILO_CASING.get(), ModBlocks.SILO_HATCH.get(), ModBlocks.SILO_CONTROLLER.get(),
-                ModBlocks.RADAR.get(), ModBlocks.INTERCEPTOR.get(), ModBlocks.SUPPLY_CRATE.get(), MekanismBlocks.DYNAMIC_TANK.value());
+                ModBlocks.RADAR.get(), ModBlocks.INTERCEPTOR.get(), ModBlocks.SUPPLY_CRATE.get(), MekanismBlocks.DYNAMIC_TANK.value(),
+                GTMultiMachines.POWER_SUBSTATION.getBlock());
         for (Block block : kept) {
             helper.setBlock(pos, block);
             box(helper, player, pos);
@@ -142,6 +159,25 @@ public final class MekanismGameTests {
         helper.setBlock(pos, ModBlocks.machine(Machine.ASSEMBLER));
         helper.assertTrue(box(helper, player, pos).consumesAction(), "the box should take an assembler");
         helper.assertBlockPresent(MekanismBlocks.CARDBOARD_BOX.value(), pos);
+        helper.succeed();
+    }
+
+    // A machine of GregTech's goes into a cardboard box with what is in its slots, and comes out with it, once.
+    private static void cardboardBoxKeepsContents(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        GregTechGameTests.place(helper, pos, GTMachines.BATTERY_BUFFER_4[GTValues.LV].getBlock(), Direction.EAST, BatteryBufferMachine.class).getBatteryInventory()
+                .setStackInSlot(0, GTItems.BATTERY_LV_SODIUM.asStack());
+        TestPlayer player = TestPlayers.joined(helper, "box_player", pos.south(2));
+        box(helper, player, pos);
+        BlockState box = helper.getBlockState(pos);
+        player.setShiftKeyDown(true);
+        BlockPos at = helper.absolutePos(pos);
+        box.useWithoutItem(helper.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        player.leave();
+        helper.assertTrue(box.is(MekanismBlocks.CARDBOARD_BOX), "the box should take the battery buffer");
+        ItemStack battery = helper.getBlockEntity(pos, BatteryBufferMachine.class).getBatteryInventory().getStackInSlot(0);
+        helper.assertTrue(battery.is(GTItems.BATTERY_LV_SODIUM.asItem()), "the battery should still be in the buffer, but there is " + battery);
+        helper.assertItemEntityNotPresent(battery.getItem(), pos, 4);
         helper.succeed();
     }
 
