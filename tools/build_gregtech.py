@@ -16,7 +16,7 @@ to be committed there, and gradle.properties has to name these commits:
 The script only reads from there. It needs git and Java 25 and takes a few minutes. The copy of the source is deleted
 again afterwards; --keep-source leaves it in .gregtech/source, for looking things up.
 
-The commit becomes part of GregTech's version ("8.0.0-bf968a2d"). Our mod accepts exactly that version, so a server and
+The commit becomes part of GregTech's version ("8.0.0-2197f72e"). Our mod accepts exactly that version, so a server and
 a client with different builds notice it at the start instead of misunderstanding each other.
 """
 

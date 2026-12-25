@@ -51,9 +51,9 @@ In the folder `config/Mekanism`:
 
 ## GregTech
 
-GregTech CEu: Modern 8.0.0 is required on the server and on every client, new in 0.5.0. Nobody publishes it for Minecraft 26.x, so we use a port of our own, built from one fixed commit (`bf968a2d`). As with Mekanism, our mod accepts exactly that build and says so at the start if another one is installed.
+GregTech CEu: Modern 8.0.0 is required on the server and on every client, new in 0.5.0. Nobody publishes it for Minecraft 26.x, so we use a port of our own, built from one fixed commit (`2197f72e`). As with Mekanism, our mod accepts exactly that build and says so at the start if another one is installed.
 
-- **Where to get it:** on a computer with git, Python 3 and Java 25, run `python3 tools/build_gregtech.py` in a copy of this project. It fetches the port's source code and builds it, which takes about ten minutes the first time. The file for the server and the players is then `.gregtech/maven/com/gregtechceu/gtceu/gtceu-26.4.1/8.0.0-bf968a2d/gtceu-26.4.1-8.0.0-bf968a2d.jar`. Its libraries are inside. A jar from the port's own build calls itself `8.0.0` and isn't accepted, although it does the same.
+- **Where to get it:** on a computer with git, Python 3 and Java 25, run `python3 tools/build_gregtech.py` in a copy of this project. It fetches the port's source code and builds it, which takes about ten minutes the first time. The file for the server and the players is then `.gregtech/maven/com/gregtechceu/gtceu/gtceu-26.4.1/8.0.0-2197f72e/gtceu-26.4.1-8.0.0-2197f72e.jar`. Its libraries are inside. A jar from the port's own build calls itself `8.0.0` and isn't accepted, although it does the same.
 - **License:** the LGPL allows you to pass the jar on to your players. They must be able to get its source code, too. It is on GitHub, in [Gregtech](https://github.com/Cornspies/Gregtech), [ModularUI](https://github.com/Cornspies/ModularUI) and [Registrate](https://github.com/Cornspies/Registrate).
 - **Start with a new world.** In land that is generated from now on, GregTech replaces all of Minecraft's ores with its own large veins. Land that already exists gets none of them, only the ores it has.
 

@@ -760,7 +760,7 @@ Decided in D108–D111 and D115–D118, built in M19 and M20. What admins and pl
 ### 6d.1 Our port (D108)
 
 - Nobody publishes GregTech CEu: Modern for Minecraft 26.x, so we use the owner's port. It has three git repositories, GregTech itself and its libraries ModularUI and Registrate, which are on GitHub (D118). `tools/build_gregtech.py` fetches the commits that `gradle.properties` pins from there and builds them into `.gregtech/maven`; GitHub's build does the same. With `--from <folder>` it takes the port's working folder instead, for trying out what isn't published yet.
-- The commit is part of the version (`8.0.0-bf968a2d`) and our mod accepts only that one. A jar from the port's own build has the same content but calls itself `8.0.0`, so it is refused.
+- The commit is part of the version (`8.0.0-2197f72e`) and our mod accepts only that one. A jar from the port's own build has the same content but calls itself `8.0.0`, so it is refused.
 - License: LGPL-3.0. We depend on it and copy no code or assets. Whoever gets its jar from us must be able to get our port's source code, too, which is what the three repositories are for.
 
 ### 6d.2 In a raid (D109–D111)

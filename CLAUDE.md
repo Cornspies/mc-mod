@@ -55,13 +55,13 @@ The full design, including what is decided and what is still open, is in **@DESI
 
 - **Mekanism 10.8.0.89**, its authors' published build, an alpha (`mekanism_version` and `mekanism_built` in `gradle.properties`), a required dependency (D81, D114)
 
-- **GregTech 8.0.0**, the owner's port to 26.4.1, commit `bf968a2d` (`gregtech_*`, `modularui_*` and `registrate_*` in `gradle.properties`), a required dependency (D108)
+- **GregTech 8.0.0**, the owner's port to 26.4.1, commit `2197f72e` (`gregtech_*`, `modularui_*` and `registrate_*` in `gradle.properties`), a required dependency (D108)
 
 Don't bump NeoForge, Mekanism or GregTech or add dependencies without the owner's OK.
 
 - **Mekanism** comes from its own Maven (modmaven.dev), so Gradle downloads it like everything else; players get it from Modrinth. From one alpha to the next, saved things can get lost, so our mod accepts exactly this build. All of them call themselves `10.8.0`, which is why `compat.mekanism.MekanismBuild` compares the time in the jar's manifest with `mekanism_built`: change both lines together. Its optional modules (Generators, Additions, Tools) aren't needed; `./gradlew runClient -PmekanismModules=generators,tools` adds them to a dev run.
 
-- **GregTech** isn't published for Minecraft 26.x. `python3 tools/build_gregtech.py` fetches the pinned commits of the owner's port from GitHub and builds them into `.gregtech/maven` (gitignored); run it once after cloning and after changing the pins. The first time takes a few minutes. `--from ../GTCEu-26.3` takes them from the port's folder instead, for what isn't on GitHub yet. Its version is `8.0.0-bf968a2d`, and our mod accepts exactly that one, not the `8.0.0` of the port's own build. The port's folder belongs to another project: only read there, never push or change anything.
+- **GregTech** isn't published for Minecraft 26.x. `python3 tools/build_gregtech.py` fetches the pinned commits of the owner's port from GitHub and builds them into `.gregtech/maven` (gitignored); run it once after cloning and after changing the pins. The first time takes a few minutes. `--from ../GTCEu-26.3` takes them from the port's folder instead, for what isn't on GitHub yet. Its version is `8.0.0-2197f72e`, and our mod accepts exactly that one, not the `8.0.0` of the port's own build. The port's folder belongs to another project: only read there, never push or change anything.
 
 - **JEI** (`jei_version` in `gradle.properties`) is loaded in every dev run as `localRuntime`, at the owner's request. It is not a dependency of the mod and is not in the jar. Our JEI plugin (`client.compat.jei`) compiles against JEI's API (`compileOnly`) and is only loaded by JEI.
 
