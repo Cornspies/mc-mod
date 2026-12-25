@@ -1,18 +1,17 @@
 # Fusion Factions: server guide
 
-For server admins. This guide describes the version after 0.4.0, which isn't released yet; the guide for 0.4.0 is in the tag `v0.4.0`. Both need Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer and Mekanism 10.8.0 in our own build; this version also needs GregTech, in our own port. (0.3.1 runs on Minecraft 26.4 with NeoForge 26.4.0.34-beta or newer and without Mekanism; its guide is in the tag `v0.3.1`.)
+For server admins. This guide describes version 0.5.0. It needs Minecraft 26.4.1, NeoForge 26.4.1.5-beta or newer, Mekanism 10.8.0.89 and GregTech 8.0.0 in our own port. Older versions need something else; their guides are in their tags, for example `v0.4.0`.
 
 Install three jars on the server **and** on every client: this mod, [Mekanism](#mekanism) and [GregTech](#gregtech). A server with all three takes about 3 GB of memory with one player on it. Give it at least 6 GB, and players' games at least 4 GB.
 
-**JEI** is optional. With it, players see the recipes of our machines and of Mekanism's in JEI, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server too.
+**JEI** is optional, but with three mods full of recipes players will want it. It shows the recipes of our machines, too, with the machine as the place to make them. Its transfer button, which moves the ingredients into a machine, needs JEI on the server as well.
 
 ## Mekanism
 
-[Mekanism](https://github.com/mekanism/Mekanism) 10.8.0 is required on the server and on every client. We build it ourselves, from one fixed commit (`5839cd90`). Our mod accepts exactly that build, and says so at the start if another one is installed. That includes Mekanism's own first build for Minecraft 26.4.1 (10.8.0.89, an alpha), which is a little newer.
+[Mekanism](https://modrinth.com/mod/mekanism) is required on the server and on every client, in exactly this build: **10.8.0.89** for Minecraft 26.4.1, the file `Mekanism-26.4.1-10.8.0.89.jar`. With another one the game stops at the start and says so. In the list of mods every build of it is called just "10.8.0", so go by the file's name.
 
-- **Where to get it:** on a computer with git, Python 3 and Java 25, run `python3 tools/build_mekanism.py` in a copy of this project. The file for the server and the players is then `.mekanism/maven/mekanism/Mekanism/26.4.1-10.8.0-5839cd90.homebaked/Mekanism-26.4.1-10.8.0-5839cd90.homebaked.jar`. Its MIT license allows you to pass it on to your players.
-- **It is an alpha version.** Its authors may still change how it saves things. Better wait with a live server until they release a version that isn't an alpha.
-- **Mekanism: Generators, Additions and Tools** are optional. Their jars are in the same folder. If the server has one of them, every player needs it too.
+- **It is an alpha version.** Its authors warn that going from one alpha to the next can delete blocks or what is in them. That is why our mod insists on this one, and why it is better to wait with a live server until they release a version that isn't an alpha.
+- **Mekanism: Generators, Additions and Tools** are optional. Take the same version, 10.8.0.89. If the server has one of them, every player needs it too.
 
 ### What we change in Mekanism
 
@@ -21,12 +20,11 @@ Mekanism would otherwise get around parts of the game. All of this is in data fi
 | Change | File |
 |---|---|
 | A charged MekaSuit absorbs 75% of a bullet's damage, 50% of a rocket's and 15% of a missile's, instead of everything | `data/mekanism/data_maps/damage_type/mekasuit_absorption.json` |
-| The Digital Miner leaves our blocks (except ores), all machines, cables and storage of Mekanism and GregTech, obsidian, chests, barrels and shulker boxes alone | `data/mekanism/tags/block/miner_blacklist.json` |
+| The Digital Miner leaves our blocks, all machines, cables and storage of Mekanism and GregTech, obsidian, chests, barrels and shulker boxes alone | `data/mekanism/tags/block/miner_blacklist.json` |
 | Cardboard boxes don't pick up missile blocks, the parts of Mekanism's multiblocks and GregTech's power substation | `data/c/tags/block/relocation_not_supported.json`, `data/mekanism/tags/block/cardboard_blacklist.json` |
 | Teleporters don't move falling crates, missiles, rockets and bullets | `data/c/tags/entity_type/teleporting_not_supported.json` |
-| Salt water gives no lithium dust, and flint and sulfur spikes no gunpowder | the recipes `mekanism:crystallizing/lithium`, `mekanism:crushing/flint_to_gunpowder` and `mekanism:enriching/conversion/sulfur/spike_to_gunpowder` |
 
-If you switch off more of Mekanism's recipes in a datapack, also switch off the advancement that unlocks each of them (`data/mekanism/advancement/recipes/…`). Otherwise the server doesn't start.
+Its recipes are all as its authors made them. If you switch some of them off in a datapack, also switch off the advancement that unlocks each of them (`data/mekanism/advancement/recipes/…`). Otherwise the server doesn't start.
 
 ### Settings worth a look
 
@@ -53,10 +51,10 @@ In the folder `config/Mekanism`:
 
 ## GregTech
 
-GregTech CEu: Modern 8.0.0 is required on the server and on every client since this version. Nobody publishes it for Minecraft 26.x, so we use a port of our own, built from one fixed commit (`bf968a2d`). As with Mekanism, our mod accepts exactly that build and says so at the start if another one is installed.
+GregTech CEu: Modern 8.0.0 is required on the server and on every client, new in 0.5.0. Nobody publishes it for Minecraft 26.x, so we use a port of our own, built from one fixed commit (`bf968a2d`). As with Mekanism, our mod accepts exactly that build and says so at the start if another one is installed.
 
-- **Where to get it:** on a computer with git, Python 3, Java 25 and the port's source code next to this project, run `python3 tools/build_gregtech.py`. The file for the server and the players is then `.gregtech/maven/com/gregtechceu/gtceu/gtceu-26.4.1/8.0.0-bf968a2d/gtceu-26.4.1-8.0.0-bf968a2d.jar`. Its libraries are inside. A jar from the port's own build calls itself `8.0.0` and isn't accepted, although it does the same.
-- **License:** the LGPL allows you to pass the jar on to your players. They must be able to get its source code, too.
+- **Where to get it:** on a computer with git, Python 3 and Java 25, run `python3 tools/build_gregtech.py` in a copy of this project. It fetches the port's source code and builds it, which takes about ten minutes the first time. The file for the server and the players is then `.gregtech/maven/com/gregtechceu/gtceu/gtceu-26.4.1/8.0.0-bf968a2d/gtceu-26.4.1-8.0.0-bf968a2d.jar`. Its libraries are inside. A jar from the port's own build calls itself `8.0.0` and isn't accepted, although it does the same.
+- **License:** the LGPL allows you to pass the jar on to your players. They must be able to get its source code, too. It is on GitHub, in [Gregtech](https://github.com/Cornspies/Gregtech), [ModularUI](https://github.com/Cornspies/ModularUI) and [Registrate](https://github.com/Cornspies/Registrate).
 - **Start with a new world.** In land that is generated from now on, GregTech replaces all of Minecraft's ores with its own large veins. Land that already exists gets none of them, only the ores it has.
 
 ### What we change in GregTech
@@ -71,14 +69,14 @@ GregTech CEu: Modern 8.0.0 is required on the server and on every client since t
 
 ### What GregTech changes for our recipes
 
-With GregTech's default settings, some things that our recipes need can't be made at a crafting table any more:
+With its default settings, GregTech also changes recipes of vanilla's that ours build on:
 
 | Thing | Where it comes from now | Needed for | Setting that brings it back |
 |---|---|---|---|
 | TNT | GregTech's chemical reactor: toluene and sulfuric acid | all missiles but EMPs, guided rockets | `recipes.removeVanillaTNTRecipe: false` |
-| Block of redstone | GregTech's compressor (a steam one will do) | assembler, charging station, radar, silo controller, EMP missile II | `recipes.disableManualCompression: false` |
-| Charcoal | GregTech's coke oven or pyrolyse oven, but no furnace | our recipe for gunpowder | `recipes.harderCharcoalRecipe: false` |
 | Iron trapdoor, glass panes | Crafting table, with GregTech's plates and tools | silo hatch; solar panel, tactical helmet, handheld radar | `recipes.hardAdvancedIronRecipes: false`, `recipes.hardGlassRecipes: false` |
+
+GregTech also leaves vanilla's storage blocks, such as blocks of iron, gold and coal, to its compressor (`recipes.disableManualCompression`). For redstone we have put the recipe at the crafting table back, in both directions, because the assembler takes a block of it.
 
 ### Settings worth a look
 
@@ -99,16 +97,24 @@ In the file `config/gtceu.yaml`. Restart the server after changing it.
 
 - **After an EMP, multiblocks have to be switched on again.** They switch themselves off after about half a minute without power. Single machines go on by themselves. A machine controller cover that prevents power fails keeps a multiblock on.
 - GregTech's cables give power to our blocks and Mekanism's, 4 FE for each EU. They fill the first block on the line before the next one gets anything, so give radars and interceptors a line of their own.
-- GregTech's aluminium, saltpeter, silicon and steel work in our recipes. Rare earth and lithium for chips and batteries have to come from our own ores, in the mountains and in the desert.
+- Guns and ammo need nothing of GregTech's. Missiles, rockets, launchers, silos, radars and interceptors do (see [Machines and recipes](#machines-and-recipes)).
 - When the controller of a power substation breaks, the energy in it is lost.
 
 ## Updating from 0.4.0
 
-- **GregTech is required**, in exactly the build this version was made with (see [GregTech](#gregtech)). It changes the world generation and many vanilla recipes, so it is best to start a new world with it. If you keep yours, back it up first; GregTech's ores are then only found in land nobody has visited yet.
+Back up the world first. This update changes a lot, and it is best to start a new world with it.
+
+- **GregTech is required**, in exactly the build this version was made with (see [GregTech](#gregtech)). It changes the world generation and many vanilla recipes. If you keep your world, its ores are only found in land nobody has visited yet.
+- **Mekanism is its authors' own build now**, 10.8.0.89 (see [Mekanism](#mekanism)). Replace the jar on the server and on every client; the one we built for 0.4.0 isn't accepted any more.
+- **Empty every crusher and chemical mixer of ours before the update.** Both are gone. Placed ones turn into Mekanism's crusher and GregTech's LV mixer, but **what is in them is lost**.
+- **Our ores and materials are gone, too.** GregTech and Mekanism have all of them. What is left of ours in a world turns into theirs by itself: bauxite, aluminum, silicon and wafers into GregTech's, niter into saltpeter, rare earth ore into monazite ore, batteries into LV lithium batteries, lithium dust and ingots into Mekanism's lithium dust.
+- **Recipes changed.** Guns, their parts and ammo now only take things of vanilla's and Mekanism's: steel, a basic control circuit, gunpowder. Missiles, rockets, launchers, silos, radars and interceptors take plates, circuits and components of GregTech's (see [Machines and recipes](#machines-and-recipes)). Mekanism's recipes for gunpowder and lithium, which 0.4.0 had switched off, work again.
+- **Datapacks:** the recipe types `fusionfactions:crushing` and `mixing` and the biome tags `fusionfactions:has_ore/…` don't exist any more.
+- **New: warps, money and shops** (see [Warps](#warps-warps) and [Money and shops](#money-and-shops-shop)). There are none until you make some.
 - **No armor protects better against our weapons than a full set of netherite**, whatever mod it comes from. Vanilla's armor never did, so nothing changes for it.
 - **Every player can have a home of their own** besides their team's, with `/ff sethome` and `/ff home` (see [Homes of single players](#homes-of-single-players-playerhomes)). `[playerHomes] maxHomes = 0` turns them off.
 - **`/ff home` now goes to the player's own home.** In 0.4.0 it went to the team's, which is `/ff team home`, or `/ff t home` for short. Tell your players; whoever has no home of their own yet is reminded by the command. Homes that teams have set stay where they are.
-- The new section `[playerHomes]` is added to your config file with its defaults. The options in `[teams]` stay as you set them and only count for the teams' homes.
+- The new sections `[playerHomes]`, `[warps]` and `[shop]` are added to your config file with their defaults. The options in `[teams]` stay as you set them and only count for the teams' homes.
 
 ## Updating from 0.3.1
 
@@ -123,9 +129,9 @@ Back up the world first. This update changes a lot.
   userWorldGenVersion = 1
   ```
 
-  Every old chunk gets the ores when it is loaded the next time, once, with a line in the log. They replace natural stone, also where players used it in walls. If you do this later instead, land that was generated with Mekanism in the meantime gets the ores twice. Our own ores can't be added this way (see [Ores](#ores)).
-- **The crusher and the chemical mixer are retired.** Mekanism's enrichment chamber, crusher and metallurgic infuser do their work. Placed ones keep working for now, but can't be built any more; a later version removes them.
-- **Recipes changed:** chips take Mekanism's control circuits, airframes and silo casing take steel, launchers a steel casing, silo casing refined obsidian, and tier II missiles a second fuel from a pressurized reaction chamber. Gunpowder can be made from niter, sulfur and charcoal. What players already have keeps working; lithium dust turns into Mekanism's.
+  Every old chunk gets the ores when it is loaded the next time, once, with a line in the log. They replace natural stone, also where players used it in walls. If you do this later instead, land that was generated with Mekanism in the meantime gets the ores twice. GregTech's ores can't be added this way.
+- **Empty every crusher and chemical mixer before the update.** Both are gone. Placed ones turn into Mekanism's crusher and GregTech's LV mixer, but **what is in them is lost**.
+- **Our ores and materials are gone**, and what is left of them turns into GregTech's and Mekanism's. Nearly every recipe has changed. The section [Updating from 0.4.0](#updating-from-040) has the details of both.
 - **Missiles hurt people now.** Up to 0.3.1 a missile that hit the block it was aimed at did next to no damage to anyone around it. If they are too strong for your server, lower `explosivePower`, `breachingPower` and `incendiaryPower`.
 - **EMPs cut off all power** in their radius for a while, Mekanism's machines and generators included, and drain what players carry. `empDisableSeconds` counts for all of it now, not only for launchers, silos, radars and interceptors.
 - **Freshly placed launchers, silos, radars and interceptors wait** before they work, so breaking and placing one no longer clears its cooldown.
@@ -133,7 +139,7 @@ Back up the world first. This update changes a lot.
 - **Players can make their own teams** with `/ff team`, and each team can have a home that its members go to with `/ff team home` (see [Teams](#teams-teams)). If you or another mod manage the teams, set `[teams] playerTeams = false`. `[teams] maxHomes = 0` turns their homes off.
 - **Every player can have a home of their own**, with `/ff sethome` and `/ff home` (see [Homes of single players](#homes-of-single-players-playerhomes)). `[playerHomes] maxHomes = 0` turns them off.
 - **Nobody teleports out of a fight or near a supply drop**, neither with Mekanism's teleporters nor home (see [Fights and teleporting](#fights-and-teleporting-combat)).
-- **New options** are added to your config file with their defaults: the sections `[teams]`, `[playerHomes]` and `[combat]`, `[supplyCrates] holdSeconds` and `holdRadius`, `[weapons] switchTicks` and `shieldDurabilityPerBullet`, `[missiles] startupSeconds`, `empGearDrainPercent`, `announceRaids`, `battleReports` and `radar.intruderRange`. The rocket launcher accepts upgrade parts now (`[weaponUpgrades.fields] rocket_launcher`).
+- **New options** are added to your config file with their defaults: the sections `[teams]`, `[playerHomes]`, `[combat]`, `[warps]` and `[shop]`, `[supplyCrates] holdSeconds` and `holdRadius`, `[weapons] switchTicks` and `shieldDurabilityPerBullet`, `[missiles] startupSeconds`, `empGearDrainPercent`, `announceRaids`, `battleReports` and `radar.intruderRange`. The rocket launcher accepts upgrade parts now (`[weaponUpgrades.fields] rocket_launcher`).
 - **Edits of `fusionfactions-synced.toml` apply as soon as you save the file.** Earlier guides asked for a restart.
 
 ## Updating from 0.3.0
@@ -148,17 +154,17 @@ Back up the world first. This update changes a lot.
 - **NeoForge 26.3.0.86 or newer** is needed, on the server and on every client (0.2.0 ran on 26.3.0.52-beta).
 - **Power:** an existing config keeps `requirePower = false`. Set it to `true` to make launchers, silos, radars and the new machines need FE (see `[missiles]`). Interceptors always need FE now.
 - **Interceptors need ammo:** every shot uses one interceptor rocket from its menu (right click it). Existing interceptors stay quiet until someone loads them.
-- **Recipes moved into machines:** weapon parts (barrel, grip, fusion core), missiles and the missile blocks are built in the assembler; the old crafting recipes are gone. Ammo is now copper, niter and redstone. Players who had parts keep them.
-- **Ores only generate in new chunks** (see Ores below).
+- **Recipes moved into machines:** weapon parts (barrel, grip, fusion core), missiles and the missile blocks are built in the assembler; the old crafting recipes are gone. Players who had parts keep them.
 - New config sections `[power]` and `[rocketLauncher]` are added with their defaults when the server first starts with 0.3.0.
 
 ## Config files
 
 | File | What's in it | When changes apply |
 |---|---|---|
-| `config/fusionfactions-synced.toml` | Supply crates, teams, homes, teleporting in fights, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
+| `config/fusionfactions-synced.toml` | Supply crates, teams, homes, warps, teleporting in fights, money, weapon stats, weapon upgrades, missiles, power and the rocket launcher | At once when you save the file. Connected players get the new values too. |
 | `<world>/syncedconfig/fusionfactions-synced.toml` | Optional per-world copy of the file above; overrides it for that world | At once when you save the file. |
 | `config/fusionfactions-startup.toml` | Heavy weapon recipes | Restart the server. Also applies to the whole server, not per world. |
+| `<world>/fusionfactions/shops/<name>.json` | What a shop sells and buys (see [Money and shops](#money-and-shops-shop)) | With `/ff shop reload`. |
 
 Every option is commented in the file itself. Delete a file (or a section) to get the defaults back. Take care when editing while the server runs: a file that can't be read, for example because of a missing quotation mark, is put aside as `.bak` and replaced with the defaults at once.
 
@@ -212,14 +218,68 @@ Every player can also have a home of their own, with or without a team: `/ff set
 | `homeWarmupSeconds` | `5` | How long players have to stand still before they go to a home of their own. |
 | `homeCooldownSeconds` | `60` | How long players have to wait after going there until they can do it again. The wait for their team's home is separate. |
 
+### Warps: `[warps]`
+
+Warps are places that every player can go to, such as a hub or a marketplace. A moderator stands there, looks the way players shall look when they arrive, and enters `/ff setwarp hub`. From then on `/warp hub` takes everyone there, and `/warp` lists all warps to click on. `/ff delwarp hub` removes one, and `/ff setwarp hub` somewhere else moves it. There can be any number of them, in any dimension.
+
+The same rules count as for going home: players stand still for a moment, being hurt interrupts it, and nobody leaves a fight or a supply drop this way (see `[combat]` below). If another mod has a command `/warp` as well, that one stays, and ours is `/ff warp`.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `warpWarmupSeconds` | `5` | How long players have to stand still before they go to a warp. |
+| `warpCooldownSeconds` | `10` | How long players have to wait after going to a warp until they can go to the next one. |
+
 ### Fights and teleporting: `[combat]`
 
-This is about Mekanism's teleporters (the block, the portable one and the Meka-Tool's Teleportation Unit) and about going home with `/ff home` or `/ff team home`. Ender pearls and other mods' commands, such as a `/home` of their own, aren't affected, nor are players in creative mode.
+This is about Mekanism's teleporters (the block, the portable one and the Meka-Tool's Teleportation Unit), about going home with `/ff home` or `/ff team home`, and about warps. Ender pearls and other mods' commands, such as a `/home` of their own, aren't affected, nor are players in creative mode.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `teleportLockSeconds` | `15` | How long players can't teleport after they hurt another player or were hurt by one. `0`: off. |
 | `crateTeleportRadius` | `64` | Nobody can teleport from or to within this many blocks of a supply drop, from its announcement until the crate is gone. `0`: off. |
+
+### Money and shops: `[shop]`
+
+Every player has an account. Money comes onto it when they sell something in a shop, when another player pays them (`/ff pay`) and when you give them some, for example as a prize:
+
+- `/ff money give Alex 500` gives one player 500, also when they aren't online.
+- `/ff money give @a[team=red] 500` gives 500 to every member of the team red who is online. Command blocks can do this, too.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `moneyFormat` | `"%s Credits"` | How amounts are written. `%s` is the number, for example `"$%s"`. |
+| `startingMoney` | `0` | What every player has at the beginning. |
+
+**Making a shop:**
+
+1. `/ff shop create market Marketplace` makes a shop. `market` is its name in commands, `Marketplace` the title that players see.
+2. `/ff shop terminal market` gives you a terminal for it. Place it wherever players should trade, as many as you like. Players can't break terminals, and nothing blows them up or moves them.
+3. Right click the terminal and then the pencil at the top right. Click an item in your inventory, or drag one from JEI into the green display. Enter how many items the offer is about, what players pay for them and what players get for them, and press **Add**. Leave a price empty if the shop doesn't sell the item, or doesn't buy it.
+
+Choose an offer in the list to change, move or remove it. Every change counts at once, also for players who have the shop open.
+
+**As a file:** a shop with many offers is quicker to write. Each one is a file in the folder `fusionfactions/shops` of the world, here `market.json`:
+
+```json
+{
+  "title": "Marketplace",
+  "offers": [
+    { "item": "minecraft:diamond", "buy": 950, "sell": 300 },
+    { "item": { "id": "minecraft:iron_ingot", "count": 16 }, "buy": 40, "sell": 12 },
+    { "item": "gtceu:lv_machine_hull", "buy": 1200 }
+  ]
+}
+```
+
+`buy` is what players pay, `sell` is what they get. `/ff shop reload` reads all files again and tells you what is wrong in them. An offer with a mistake is left out but stays in its file, and a file that can't be read at all isn't touched. To take your shops along to a new world, copy the folder.
+
+**Good to know:**
+
+- **Shops never run out**, neither of goods nor of money. What players can farm without end is money without end, so pay little for it, or nothing.
+- The server warns you if a shop sells something for less than a shop pays for it. It doesn't notice if players can buy ingredients, craft something and sell it for more.
+- Shops only buy exactly what the offer shows. A used or enchanted tool isn't the same as a new one.
+- Terminals work for everyone within the server's spawn protection too, where only operators can use other blocks.
+- Every trade and every payment is in the server's log.
 
 ### Weapon stats: `[weapons]`
 
@@ -375,25 +435,36 @@ New in 0.3.0. How the rocket launcher locks on, how its rockets steer and what t
 
 ### Machines and recipes
 
-Mekanism's machines turn our ores into dusts, silicon and fuel. Two machines of ours build the rest: the **circuit fabricator** makes wafers and chips, the **assembler** makes missiles, rockets, the missile blocks and the weapons' parts (barrel, grip, fusion core). Both can be set to one recipe with the button in their menu. Then they build only that, and hoppers and pipes bring only what it needs. Without a choice they build whatever fits, so with pipes a machine that runs out of one ingredient may turn the rest into something else.
+All raw materials come from GregTech and Mekanism; our mod has no ores of its own. Two machines of ours build what is ours: the **circuit fabricator** makes the three chips, the **assembler** makes missiles, rockets, the missile blocks and the weapons' parts (barrel, grip, fusion core). Both can be set to one recipe with the button in their menu. Then they build only that, and hoppers and pipes bring only what it needs. Without a choice they build whatever fits, so with pipes a machine that runs out of one ingredient may turn the rest into something else.
 
-| Material | Made in |
+Fights can start on the first evening, raids take industry. This is how far a team has to be:
+
+| To make | A team needs |
 |---|---|
-| Aluminum, rare earth and lithium dust | Mekanism's enrichment chamber: 2 per ore block, 4 per 3 raw |
-| Silicon | Metallurgic infuser: quartz dust or sand with carbon |
-| Rocket fuel (2) | Metallurgic infuser: aluminum dust with niter |
-| Composite fuel, for tier II missiles | Pressurized reaction chamber: rocket fuel with 100 mB ethene and 100 mB oxygen |
-| Basic, advanced and military chip | Circuit fabricator, from Mekanism's basic, advanced and elite control circuits |
-| Gunpowder (4) | Crafting table: 3 niter, sulfur dust, charcoal |
+| Guns, their parts, ammo, the weapon workbench, our two machines | Nothing of GregTech's: steel and basic control circuits from Mekanism's first machines, gunpowder |
+| Tier I missiles, rockets, interceptor rockets, the target designator | GregTech's **LV** age: steel plates and frames, LV circuits, emitters and batteries, a mixer, an electrolyzer and a chemical reactor for fuel and TNT |
+| Missile launcher, radar, interceptor, silo casing and hatch, tier II missiles, tactical helmet, handheld radar | **MV:** aluminium plates, for which GregTech needs an electric blast furnace, and MV circuits |
+| Silo controller | **HV:** an HV circuit |
 
-All of it is datapack recipes: `fusionfactions:fabricating` and `assembling` for our machines, Mekanism's own types for the others (in our jar under `data/fusionfactions/recipe/mekanism/`). Replace or add them with a datapack in `data/<namespace>/recipe/`, for example:
+| Material | Made in | From |
+|---|---|---|
+| Rocket fuel (2) | GregTech's mixer | 1 aluminium dust, 2 saltpeter dust |
+| Composite fuel, for tier II missiles | Mekanism's pressurized reaction chamber | Rocket fuel, 100 mB ethene, 100 mB oxygen |
+| Basic chip | Circuit fabricator | GregTech's LV circuit, Mekanism's basic control circuit, copper |
+| Advanced chip | Circuit fabricator | Basic chip, MV circuit, advanced control circuit, rare earth dust |
+| Military chip | Circuit fabricator | Advanced chip, HV circuit, elite control circuit, 2 lithium dust |
+| Airframe | Assembler | 4 steel plates, steel frame |
+
+JEI shows every way to get GregTech's materials. The easy ones: aluminium dust comes from sapphire dust in an electrolyzer, saltpeter from an ore in the Nether or andesite dust in a centrifuge, rare earth from monazite (an ore in the Nether) in an electrolyzer. Mekanism makes lithium dust from salt water.
+
+All of ours are datapack recipes: `fusionfactions:fabricating` and `assembling` for our machines, GregTech's type `gtceu:mixer` and Mekanism's `mekanism:reaction` for the two fuels. Replace or add them with a datapack in `data/<namespace>/recipe/`, for example:
 
 ```json
 {
   "type": "fusionfactions:assembling",
   "inputs": [
-    { "ingredient": "#c:ingots/aluminum", "count": 4 },
-    { "ingredient": "#c:ingots/steel", "count": 1 }
+    { "ingredient": "#c:plates/steel", "count": 4 },
+    { "ingredient": "#c:frames/steel", "count": 1 }
   ],
   "result": { "id": "fusionfactions:airframe" },
   "ticks": 100,
@@ -402,25 +473,6 @@ All of it is datapack recipes: `fusionfactions:fabricating` and `assembling` for
 ```
 
 A recipe matches when the machine's input slots hold at least its inputs and nothing else. `ticks` and `energy_per_tick` are optional (each machine has a default).
-
-The retired crusher and chemical mixer still use the types `fusionfactions:crushing` and `mixing`.
-
-### Ores
-
-New in 0.3.0. Four ores of ours generate in the overworld, beside Mekanism's ores and GregTech's veins:
-
-| Ore | Where | Mined with |
-|---|---|---|
-| Bauxite (aluminum) | everywhere, y −16 to 112, about as common as copper in vanilla | stone pickaxe |
-| Niter | everywhere, y 0 to 80 | stone pickaxe |
-| Rare earth | only in mountain biomes, y −32 to 160 | iron pickaxe |
-| Lithium | only in desert and badlands biomes, y −32 to 64 | iron pickaxe |
-
-**Ores only generate in new chunks.** In a world that already exists, players find them only in areas nobody has visited yet. To get them near spawn, pre-generate or reset those regions.
-
-The biomes for each ore are the biome tags `fusionfactions:has_ore/bauxite`, `…/niter`, `…/rare_earth` and `…/lithium`. Change them, or replace the features in `data/fusionfactions/worldgen/`, with a datapack. The items carry common `c:` tags (`c:ingots/aluminum`, `c:dusts/niter`, …), so other mods' aluminum works in our recipes and ours in theirs. GregTech's works in ours, but ours not in its. Rare earth and lithium ore only count as our own: chips and batteries take nothing else.
-
-Lithium dust is Mekanism's, and it only comes from ore, so the deserts stay worth a fight. Salt water still gives lithium gas for fusion reactors, but no dust any more.
 
 ### Heavy weapon recipes: `fusionfactions-startup.toml`
 
@@ -442,17 +494,21 @@ Weapons in crates come loaded.
 
 ## Commands for players
 
-Every command also works with `/fusionfactions` instead of `/ff`, and `team` can be shortened to `t`: `/ff t home`.
+Every command also works with `/fusionfactions` instead of `/ff`, and `team` can be shortened to `t`: `/ff t home`. `/ff warp` also works as `/warp`, unless another mod has a command of that name.
 
 | Command | What it does |
 |---|---|
 | `/ff status` | When the next supply crate comes, where one is now, and whether raids are open. |
 | `/ff home` | Takes you to your own home, once you have stood still for five seconds. |
 | `/ff sethome`, `/ff delhome` | Makes the place where you stand your own home, or removes it. |
+| `/ff warp` | Lists the server's warps, to click on. |
+| `/ff warp <name>` | Takes you to a warp, the same way as home. |
+| `/ff money` | How much money you have. |
+| `/ff pay <player> <amount>` | Gives a player who is online some of your money. |
 | `/ff team create <name> [<color>]` | Founds a team, with you as its leader. |
 | `/ff team invite <player>` | Invites a player (leader). They have five minutes to accept, with a click in the chat or `/ff team join <team>`. |
 | `/ff team leave` | Leaves your team. If the leader leaves, another member takes their place. |
-| `/ff team home` | Takes you to your team's home, the same way. |
+| `/ff team home` | Takes you to your team's home, the same way as to your own. |
 | `/ff team sethome`, `delhome` | Makes the place where you stand your team's home, or removes it (leader). |
 | `/ff team kick <player>`, `leader <player>`, `color <color>`, `disband` | For the leader. |
 | `/ff team info [<team>]`, `/ff team list` | Who is in a team, and which teams there are. For your own team also where its home is. |
@@ -469,6 +525,7 @@ For operators (permission level 2) and for moderators. **Moderators** can use th
 | `/ff raid open [<minutes>]` | Opens raids at once, whatever the raid windows say. |
 | `/ff raid auto` | Back to the raid windows. |
 | `/ff goto <dimension> <x> <y> <z>` | Takes you to a place. Click on the coordinates in a list of drops or missiles, then press Enter. |
+| `/ff setwarp <name>`, `/ff delwarp <name>` | Makes the place where you stand a warp, or removes one. |
 | `/ff team appoint <team> <player>` | Makes a member the leader of a team. |
 | `/ff team info <team>` | Also shows you where the team's home is. |
 | `/ff drop now` | Drops a crate of a random rarity at a random spot in the zone, after the countdown. |
@@ -480,6 +537,23 @@ For operators (permission level 2) and for moderators. **Moderators** can use th
 | `/ff missile list` | Lists missiles in flight with their target and time to impact. |
 | `/ff missile clear [<id>]` | Removes all missiles in flight, or one, without detonating them. |
 
+## Commands for money and shops
+
+For operators (permission level 2), command blocks and the console. **Moderators can't use them**, because with money or a shop of their own they could give themselves anything. With a permission mod, whoever has the permission `fusionfactions.economy` can. The same people see the pencil in a shop.
+
+| Command | What it does |
+|---|---|
+| `/ff money give <players> <amount>` | Gives them money. They are told, and so are the other operators. |
+| `/ff money take <players> <amount>`, `set <players> <amount>` | Takes money away, or sets how much they have. |
+| `/ff money show <players>` | How much money they have. |
+| `/ff shop create <name> [<title>]` | Makes a shop. Names have small letters, digits, `_` and `-`. |
+| `/ff shop title <name> <title>` | Changes the title that players see. |
+| `/ff shop terminal <name> [<players>]` | Gives you, or these players, a terminal for the shop. |
+| `/ff shop open <name> [<players>]` | Opens the shop for you, or for these players, without a terminal: in a command block behind a button, for example. |
+| `/ff shop delete <name>` | Removes a shop. Its terminals stay, but open nothing. |
+| `/ff shop list` | Lists all shops. |
+| `/ff shop reload` | Reads the shops' files again. |
+
 ## Things players should know
 
 - **Left click** fires, **right click** (hold) aims down sights, **R** reloads, **Z** or the mouse wheel switches the sniper's zoom while scoped. Keys can be changed under Controls → Fusion Factions.
@@ -487,11 +561,13 @@ For operators (permission level 2) and for moderators. **Moderators** can use th
 - Shields stop bullets, but every bullet wears them down: a new one holds off a gatling gun for about three seconds.
 - Supply crates open once your team has stood around them for 30 seconds without enemies nearby. The bar at the top of the screen shows how long it still takes.
 - You can have a home of your own: set it with `/ff sethome`, and `/ff home` takes you there after five seconds of standing still. Your team can have one too: its leader sets it with `/ff team sethome`, and `/ff team home` takes you there.
-- For 15 seconds after a fight, and close to a supply drop, you can't go home, nor do Mekanism's teleporters work.
+- `/warp` shows where else you can go, for example to a hub or a marketplace, if the server has such places.
+- For 15 seconds after a fight, and close to a supply drop, you can't go home or to a warp, nor do Mekanism's teleporters work.
+- Money: `/ff money` shows how much you have. You get it for what you sell, from other players, and from operators, for example as a prize. Shops open with a right click on a shop terminal. Choose something on the left to buy it, or click an item in your inventory to see what the shop pays for it. It buys only new things, nothing used or enchanted.
 - Weapon damage counts as the shooter's attack, so vanilla team friendly-fire settings and PvP-protection mods apply. With friendly fire off, bullets fly through team mates. The rocket launcher never locks on to team mates.
 - Missiles: mark a target with the target designator (right click a block, up to 256 blocks away), put it and a missile into a missile launcher under open sky, and press Launch. Anyone can use any launcher. Explosive missiles blow craters, breaching missiles also break obsidian, EMP missiles cut off all power around them for 30 to 90 seconds and take part of the charge of what people there wear and carry (blocks of lead keep that out), incendiary missiles set fires.
 - Power: combustion generators burn anything a furnace burns, solar panels work by day. FE cables carry the power to launchers, radars, interceptors and machines, split evenly between them. GregTech's cables and any mod's FE cables work too.
-- Production: Mekanism's enrichment chamber turns our ores into dust. Its metallurgic infuser makes silicon (quartz dust with carbon) and rocket fuel (aluminum dust with niter, which also burns well in generators). The circuit fabricator makes wafers and the three chips, which take Mekanism's control circuits, and the assembler builds airframes, batteries, weapon parts, missile blocks and missiles. Choose a recipe in the menu of these two if pipes feed them. Tier II missiles need composite fuel from a pressurized reaction chamber. Ammo is copper, niter and redstone at a crafting table.
+- Production: for guns, steel and basic control circuits from Mekanism are enough. The assembler makes their parts, and ammo is copper, gunpowder and redstone at a crafting table. For missiles you need GregTech as well. Its mixer makes rocket fuel (aluminium dust with saltpeter, which also burns well in generators), the circuit fabricator the three chips from circuits of both mods, and the assembler airframes, missile blocks and missiles. Choose a recipe in the menu of these two if pipes feed them. Tier II missiles burn composite fuel from Mekanism's pressurized reaction chamber.
 - Rocket launcher (from legendary crates): hold right click on a player to lock on (a tone, then brackets that close in and turn red), then left click. The rocket homes on them but turns slowly, so a sharp dodge or cover can beat it. It hurts players and mobs, never blocks. Rockets are its ammo, built in the assembler.
 - Lock warnings: only a tactical helmet with a threat-warning implant (installed at the weapon workbench, like an upgrade part) or a charged handheld radar held in either hand warns you that someone is locking on, has locked on, or that a rocket is coming, with tones and an arrow pointing at the threat. The radar is charged at the charging station. A MekaSuit's helmet does the same with a Threat Warning Unit, built in the assembler from the implant and a module base, as long as the suit has power. GregTech's suits have no such unit; their wearers can hold the radar. Without the gear, all you get is the rocket's sound and smoke.
 - Defense: a radar alerts your `/team` in chat when a missile comes into its range, with the area it was launched from; its dish stops turning while it is shut down. Interceptors shoot down missiles coming down near them, one interceptor rocket per shot (built in the assembler; load them in the interceptor's menu or with a hopper), and a missile on its way down can be shot with any weapon.
