@@ -20,9 +20,8 @@ public record ShopContentsPayload(int containerId, int revision, boolean editabl
             ShopOffer.STREAM_CODEC.apply(ByteBufCodecs.list(Shop.MAX_OFFERS)), ShopContentsPayload::offers,
             ShopContentsPayload::new);
 
-    // The client registers the handler (client.ShopScreen).
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, STREAM_CODEC);
+        event.registrar("1").playToClient(TYPE, STREAM_CODEC, (payload, context) -> ShopMenu.receive(context.player(), payload));
     }
 
     @Override

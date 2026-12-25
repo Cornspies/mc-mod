@@ -23,9 +23,8 @@ public record ShopAnswerPayload(int containerId, long money, boolean done, Optio
             ComponentSerialization.OPTIONAL_STREAM_CODEC, ShopAnswerPayload::message,
             ShopAnswerPayload::new);
 
-    // The client registers the handler (client.ShopScreen).
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, STREAM_CODEC);
+        event.registrar("1").playToClient(TYPE, STREAM_CODEC, (payload, context) -> ShopMenu.receive(context.player(), payload));
     }
 
     @Override

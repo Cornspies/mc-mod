@@ -108,6 +108,7 @@ public class FusionFactionsClient {
         screens.registerScreen(ModMenuTypes.COMBUSTION_GENERATOR, CombustionGeneratorScreen::new);
         screens.registerScreen(ModMenuTypes.CHARGING_STATION, ChargingStationScreen::new);
         screens.registerScreen(ModMenuTypes.INTERCEPTOR, InterceptorScreen::new);
+        screens.registerScreen(ModMenuTypes.SHOP, ShopScreen::new);
         for (Machine machine : Machine.values()) {
             screens.registerScreen(ModMenuTypes.machineHolder(machine),
                     (MachineMenu menu, Inventory inventory, Component title) -> new ProcessingMachineScreen(machine, menu, inventory, title));

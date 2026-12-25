@@ -35,6 +35,11 @@ public class ShopMenu extends AbstractContainerMenu {
     private long sentMoney = -1L;
     // Counts what the client has been told. Whoever trades says by which of these they do.
     private int revision;
+    // What a client has been told: what the shop deals in (null until it arrives), the player's money, and what came of their last
+    // trade or change. The screen looks for news every tick (client.ShopScreen).
+    private @Nullable ShopContentsPayload contents;
+    private @Nullable ShopAnswerPayload answer;
+    private long money;
 
     // On clients.
     public ShopMenu(int containerId, Inventory inventory) {
@@ -47,6 +52,34 @@ public class ShopMenu extends AbstractContainerMenu {
         this.shop = shop;
         this.access = access;
         this.addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+    }
+
+    // On clients. A packet about a shop that has been closed since is too late.
+    static void receive(Player player, ShopContentsPayload contents) {
+        if (player.containerMenu instanceof ShopMenu menu && menu.containerId == contents.containerId()) {
+            menu.contents = contents;
+        }
+    }
+
+    static void receive(Player player, ShopAnswerPayload answer) {
+        if (player.containerMenu instanceof ShopMenu menu && menu.containerId == answer.containerId()) {
+            menu.money = answer.money();
+            if (answer.message().isPresent()) {
+                menu.answer = answer;
+            }
+        }
+    }
+
+    public @Nullable ShopContentsPayload contents() {
+        return this.contents;
+    }
+
+    public @Nullable ShopAnswerPayload answer() {
+        return this.answer;
+    }
+
+    public long money() {
+        return this.money;
     }
 
     // The shop that a packet of this player is about. Null: they don't have it open any more.
@@ -139,7 +172,7 @@ public class ShopMenu extends AbstractContainerMenu {
             }
             Component error = this.shops(player).save(this.shop, shop.withOffers(offers));
             Component leak = error == null && changed != null ? this.shops(player).leak(changed.item()) : null;
-            this.answer(player, error == null && leak == null, error != null ? error : leak != null ? leak
+            this.answer(player, error == null, error != null ? error : leak != null ? leak
                     : Component.translatable("fusionfactions.shop.saved." + (add ? "add" : change.action() == ShopEditPayload.Action.REMOVE ? "remove" : "change")));
             this.broadcastChanges();
         }

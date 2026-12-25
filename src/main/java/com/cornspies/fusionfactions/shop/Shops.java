@@ -30,7 +30,10 @@ import com.google.gson.JsonParseException;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.FileUtil;
 import net.minecraft.util.GsonHelper;
@@ -135,11 +138,26 @@ public final class Shops {
             }
             ShopOffer.CODEC.parse(ops, element).ifSuccess(offers::add).ifError(error -> {
                 unreadable.add(element);
-                problems.add(Component.translatable("commands.fusionfactions.shop.problem.offer", name, offer, error.message()));
+                problems.add(Component.translatable("commands.fusionfactions.shop.problem.offer", name, offer, problem(element, error.message())));
             });
         }
         String title = GsonHelper.getAsString(json, "title", name);
         return new Shop(title.length() > Shop.MAX_TITLE_LENGTH ? title.substring(0, Shop.MAX_TITLE_LENGTH) : title, offers, unreadable);
+    }
+
+    // Why an offer can't be read. The most likely mistake in a file written by hand is an item that doesn't exist.
+    private static Component problem(JsonElement offer, String error) {
+        JsonElement item = offer instanceof JsonObject object ? object.get("item") : null;
+        if (item instanceof JsonObject object) {
+            item = object.get("id");
+        }
+        if (item != null && GsonHelper.isStringValue(item)) {
+            Identifier id = Identifier.tryParse(item.getAsString());
+            if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
+                return Component.translatable("commands.fusionfactions.shop.problem.item", item.getAsString());
+            }
+        }
+        return Component.literal(error);
     }
 
     private JsonObject write(Shop shop) {
@@ -252,6 +270,7 @@ public final class Shops {
             }
         }
         return cheapest == null || best == null || !cheapest.isLessThan(best) ? null
-                : Component.translatable("fusionfactions.shop.leak", item.create().getHoverName(), cheapest.shop(), best.shop());
+                : Component.translatable("fusionfactions.shop.leak" + (cheapest.shop().equals(best.shop()) ? ".same" : ""), item.create().getHoverName(), cheapest.shop(), best.shop())
+                        .withStyle(ChatFormatting.GOLD);
     }
 }

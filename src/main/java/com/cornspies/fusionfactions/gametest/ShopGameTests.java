@@ -245,6 +245,8 @@ public final class ShopGameTests {
                     {"title": "By Hand", "offers": [{"item": "minecraft:stick", "buy": 1}, {"item": {"id": "gone:thing", "count": 3}, "buy": 7},
                     {"item": "minecraft:dirt", "buy": 1, "sell": 2}, {"item": {"id": "minecraft:sand", "count": 16}, "sell": 4}]}""");
             List<Component> problems = shops.load();
+            helper.assertTrue(problems.stream().anyMatch(problem -> problem.getString().equals("test_files: offer 2 is left out: there is no item called gone:thing")),
+                    "a missing item should be named: " + problems.stream().map(Component::getString).toList());
             helper.assertTrue(problems.stream().filter(problem -> problem.getString().startsWith("test_files: offer ")).count() == 2L,
                     "two offers should be left out: " + problems.stream().map(Component::getString).toList());
             offers = List.of(offer(Items.STICK, 1, 1L, 0L), offer(Items.SAND, 16, 0L, 4L));
@@ -266,7 +268,7 @@ public final class ShopGameTests {
             shops.save("test_files_3", new Shop("3", List.of(offer(Items.MACE, 1, 20L, 10L)), List.of()));
             helper.assertTrue(shops.load().stream().noneMatch(problem -> problem.getString().contains("out of nothing with Mace")), "these prices are fine");
             shops.save("test_files_3", new Shop("3", List.of(offer(Items.MACE, 1, 20L, 11L)), List.of()));
-            helper.assertTrue(shops.load().stream().anyMatch(problem -> problem.getString().contains("out of nothing with Mace: the shop test_files_2 sells it for less than the shop test_files_3")),
+            helper.assertTrue(shops.load().stream().anyMatch(problem -> problem.getString().contains("out of nothing with Mace: test_files_2 sells it for less than test_files_3")),
                     "buying for 10 and selling for 11 should be noticed");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
