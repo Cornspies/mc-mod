@@ -46,6 +46,15 @@ public final class Accounts extends SavedData {
         }
     }
 
+    // The game saves what players carry when they leave, and nearly everything else only every few minutes. Money goes along with
+    // what they carry: after a crash in between, somebody could otherwise have what they bought and the money for it.
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        MinecraftServer server = event.getEntity().level().getServer();
+        if (server != null && get(server).isDirty()) {
+            server.getDataStorage().scheduleSave();
+        }
+    }
+
     public boolean has(UUID player) {
         return this.accounts.containsKey(player);
     }

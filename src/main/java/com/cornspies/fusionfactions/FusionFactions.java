@@ -156,6 +156,7 @@ public class FusionFactions {
         NeoForge.EVENT_BUS.addListener(Moderation::registerPermissions);
         NeoForge.EVENT_BUS.addListener(Economy::registerPermissions);
         NeoForge.EVENT_BUS.addListener(Accounts::onLogin);
+        NeoForge.EVENT_BUS.addListener(Accounts::onLogout);
         NeoForge.EVENT_BUS.addListener(Shops::onServerStarted);
         NeoForge.EVENT_BUS.addListener(Shops::onServerStopped);
         NeoForge.EVENT_BUS.addListener(MissileManager::onServerTick);

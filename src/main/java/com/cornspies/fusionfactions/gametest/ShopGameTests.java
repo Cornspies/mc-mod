@@ -78,7 +78,9 @@ public final class ShopGameTests {
         TestPlayer beginner = TestPlayers.joined(helper, "money_beginner", new BlockPos(3, 1, 3));
         starting.set(before);
         helper.assertValueEqual(accounts.money(beginner.getUUID()), 250L, "money at the beginning");
+        helper.assertTrue(accounts.isDirty(), "the new account isn't saved yet");
         beginner.leave();
+        helper.assertTrue(!accounts.isDirty(), "money should be saved when somebody leaves");
         helper.succeed();
     }
 
