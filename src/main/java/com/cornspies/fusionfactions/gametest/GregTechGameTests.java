@@ -11,7 +11,10 @@ import com.cornspies.fusionfactions.config.PowerConfig;
 import com.cornspies.fusionfactions.config.ServerConfig;
 import com.cornspies.fusionfactions.gametest.TestPlayers.TestPlayer;
 import com.cornspies.fusionfactions.missile.EmpZone;
+import com.cornspies.fusionfactions.missile.RadarBlockEntity;
+import com.cornspies.fusionfactions.power.ChargingStationBlockEntity;
 import com.cornspies.fusionfactions.power.CombustionGeneratorBlockEntity;
+import com.cornspies.fusionfactions.power.EnergyBuffer;
 import com.cornspies.fusionfactions.registry.ModBlocks;
 import com.cornspies.fusionfactions.supplydrop.CrateRarity;
 import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlock;
@@ -20,6 +23,7 @@ import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.module.ItemModule;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
@@ -27,10 +31,12 @@ import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.SimpleGeneratorMachine;
 import com.gregtechceu.gtceu.api.machine.TieredEnergyMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableEnergyContainer;
+import com.gregtechceu.gtceu.common.blockentity.CableBlockEntity;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItemModules;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.common.data.GTMaterialBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
@@ -38,6 +44,7 @@ import com.gregtechceu.gtceu.common.machine.electric.ConverterMachine;
 import com.gregtechceu.gtceu.common.machine.electric.WorldAcceleratorMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.PowerSubstationMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachine;
+import com.gregtechceu.gtceu.common.pipelike.cable.LevelEnergyNet;
 import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
 import net.minecraft.core.BlockPos;
@@ -56,6 +63,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -71,7 +79,8 @@ public final class GregTechGameTests {
 
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
             TEST_FUNCTIONS.register("gregtech_shield_absorbs_part", () -> GregTechGameTests::shieldAbsorbsPart),
-            TEST_FUNCTIONS.register("accelerator_keeps_off", () -> GregTechGameTests::acceleratorKeepsOff));
+            TEST_FUNCTIONS.register("accelerator_keeps_off", () -> GregTechGameTests::acceleratorKeepsOff),
+            TEST_FUNCTIONS.register("gregtech_cables_power_ours", () -> GregTechGameTests::cablesPowerOurs));
 
     // Need open sky or room for a blast.
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> MISSILE_TESTS = List.of(
@@ -79,7 +88,8 @@ public final class GregTechGameTests {
             TEST_FUNCTIONS.register("emp_stops_gregtech_generator", () -> GregTechGameTests::empStopsGenerator),
             TEST_FUNCTIONS.register("emp_stops_power_substation", () -> GregTechGameTests::empStopsPowerSubstation),
             TEST_FUNCTIONS.register("emp_stops_substation_hatch", () -> GregTechGameTests::empStopsHatchOnly),
-            TEST_FUNCTIONS.register("emp_drains_gregtech_gear", () -> GregTechGameTests::empDrainsGear));
+            TEST_FUNCTIONS.register("emp_drains_gregtech_gear", () -> GregTechGameTests::empDrainsGear),
+            TEST_FUNCTIONS.register("blast_cuts_gregtech_power", () -> GregTechGameTests::blastCutsPower));
 
     static <T extends MetaMachine> T place(GameTestHelper helper, BlockPos pos, Block block, Direction front, Class<T> type) {
         helper.setBlock(pos, block);
@@ -321,6 +331,60 @@ public final class GregTechGameTests {
                     int usual = ticks * PowerConfig.generatorOutput();
                     helper.assertTrue(generator.energy().getAmountAsLong() > 5 * usual, "the generator should run faster, but made " + generator.energy().getAmountAsLong()
                             + " FE instead of " + usual);
+                })
+                .thenSucceed();
+    }
+
+    // GregTech's cables give FE to our blocks, 4 for each EU, straight or through our cables.
+    private static void cablesPowerOurs(GameTestHelper helper) {
+        BlockPos straight = new BlockPos(2, 1, 4);
+        BlockPos through = new BlockPos(2, 1, 1);
+        helper.setBlock(straight.east(2), ModBlocks.RADAR.get());
+        helper.setBlock(through.east(2), ModBlocks.FE_CABLE.get());
+        helper.setBlock(through.east(3), ModBlocks.CHARGING_STATION.get());
+        List<BatteryBufferMachine> buffers = List.of(powerLine(helper, straight), powerLine(helper, through));
+        EnergyBuffer radar = helper.getBlockEntity(straight.east(2), RadarBlockEntity.class).energy();
+        EnergyBuffer station = helper.getBlockEntity(through.east(3), ChargingStationBlockEntity.class).energy();
+        long full = charge(buffers.getFirst().getBatteryInventory().getStackInSlot(0));
+        helper.startSequence()
+                .thenExecuteAfter(20, () -> {
+                    helper.assertTrue(radar.getAmountAsLong() > 0, "the radar should get FE");
+                    helper.assertTrue(station.getAmountAsLong() > 0, "the charging station should get FE through our cable");
+                    long spent = full - charge(buffers.getLast().getBatteryInventory().getStackInSlot(0));
+                    helper.assertTrue(station.getAmountAsLong() <= 4 * spent, "it should get no more than 4 FE for each EU, not " + station.getAmountAsLong()
+                            + " for " + spent);
+                })
+                .thenSucceed();
+    }
+
+    // A full battery in a buffer, with a cable to its east.
+    private static BatteryBufferMachine powerLine(GameTestHelper helper, BlockPos pos) {
+        BatteryBufferMachine buffer = place(helper, pos, GTMachines.BATTERY_BUFFER_4[GTValues.LV].getBlock(), Direction.EAST, BatteryBufferMachine.class);
+        buffer.getBatteryInventory().setStackInSlot(0, charged(GTItems.BATTERY_LV_SODIUM.asStack()));
+        helper.setBlock(pos.east(), GTMaterialBlocks.CABLE_BLOCKS.get(TagPrefix.cableGtSingle.value(), GTMaterials.Tin.value()).get());
+        CableBlockEntity cable = helper.getBlockEntity(pos.east(), CableBlockEntity.class);
+        cable.setConnection(Direction.WEST, true, false);
+        cable.setConnection(Direction.EAST, true, false);
+        return buffer;
+    }
+
+    // A missile between a line of cables and a power substation: what is broken is off the network, and the rest doesn't work
+    // on as if nothing had happened.
+    private static void blastCutsPower(GameTestHelper helper) {
+        Substation substation = Substation.build(helper, StorageGameTests.CENTER.offset(2, -1, -2));
+        BlockPos pos = StorageGameTests.CENTER.offset(-1, -1, 0);
+        place(helper, pos.east(), GTMachines.MACERATOR[GTValues.LV].getBlock(), Direction.NORTH, TieredEnergyMachine.class);
+        powerLine(helper, pos.west());
+        LevelEnergyNet cables = LevelEnergyNet.getOrCreate(helper.getLevel());
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    helper.assertTrue(cables.getNetFromPos(helper.absolutePos(pos)) != null, "the cable should be on a network");
+                    StorageGameTests.blast(helper);
+                })
+                .thenExecuteAfter(40, () -> {
+                    helper.assertBlockPresent(Blocks.AIR, pos);
+                    helper.assertTrue(cables.getNetFromPos(helper.absolutePos(pos)) == null, "the cable should be off the network");
+                    helper.assertFalse(substation.controller.isFormed(), "half a power substation shouldn't work");
                 })
                 .thenSucceed();
     }

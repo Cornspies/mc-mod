@@ -28,7 +28,6 @@ import com.gregtechceu.gtceu.common.machine.storage.QuantumChestMachine;
 import com.gregtechceu.gtceu.common.machine.storage.QuantumTankMachine;
 import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
-import brachy.modularui.compat.neoforge.fluids.capability.IFluidHandler;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.security.SecurityMode;
 import mekanism.common.component.containers.type.ContainerType;
@@ -66,11 +65,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 // What missiles leave of storage blocks and machines (D52, D88). Registered by MissileGameTests.
@@ -86,11 +90,11 @@ public final class StorageGameTests {
             TEST_FUNCTIONS.register("blast_spares_items", () -> StorageGameTests::sparesItems));
 
     // Everything here stands around this block, out of reach of the test's own block.
-    private static final BlockPos CENTER = new BlockPos(12, 2, 12);
+    static final BlockPos CENTER = new BlockPos(12, 2, 12);
     private static final int REACH = 14;
 
     // An explosive missile II goes off at CENTER, and everything it breaks is gone right away.
-    private static void blast(GameTestHelper helper) {
+    static void blast(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         MissileBlast.Result result = MissileBlast.detonate(level, MissileType.EXPLOSIVE, 2, Vec3.atCenterOf(helper.absolutePos(CENTER)), null, null);
         for (BlockPos pos : result.blocks()) {
@@ -218,14 +222,22 @@ public final class StorageGameTests {
         // They only notice what goes in once they are loaded, which is in the next tick.
         helper.startSequence().thenExecuteAfter(2, () -> {
             for (int stack = 0; stack < 20; stack++) {
-                ItemStack rest = chest.getItemHandlerCap(null, false).insertItem(0, new ItemStack(Items.COBBLESTONE, 64), false);
-                helper.assertTrue(rest.isEmpty(), "the chest should take the cobblestone");
+                fill(helper, Capabilities.Item.BLOCK, chest, ItemResource.of(Items.COBBLESTONE), 64);
             }
-            drum.getFluidHandlerCap(null, false).fill(GTMaterials.Diesel.getFluid(12_000), IFluidHandler.FluidAction.EXECUTE);
-            tank.getFluidHandlerCap(null, false).fill(GTMaterials.Diesel.getFluid(500_000), IFluidHandler.FluidAction.EXECUTE);
+            fill(helper, Capabilities.Fluid.BLOCK, drum, FluidResource.of(GTMaterials.Diesel.getFluid()), 12_000);
+            fill(helper, Capabilities.Fluid.BLOCK, tank, FluidResource.of(GTMaterials.Diesel.getFluid()), 500_000);
             blast(helper);
             checkGregTechStorage(helper);
         }).thenSucceed();
+    }
+
+    // As a pipe from above would.
+    private static <R extends Resource> void fill(GameTestHelper helper, BlockCapability<ResourceHandler<R>, Direction> kind, MetaMachine storage, R resource, int amount) {
+        try (Transaction transaction = Transaction.openRoot()) {
+            int taken = helper.getLevel().getCapability(kind, storage.getBlockPos(), Direction.UP).insert(resource, amount, transaction);
+            helper.assertValueEqual(taken, amount, resource + " that went into the storage");
+            transaction.commit();
+        }
     }
 
     private static void checkGregTechStorage(GameTestHelper helper) {
