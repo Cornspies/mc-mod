@@ -5,6 +5,7 @@ import java.util.List;
 import com.cornspies.fusionfactions.FusionFactions;
 import com.cornspies.fusionfactions.home.HomeCommands;
 import com.cornspies.fusionfactions.home.PlayerHomes;
+import com.cornspies.fusionfactions.home.WarpCommands;
 import com.cornspies.fusionfactions.missile.MissileCommands;
 import com.cornspies.fusionfactions.missile.RaidCommands;
 import com.cornspies.fusionfactions.supplydrop.SupplyDropCommands;
@@ -16,7 +17,7 @@ import net.minecraft.commands.Commands;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 // All commands of the mod, under /fusionfactions and, shorter, /ff. The root is open to everyone; every part checks for itself
-// who may use it: team, status and the homes are for players, the rest for moderators (Moderation).
+// who may use it: team, status, the homes and warps are for players, the rest for moderators (Moderation).
 public final class ModCommands {
     private static final List<String> NAMES = List.of(FusionFactions.MODID, "ff");
 
@@ -26,11 +27,21 @@ public final class ModCommands {
         }
     }
 
+    // After every other mod: /warp without /ff in front, unless one of them has a command of that name.
+    public static void registerShort(RegisterCommandsEvent event) {
+        if (event.getDispatcher().getRoot().getChild("warp") == null) {
+            event.getDispatcher().register(WarpCommands.go());
+        }
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> tree(String name) {
         return HomeCommands.addTo(Commands.literal(name), PlayerHomes::new)
                 .then(TeamCommands.build("team"))
                 .then(TeamCommands.build("t"))
                 .then(StatusCommand.build())
+                .then(WarpCommands.go())
+                .then(WarpCommands.set())
+                .then(WarpCommands.remove())
                 .then(SupplyDropCommands.build())
                 .then(MissileCommands.build())
                 .then(RaidCommands.build())

@@ -3,26 +3,20 @@ package com.cornspies.fusionfactions.home;
 import java.util.List;
 import java.util.Locale;
 import java.util.SortedMap;
-import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 
 import com.cornspies.fusionfactions.config.HomeConfig;
 import com.cornspies.fusionfactions.missile.IntruderWatch;
-import com.cornspies.fusionfactions.util.Durations;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 // The homes that a player can go to (DESIGN.md §6c.5): their team's (D106, team.TeamHomes) or their own (D107, PlayerHomes). There
 // is one of each, unless the server's settings allow more; they are told apart by their names. As in Teams, every action returns
 // why it isn't possible, or null.
-public abstract class Homes {
+public abstract class Homes implements Places {
     private static final String DEFAULT_NAME = "base";
-    private static final int MAX_NAME_LENGTH = 16;
-    private static final Pattern NAME = Pattern.compile("[a-z0-9_-]{1," + MAX_NAME_LENGTH + "}");
 
     protected final ServerPlayer player;
     private final HomeConfig config;
@@ -33,6 +27,7 @@ public abstract class Homes {
     }
 
     // By name.
+    @Override
     public abstract SortedMap<String, Home> all();
 
     // Null: there is no home of that name any more.
@@ -73,8 +68,8 @@ public abstract class Homes {
             return refusal;
         }
         String which = name == null ? DEFAULT_NAME : name.toLowerCase(Locale.ROOT);
-        if (!NAME.matcher(which).matches()) {
-            return commonError("bad_name", MAX_NAME_LENGTH);
+        if (!Home.isName(which)) {
+            return commonError("bad_name", Home.MAX_NAME_LENGTH);
         }
         List<String> names = List.copyOf(this.all().keySet());
         // If there can only be one, it moves, whatever it was called.
@@ -82,15 +77,14 @@ public abstract class Homes {
         if (!names.contains(old) && names.size() >= max) {
             return this.error("home_limit", max, String.join(", ", names));
         }
-        BlockPos pos = this.player.blockPosition();
-        if (Home.arrival(this.player.level(), pos) == null) {
+        Home home = Home.at(this.player);
+        if (home == null) {
             return commonError("bad_place");
         }
         // Or raiders who got into a base once could come back whenever they like.
         if (IntruderWatch.isIntruder(this.player)) {
             return commonError("enemy_radar");
         }
-        Home home = new Home(GlobalPos.of(this.player.level().dimension(), pos), this.player.getYRot());
         this.put(old, null);
         this.put(which, home);
         this.tellSet(which, home, this.command() + "home" + (this.all().size() > 1 ? " " + which : ""));
@@ -130,26 +124,22 @@ public abstract class Homes {
         if (home == null) {
             return this.unknown(which);
         }
-        long wait = this.ticksToWait();
-        if (wait > 0) {
-            return commonError("cooldown", Durations.ofSeconds(Math.ceilDiv(wait, 20)));
-        }
-        return HomeTrip.begin(this.player, this, which, home, this.config.warmupTicks());
+        return HomeTrip.begin(this.player, this, which, home, this.config.warmupTicks(), this.lastTrip(), this.config.cooldownTicks());
     }
 
-    final void arrived() {
-        this.setLastTrip(this.now());
+    @Override
+    public final void arrived() {
+        this.setLastTrip(HomeTrip.now(this.player));
     }
 
-    // Ticks until the player can go there again.
-    private long ticksToWait() {
-        Long last = this.lastTrip();
-        // A trip in the future is from another world, whose data somebody has copied.
-        return last == null || last > this.now() ? 0 : last + this.config.cooldownTicks() - this.now();
+    @Override
+    public final Component blocked() {
+        return this.error("home_blocked");
     }
 
-    private long now() {
-        return this.player.level().getServer().overworld().getGameTime();
+    @Override
+    public final String tripTexts() {
+        return "fusionfactions.home.";
     }
 
     // Without a name it is the only home, or the one that was set without a name.

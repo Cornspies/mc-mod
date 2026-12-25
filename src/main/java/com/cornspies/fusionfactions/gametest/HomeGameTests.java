@@ -387,7 +387,7 @@ public final class HomeGameTests {
     }
 
     // Puts a player on a block.
-    private static void stand(GameTestHelper helper, TestPlayer player, BlockPos pos, Block ground) {
+    static void stand(GameTestHelper helper, TestPlayer player, BlockPos pos, Block ground) {
         helper.setBlock(pos.below(), ground);
         player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
     }
@@ -396,12 +396,12 @@ public final class HomeGameTests {
         helper.assertTrue(Teams.create(leader, name, null) == null && Teams.invite(leader, member) == null && Teams.join(member, name) == null, "setting up the team");
     }
 
-    private static void run(TestPlayer player, String command) {
+    static void run(TestPlayer player, String command) {
         player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
     }
 
     // What the server answers when a client asks how a command goes on.
-    private static List<String> suggestions(TestPlayer player, String command) {
+    static List<String> suggestions(TestPlayer player, String command) {
         SuggestionBox commands = player.level().getServer().getCommands().suggestionBox();
         return commands.parse(command, new ServerPlayerSuggestionContext(player)).computeSuggestions().join().getList().stream().map(Suggestion::getText).toList();
     }
@@ -422,15 +422,15 @@ public final class HomeGameTests {
         }
     }
 
-    private static boolean isAt(GameTestHelper helper, TestPlayer player, BlockPos pos, double tolerance) {
+    static boolean isAt(GameTestHelper helper, TestPlayer player, BlockPos pos, double tolerance) {
         return player.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(pos))) <= tolerance;
     }
 
-    private static void assertDone(GameTestHelper helper, @Nullable Component error, String what) {
+    static void assertDone(GameTestHelper helper, @Nullable Component error, String what) {
         helper.assertTrue(error == null, what + " should work: " + (error == null ? "" : error.getString()));
     }
 
-    private static void assertRefused(GameTestHelper helper, @Nullable Component error, String reason) {
+    static void assertRefused(GameTestHelper helper, @Nullable Component error, String reason) {
         String text = error == null ? "nothing" : error.getString();
         helper.assertTrue(text.contains(reason), "it should be refused because of \"" + reason + "\", not " + text);
     }

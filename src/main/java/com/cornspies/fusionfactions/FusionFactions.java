@@ -28,6 +28,7 @@ import com.cornspies.fusionfactions.gametest.TeamGameTests;
 import com.cornspies.fusionfactions.gametest.TestServer;
 import com.cornspies.fusionfactions.gametest.TriggerGameTests;
 import com.cornspies.fusionfactions.gametest.UpgradeGameTests;
+import com.cornspies.fusionfactions.gametest.WarpGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponConfigGameTests;
 import com.cornspies.fusionfactions.gametest.WeaponGameTests;
 import com.cornspies.fusionfactions.gear.TacticalHelmetItem;
@@ -116,6 +117,7 @@ public class FusionFactions {
         StorageGameTests.TEST_FUNCTIONS.register(modEventBus);
         TeamGameTests.TEST_FUNCTIONS.register(modEventBus);
         HomeGameTests.TEST_FUNCTIONS.register(modEventBus);
+        WarpGameTests.TEST_FUNCTIONS.register(modEventBus);
         DefenseGameTests.TEST_FUNCTIONS.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfig.SPEC);
@@ -137,6 +139,7 @@ public class FusionFactions {
         modEventBus.addListener(WeaponGameTests::registerTests);
         NeoForge.EVENT_BUS.addListener(SupplyDropManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(ModCommands::register);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ModCommands::registerShort);
         NeoForge.EVENT_BUS.addListener(Moderation::registerPermissions);
         NeoForge.EVENT_BUS.addListener(MissileManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(Raids::onServerTick);

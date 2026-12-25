@@ -24,8 +24,8 @@ import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-// A player who is waiting to go home (Homes.go): they have to stand still for a moment. The rules about teleporting in fights and
-// near supply drops count here too (D100, TeleportLock).
+// A player who is waiting to go home (Homes.go) or to a warp (Warps.go): they have to stand still for a moment. The rules about
+// teleporting in fights and near supply drops count here too (D100, TeleportLock).
 public final class HomeTrip {
     // How far players may drift while they wait, for example because others push them.
     private static final double MAX_DRIFT = 1.0;
@@ -35,7 +35,7 @@ public final class HomeTrip {
         private @Nullable HomeTrip trip;
     }
 
-    private final Homes homes;
+    private final Places places;
     private final String name;
     private final Home home;
     private final ServerLevel from;
@@ -43,8 +43,8 @@ public final class HomeTrip {
     private int ticksLeft;
     private @Nullable CompletableFuture<?> loading;
 
-    private HomeTrip(ServerPlayer player, Homes homes, String name, Home home, int ticks) {
-        this.homes = homes;
+    private HomeTrip(ServerPlayer player, Places places, String name, Home home, int ticks) {
+        this.places = places;
         this.name = name;
         this.home = home;
         this.from = player.level();
@@ -52,14 +52,24 @@ public final class HomeTrip {
         this.ticksLeft = ticks;
     }
 
-    // Returns why the player can't teleport there, or null if they are waiting now.
-    static @Nullable Component begin(ServerPlayer player, Homes homes, String name, Home home, int ticks) {
-        HomeTrip trip = new HomeTrip(player, homes, name, home, ticks);
+    // Returns why the player can't go there now, or null if they are waiting. The last trip is a game time, or null if there was
+    // none; the cooldown runs from then on.
+    static @Nullable Component begin(ServerPlayer player, Places places, String name, Home home, int ticks, @Nullable Long lastTrip, int cooldown) {
+        // A trip in the future is from another world, whose data somebody has copied.
+        long wait = lastTrip == null || lastTrip > now(player) ? 0 : lastTrip + cooldown - now(player);
+        if (wait > 0) {
+            return Component.translatable("commands.fusionfactions.homes.error.cooldown", Durations.ofSeconds(Math.ceilDiv(wait, 20)));
+        }
+        HomeTrip trip = new HomeTrip(player, places, name, home, ticks);
         Component locked = trip.locked(player);
         if (locked == null) {
             player.getData(ModAttachments.HOME_TRIP).trip = trip;
         }
         return locked;
+    }
+
+    static long now(ServerPlayer player) {
+        return player.level().getServer().overworld().getGameTime();
     }
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -80,7 +90,7 @@ public final class HomeTrip {
         if (event.getEntity() instanceof ServerPlayer player && event.getInflictedDamage() > 0.0F) {
             State state = player.getExistingDataOrNull(ModAttachments.HOME_TRIP);
             if (state != null && state.trip != null) {
-                cancel(player, state, Component.translatable("fusionfactions.home.hurt"));
+                cancel(player, state, state.trip.text("hurt"));
             }
         }
     }
@@ -93,7 +103,7 @@ public final class HomeTrip {
         }
         if (this.ticksLeft > 0) {
             if (this.ticksLeft % 20 == 0) {
-                player.sendOverlayMessage(Component.translatable("fusionfactions.home.countdown", Durations.ofTicks(this.ticksLeft)));
+                player.sendOverlayMessage(Component.translatable(this.places.tripTexts() + "countdown", this.name, Durations.ofTicks(this.ticksLeft)));
             }
             // Everyone nearby can see that somebody is about to leave.
             if (this.ticksLeft % 2 == 0) {
@@ -121,11 +131,11 @@ public final class HomeTrip {
     // Why the player can't go on waiting, or null.
     private @Nullable Component interruption(ServerPlayer player) {
         if (!player.isAlive() || player.level() != this.from || player.position().distanceToSqr(this.start) > MAX_DRIFT * MAX_DRIFT) {
-            return Component.translatable("fusionfactions.home.moved");
+            return this.text("moved");
         }
         // Also if it was the home of a team that the player has left.
-        if (!this.home.equals(this.homes.all().get(this.name))) {
-            return Component.translatable("fusionfactions.home.changed");
+        if (!this.home.equals(this.places.all().get(this.name))) {
+            return this.text("changed");
         }
         return this.locked(player);
     }
@@ -142,10 +152,10 @@ public final class HomeTrip {
             return;
         }
         player.resetFallDistance();
-        this.homes.arrived();
+        this.places.arrived();
         this.from.playSound(null, this.start.x, this.start.y, this.start.z, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS);
         to.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS);
-        player.sendOverlayMessage(Component.translatable("fusionfactions.home.arrived"));
+        player.sendOverlayMessage(this.text("arrived"));
     }
 
     private @Nullable Component locked(ServerPlayer player) {
@@ -159,6 +169,10 @@ public final class HomeTrip {
     }
 
     private Component blocked() {
-        return this.homes.error("home_blocked").copy().withStyle(ChatFormatting.RED);
+        return this.places.blocked().copy().withStyle(ChatFormatting.RED);
+    }
+
+    private Component text(String key) {
+        return Component.translatable(this.places.tripTexts() + key, this.name);
     }
 }
