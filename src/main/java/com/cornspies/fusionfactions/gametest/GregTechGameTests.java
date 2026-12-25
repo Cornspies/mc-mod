@@ -3,14 +3,26 @@ package com.cornspies.fusionfactions.gametest;
 import static com.cornspies.fusionfactions.gametest.EmpGameTests.pulse;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import com.cornspies.fusionfactions.FusionFactions;
+import com.cornspies.fusionfactions.config.PowerConfig;
+import com.cornspies.fusionfactions.config.ServerConfig;
+import com.cornspies.fusionfactions.gametest.TestPlayers.TestPlayer;
 import com.cornspies.fusionfactions.missile.EmpZone;
+import com.cornspies.fusionfactions.power.CombustionGeneratorBlockEntity;
+import com.cornspies.fusionfactions.registry.ModBlocks;
+import com.cornspies.fusionfactions.supplydrop.CrateRarity;
+import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlock;
+import com.cornspies.fusionfactions.supplydrop.SupplyCrateBlockEntity;
+import com.cornspies.fusionfactions.weapon.ModDamageTypes;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
 import com.gregtechceu.gtceu.api.item.module.ItemModule;
+import com.gregtechceu.gtceu.api.item.tool.GTToolType;
+import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.SimpleGeneratorMachine;
 import com.gregtechceu.gtceu.api.machine.TieredEnergyMachine;
@@ -23,18 +35,32 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
 import com.gregtechceu.gtceu.common.machine.electric.ConverterMachine;
+import com.gregtechceu.gtceu.common.machine.electric.WorldAcceleratorMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.PowerSubstationMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachine;
+import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -42,6 +68,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 // These tests use GregTech's own code, so they notice when an update of it changes something we count on.
 public final class GregTechGameTests {
     public static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, FusionFactions.MODID);
+
+    static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> TESTS = List.of(
+            TEST_FUNCTIONS.register("gregtech_shield_absorbs_part", () -> GregTechGameTests::shieldAbsorbsPart),
+            TEST_FUNCTIONS.register("accelerator_keeps_off", () -> GregTechGameTests::acceleratorKeepsOff));
 
     // Need open sky or room for a blast.
     static final List<DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>>> MISSILE_TESTS = List.of(
@@ -240,6 +270,59 @@ public final class GregTechGameTests {
     // Installs a module in GregTech's armor.
     private static void install(GameTestHelper helper, ItemStack armor, ItemModule module, ItemStack item) {
         helper.assertTrue(GTCapabilityHelper.getModularItem(armor).attach(module, item, false) != null, "the armor should take " + module.getId());
+    }
+
+    // Several charged energy shields absorb most of a bullet, half of a rocket's blast and little of a missile's together
+    // (D110), but everything else as usual.
+    private static void shieldAbsorbsPart(GameTestHelper helper) {
+        LivingEntity wearer = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, new BlockPos(2, 1, 2));
+        wearer.setItemSlot(EquipmentSlot.CHEST, shield(helper, GTItems.QUANTUM_CHESTPLATE.asStack()));
+        wearer.setItemSlot(EquipmentSlot.LEGS, shield(helper, GTItems.QUANTUM_LEGGINGS.asStack()));
+        Map<ResourceKey<DamageType>, Float> left = Map.of(ModDamageTypes.BULLET, 5.0F, ModDamageTypes.ROCKET, 10.0F, ModDamageTypes.MISSILE, 17.0F, DamageTypes.CACTUS, 0.0F);
+        left.forEach((type, expected) -> {
+            LivingIncomingDamageEvent event = new LivingIncomingDamageEvent(wearer, new DamageContainer(helper.getLevel().damageSources().source(type), 20.0F));
+            NeoForge.EVENT_BUS.post(event);
+            helper.assertValueEqual(event.getAmount(), expected, "what the shields leave of 20 points of " + type.identifier() + " damage");
+        });
+        helper.succeed();
+    }
+
+    private static ItemStack shield(GameTestHelper helper, ItemStack armor) {
+        install(helper, armor, GTItemModules.DAMAGE_BLOCK[GTValues.LuV].value(), ItemStack.EMPTY);
+        install(helper, armor, GTItemModules.BATTERY.value(), charged(GTItems.ENERGY_LAPOTRONIC_ORB.asStack()));
+        return armor;
+    }
+
+    // A world accelerator speeds up our generator, but not the clock of a supply crate, which would open at once (D111).
+    private static void acceleratorKeepsOff(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(4, 1, 4);
+        WorldAcceleratorMachine accelerator = place(helper, pos, GTMachines.WORLD_ACCELERATOR[GTValues.EV].getBlock(), Direction.NORTH, WorldAcceleratorMachine.class);
+        Player engineer = helper.makeMockPlayer(GameType.SURVIVAL);
+        engineer.setItemInHand(InteractionHand.MAIN_HAND, ToolHelper.get(GTToolType.SCREWDRIVER, GTMaterials.Steel));
+        accelerator.onToolClick(new ExtendedUseOnContext(engineer, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(accelerator.getBlockPos()), Direction.UP, accelerator.getBlockPos(), false)));
+        helper.assertFalse(accelerator.isRandomTickMode(), "the screwdriver should set it to blocks");
+        helper.setBlock(pos.east(), ModBlocks.COMBUSTION_GENERATOR.get());
+        CombustionGeneratorBlockEntity generator = helper.getBlockEntity(pos.east(), CombustionGeneratorBlockEntity.class);
+        generator.setItem(CombustionGeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL, 4));
+        helper.setBlock(pos.west(), SupplyCrateBlock.stateFor(CrateRarity.COMMON));
+        SupplyCrateBlockEntity crate = helper.getBlockEntity(pos.west(), SupplyCrateBlockEntity.class);
+        crate.fill(CrateRarity.COMMON, 1L, helper.getLevel().getGameTime() + 10_000);
+        TestPlayer player = TestPlayers.joined(helper, "fast_player", pos.west(3));
+        player.setNoGravity(true);
+        int ticks = 60;
+        helper.assertTrue(ServerConfig.HOLD_SECONDS.getAsInt() * 20 < ticks * 16, "this test should be long enough to open an accelerated crate");
+        helper.startSequence()
+                .thenExecuteFor(ticks, () -> accelerator.energyContainer.setEnergyStored(accelerator.energyContainer.getEnergyCapacity()))
+                .thenExecute(() -> {
+                    boolean open = crate.canOpen(player);
+                    player.leave();
+                    helper.assertFalse(open, "the crate shouldn't open earlier next to a world accelerator");
+                    int usual = ticks * PowerConfig.generatorOutput();
+                    helper.assertTrue(generator.energy().getAmountAsLong() > 5 * usual, "the generator should run faster, but made " + generator.energy().getAmountAsLong()
+                            + " FE instead of " + usual);
+                })
+                .thenSucceed();
     }
 
     private GregTechGameTests() {

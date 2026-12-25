@@ -19,6 +19,9 @@ public final class ModTags {
     // What keeps an EMP out if it is between the impact and a block or a player: lead (D89).
     public static final TagKey<Block> EMP_SHIELDING = TagKey.create(Registries.BLOCK, FusionFactions.id("emp_shielding"));
 
+    // What GregTech's world accelerator leaves alone (D111): what raids and supply drops are about keeps its own time.
+    public static final TagKey<Block> NOT_ACCELERATED = TagKey.create(Registries.BLOCK, FusionFactions.id("not_accelerated"));
+
     // Aluminum from any mod (D47), like our own ingot.
     public static final TagKey<Item> INGOTS_ALUMINUM = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/aluminum"));
 

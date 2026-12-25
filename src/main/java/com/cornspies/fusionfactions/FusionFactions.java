@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 
 import com.cornspies.fusionfactions.command.Moderation;
 import com.cornspies.fusionfactions.command.ModCommands;
+import com.cornspies.fusionfactions.compat.gregtech.EnergyShields;
 import com.cornspies.fusionfactions.compat.mekanism.MekaSuitModules;
 import com.cornspies.fusionfactions.compat.mekanism.MekanismTeleports;
 import com.cornspies.fusionfactions.config.ServerConfig;
@@ -121,6 +122,7 @@ public class FusionFactions {
         modEventBus.addListener(RaidWindows::onConfigLoad);
         modEventBus.addListener(RaidWindows::onConfigReload);
         modEventBus.addListener(ModCapabilities::register);
+        modEventBus.addListener(EnergyShields::register);
         modEventBus.addListener(ReloadPayload::register);
         modEventBus.addListener(GunshotPayload::register);
         modEventBus.addListener(SpinPayload::register);

@@ -5,11 +5,13 @@
   "mixins": [
     "ClientboundSetEquipmentPacketMixin",
     "ServerScoreboardMixin",
+    "gregtech.CommonEventListenerMixin",
     "gregtech.ConverterTraitMixin",
     "gregtech.EnergyBatteryTraitMixin",
     "gregtech.NotifiableEnergyContainerMixin",
     "gregtech.PowerStationEnergyBankMixin",
     "gregtech.PowerSubstationMachineMixin",
+    "gregtech.WorldAcceleratorMachineMixin",
     "mekanism.BasicEnergyContainerMixin",
     "mekanism.MatrixEnergyContainerMixin"
   ],

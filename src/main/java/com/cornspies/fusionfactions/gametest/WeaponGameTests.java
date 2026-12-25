@@ -104,6 +104,7 @@ public final class WeaponGameTests {
         functions.addAll(PowerGameTests.TESTS);
         functions.addAll(RocketGameTests.TESTS);
         functions.addAll(MekanismGameTests.TESTS);
+        functions.addAll(GregTechGameTests.TESTS);
         functions.addAll(TeamGameTests.TESTS);
         functions.addAll(HomeGameTests.TESTS);
         for (DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> function : functions) {
